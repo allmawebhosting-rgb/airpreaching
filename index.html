@@ -991,6 +991,40 @@ select.finput{color:#fff}
 @media(min-width:1024px) and (max-width:1279px){
   .phone{grid-template-columns:332px minmax(0,1fr) 300px}
 }
+
+/* ===== Telegram iOS layer: frosted Chats header, auto-hiding search,
+   frosted floating bottom pill with a solid gold Create button ===== */
+#s-chats{position:relative}
+#s-chats .apphead.cleanhead{position:absolute;top:0;left:0;right:0;z-index:30;
+  background:rgba(9,46,37,.72);
+  -webkit-backdrop-filter:blur(20px) saturate(1.55);backdrop-filter:blur(20px) saturate(1.55);
+  border-bottom:1px solid rgba(255,255,255,.07);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+#s-chats .scroll{padding-top:var(--chats-head-h,140px)!important}
+#s-chats .tg-search{background:rgba(20,61,51,.66);max-height:64px;overflow:hidden;
+  transition:max-height .34s ease,opacity .26s ease,transform .34s ease,margin-top .34s ease,padding-top .34s ease,padding-bottom .34s ease,border-color .26s ease}
+#s-chats.search-hidden .tg-search{max-height:0;opacity:0;transform:translateY(-8px);
+  margin-top:0;padding-top:0;padding-bottom:0;border-color:transparent;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#s-chats .tg-search{transition:none}}
+@media(max-width:1023px){
+  /* floating bottom pill: translucent/frosted, soft shadow, even tabs */
+  .bottomnav{left:10px;right:10px;
+    bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    border-radius:30px;border:1px solid rgba(255,255,255,.09);
+    background:rgba(12,44,34,.76);
+    -webkit-backdrop-filter:blur(22px) saturate(1.55);backdrop-filter:blur(22px) saturate(1.55);
+    box-shadow:0 18px 42px rgba(0,0,0,.48),0 2px 12px rgba(0,0,0,.28);
+    padding:8px 10px;align-items:flex-end}
+  .bottomnav>button{flex:1 1 0;min-width:0;border-radius:22px;padding:8px 2px 6px;
+    min-height:52px;color:var(--muted)}
+  .bottomnav>button.on{background:rgba(255,255,255,.13);color:#fff}
+  .bottomnav>button.on .ic{color:var(--gold)}
+  .bottomnav .navbadge{background:var(--red);border:2px solid rgba(12,44,34,.92);top:2px}
+  /* centre Create: fully filled solid gold circle, slightly raised */
+  .bottomnav .plus{flex:0 0 auto;width:58px;height:58px;margin:-30px 8px 0;
+    border-radius:50%;background:var(--gold);color:#2C2107;padding:0;
+    box-shadow:0 14px 28px rgba(0,0,0,.5),0 0 0 5px rgba(12,44,34,.88)}
+  .bottomnav .plus .ic{width:30px;height:30px}
+}
 </style>
 </head>
 <body>
@@ -3296,7 +3330,7 @@ initSb();
 
 var me=null, profile=null, churches=[], conversations=[], convMembers=[],
     memberships=[], prayers=[], notifications=[], people=[],
-    lastMsgs={}, unreadByConv={}, chatPrefs={}, bookmarkIds={},
+    lastMsgs={}, unreadByConv={}, chatPrefs={}, bookmarkIds={}, myPrayed={},
     currentConv=null, currentMsgs=[], replyToMsg=null,
     moduleStack=[], currentModule=null, moduleReturn='chats',
     signedUrlCache={}, typingChannel=null, liveStream=null, livePresence=null,
@@ -3576,7 +3610,7 @@ async function loadAll(){
       .order('created_at',{ascending:false}).limit(100),
     sb.from('people').select('*').order('name').limit(300),
     sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
-    sb.from('module_records').select('*').in('kind',['chat_pref','bookmark'])
+    sb.from('module_records').select('*').in('kind',['chat_pref','bookmark','prayer_support'])
       .eq('created_by',me.id).limit(500)
   ]);
   var names=['churches','conversations','members','memberships','prayers','notifications','people','messages','prefs'];
@@ -3595,14 +3629,16 @@ async function loadAll(){
     if(m.sender_profile_id!==me.id&&!m.read_at)
       unreadByConv[m.conversation_id]=(unreadByConv[m.conversation_id]||0)+1;
   });
-  chatPrefs={};bookmarkIds={};
+  chatPrefs={};bookmarkIds={};myPrayed={};
   (res[8].data||[]).forEach(function(r){
     if(r.kind==='chat_pref'&&r.conversation_id)chatPrefs[r.conversation_id]=r;
     if(r.kind==='bookmark'&&r.parent_id&&r.status!=='removed')bookmarkIds[r.parent_id]=r;
+    if(r.kind==='prayer_support'&&r.parent_id&&r.status!=='removed')myPrayed[r.parent_id]=r;
   });
   renderIdentity();renderChurchStrip();renderChatList();renderGroups();
   renderDiscover();renderPrayers();renderBadges();renderLive();
   subscribeRealtime();listenForCalls();recordDeviceSession();
+  maybeAutoOpenDesktop();
 }
 function renderBadges(){
   var unreadNotifs=notifications.filter(function(n){return !n.is_read;}).length;
@@ -3773,13 +3809,32 @@ function renderChatList(){
 
 /* ---------------- conversation screen --------------------------------- */
 async function ensureMember(conv){
+  if(!conv||!me)return null;
   var mine=membersOf(conv.id).filter(function(m){return m.profile_id===me.id;})[0];
   if(mine)return mine;
-  var rows=await q(sb.from('conversation_members').insert({
+  /* Already joined on the server? The local cache can miss rows, and
+     re-joining must never surface a duplicate-key error to the user. */
+  var found=await sb.from('conversation_members').select('*')
+    .eq('conversation_id',conv.id).eq('profile_id',me.id).limit(1);
+  if(found&&found.data&&found.data[0]){convMembers.push(found.data[0]);return found.data[0];}
+  var ins=await sb.from('conversation_members').insert({
     conversation_id:conv.id,profile_id:me.id,member_name:myName(),
     role:isPastor()&&conv.kind!=='direct'?'admin':'member',status:'joined'})
-    .select().limit(1),'Joining conversation');
-  if(rows&&rows[0]){convMembers.push(rows[0]);return rows[0];}
+    .select().limit(1);
+  if(ins.error){
+    if(/duplicate key|unique constraint|23505/.test(((ins.error.message||'')+' '+(ins.error.code||'')))){
+      var again=await sb.from('conversation_members').select('*')
+        .eq('conversation_id',conv.id).eq('profile_id',me.id).limit(1);
+      if(again&&again.data&&again.data[0]){
+        if(!membersOf(conv.id).some(function(m){return m.profile_id===me.id;}))
+          convMembers.push(again.data[0]);
+        return again.data[0];
+      }
+      return {conversation_id:conv.id,profile_id:me.id,status:'joined'};
+    }
+    fail(ins.error,'Joining conversation');return null;
+  }
+  if(ins.data&&ins.data[0]){convMembers.push(ins.data[0]);return ins.data[0];}
   return null;
 }
 async function resolveConversation(el,spec){
@@ -3861,6 +3916,32 @@ async function openPastorPrayer(){
     var inp=$('chatInput');
     if(inp){inp.value='Prayer request: ';inp.focus();}
   },450);
+}
+/* The desktop layout shows a conversation pane beside the chat list
+   before any row is tapped (auto-open). Resolve that visible
+   conversation so sending works exactly like a tapped one. */
+async function ensureCurrentConversation(){
+  if(currentConv)return currentConv;
+  if(!me||!conversations.length)return null;
+  var title=($('chatHeadName')?$('chatHeadName').textContent:'').trim();
+  var conv=title?conversations.filter(function(c){
+    return c.title.toLowerCase()===title.toLowerCase();})[0]:null;
+  if(!conv)conv=conversations.filter(function(c){return c.kind==='church';})[0]||conversations[0];
+  if(!conv)return null;
+  currentConv=conv;
+  await ensureMember(conv);
+  return conv;
+}
+var autoOpened=false;
+async function maybeAutoOpenDesktop(){
+  if(autoOpened||currentConv||!me)return;
+  if(window.innerWidth<1024)return;
+  if(activeScreenId()!=='chats')return;
+  var row=document.querySelector('#chatList .chatrow.sel-desk[data-open-chat]')||
+    document.querySelector('#chatList .chatrow[data-open-chat][data-conv-id]');
+  if(!row)return;
+  autoOpened=true;
+  await openConversation(row,row.getAttribute('data-open-chat'));
 }
 async function openConversation(el,spec){
   if(gate('churchchat'))return;
@@ -4016,6 +4097,7 @@ async function loadMessages(conv){
   scroll.scrollTop=scroll.scrollHeight;
 }
 async function sendMessage(fields){
+  if(!currentConv)await ensureCurrentConversation();
   if(!currentConv){toast('Open a conversation first');return null;}
   var chGate=churchChannelGate(currentConv);
   if(chGate&&!chGate.canPost){
@@ -4091,6 +4173,7 @@ async function uploadFile(bucket,file){
   return path;
 }
 async function sendAttachment(file,kind){
+  if(!currentConv)await ensureCurrentConversation();
   if(!currentConv){toast('Open a conversation first');return;}
   toast('Uploading '+file.name+'…');
   var path=await uploadFile('message-attachments',file);
@@ -4143,7 +4226,8 @@ function renderPrayers(){
       '<button class="cmtbtn" data-prayer-comments="'+p.id+'">💬 Comments</button>'+
       (me&&p.author_profile_id===me.id&&!p.answered?
         '<button class="cmtbtn" data-prayer-answered="'+p.id+'">Mark answered</button>':'')+
-      '<button class="praybtn" data-pray="'+p.id+'">Pray</button></div></div></article>';
+      '<button class="praybtn'+(myPrayed[p.id]?' done':'')+'" data-pray="'+p.id+'">'+
+      (myPrayed[p.id]?'I prayed':'Pray')+'</button></div></div></article>';
   }).join(''):'';
   var np=$('noPrayers');if(np)np.style.display=visible.length?'none':'block';
 }
@@ -4173,6 +4257,7 @@ async function togglePray(prayerId,btn){
     await q(sb.from('module_records').update({status:'removed'}).eq('id',rec.id),'Updating prayer');
     p.prayed_count=Math.max(0,(p.prayed_count||0)-1);
     await sb.from('prayers').update({prayed_count:p.prayed_count}).eq('id',p.id);
+    delete myPrayed[p.id];
     btn.classList.remove('done');btn.textContent='Pray';
   }else{
     if(rec)await q(sb.from('module_records').update({status:'active'}).eq('id',rec.id),'Saving prayer');
@@ -4180,7 +4265,8 @@ async function togglePray(prayerId,btn){
       parent_id:prayerId,created_by:me.id,title:myName(),status:'active'}),'Saving prayer');
     p.prayed_count=(p.prayed_count||0)+1;
     await sb.from('prayers').update({prayed_count:p.prayed_count}).eq('id',p.id);
-    btn.classList.add('done');btn.textContent='Praying';
+    myPrayed[p.id]=rec||{parent_id:prayerId,status:'active'};
+    btn.classList.add('done');btn.textContent='I prayed';
     toast('You are praying for this request 🙏');
     if(p.author_profile_id&&p.author_profile_id!==me.id){
       sb.from('notifications').insert({profile_id:p.author_profile_id,
@@ -5821,6 +5907,7 @@ async function joinGroup(convId,btn){
   var conv=convById(convId);if(!conv)return;
   var mine=membersOf(convId).filter(function(m){return m.profile_id===me.id;})[0];
   if(mine&&mine.status==='joined'){toast('You are already in '+conv.title);return;}
+  if(mine&&mine.status==='requested'){toast('Your request is already sent');return;}
   if(conv.privacy==='request'&&!mine){
     var rows=await q(sb.from('conversation_members').insert({
       conversation_id:convId,profile_id:me.id,member_name:myName(),
@@ -6548,8 +6635,14 @@ document.addEventListener('submit',function(e){
     e.preventDefault();e.stopPropagation();
     var input=$('chatInput'),txt=input.value.trim();
     if(!txt)return;
-    input.value='';
-    sendMessage({kind:'text',body:txt});
+    /* Only clear the composer once the message is actually sent —
+       on any failure the typed text stays exactly where it was. */
+    sendMessage({kind:'text',body:txt}).then(function(sent){
+      if(sent&&input.value.trim()===txt){
+        input.value='';
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    });
   }
   if(e.target.id==='liveForm'){
     e.preventDefault();e.stopPropagation();
@@ -6787,6 +6880,8 @@ function checkSession(){
     editBtn.textContent=on?'Done':'Edit';
     editBtn.setAttribute('aria-pressed',on?'true':'false');
     var hint=$('editHint');if(hint)hint.hidden=!on;
+    if(on)sc.classList.remove('search-hidden');
+    setTimeout(function(){if(typeof reserveHeadSpace==='function')reserveHeadSpace();},60);
   });
   /* daily verse strip: collapse / expand */
   var vTgl=$('verseToggle');
@@ -6879,6 +6974,43 @@ function checkSession(){
       box.innerHTML='<p class="sub">No AirPreaching member with that number yet.</p>'+inviteHtml(n);
     }
   });
+
+  /* Frosted Chats header (Telegram iOS): the header floats over the
+     list with a translucent blur, so chats softly show through as
+     they scroll under it. Reserve the expanded header height as the
+     list's top padding so nothing jumps when the search tucks away.
+     The search hides while scrolling down, and comes back at the
+     top of the list (the first chat) or as soon as you scroll up. */
+  var chatsScreen=$('s-chats');
+  var chatsScroll=chatsScreen?chatsScreen.querySelector('.scroll'):null;
+  var chatsHead=chatsScreen?chatsScreen.querySelector('.apphead'):null;
+  var chatSearchInp=$('chatSearch');
+  function reserveHeadSpace(){
+    if(!chatsScreen||!chatsHead)return;
+    if(chatsScreen.classList.contains('search-hidden'))return;
+    var h=chatsHead.offsetHeight;
+    if(h>40)chatsScreen.style.setProperty('--chats-head-h',(h+8)+'px');
+  }
+  if(chatsScreen&&chatsScroll){
+    reserveHeadSpace();
+    window.addEventListener('resize',reserveHeadSpace);
+    window.addEventListener('load',reserveHeadSpace);
+    setTimeout(reserveHeadSpace,350);
+    setTimeout(reserveHeadSpace,1200);
+    var lastTop=chatsScroll.scrollTop||0;
+    chatsScroll.addEventListener('scroll',function(){
+      var st=chatsScroll.scrollTop||0;
+      var busy=chatsScreen.classList.contains('editing')||
+        document.activeElement===chatSearchInp||
+        !!(chatSearchInp&&chatSearchInp.value.trim()!=='');
+      if(st<=8||!busy&&st<lastTop-6){
+        chatsScreen.classList.remove('search-hidden');
+      }else if(!busy&&st>48&&st>lastTop+4){
+        chatsScreen.classList.add('search-hidden');
+      }
+      lastTop=st;
+    },{passive:true});
+  }
 })();
 </script>
 </body>

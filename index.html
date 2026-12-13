@@ -1062,7 +1062,7 @@ select.finput{color:#fff}
    so the messages get the space. While the other side is typing,
    the status pill grows to show the typing line (dynamic height). ===== */
 #s-churchchat{position:relative}
-#s-churchchat .chathead{position:absolute;top:0;left:0;right:0;z-index:20;padding:calc(2px + env(safe-area-inset-top,0px)) 12px 9px;background:transparent;border-bottom:0;box-shadow:none;pointer-events:none}
+#s-churchchat .chathead{position:absolute;top:0;left:0;right:0;z-index:20;padding:calc(2px + env(safe-area-inset-top,0px)) 12px 9px;background:transparent;background-color:transparent;border-bottom:0;box-shadow:none;pointer-events:none}
 /* the fog: a frosted fade behind the floating header, Muse-style —
    messages scrolling underneath blur and melt into a soft emerald
    haze that is densest at the very top and dissolves to fully
@@ -1075,17 +1075,25 @@ select.finput{color:#fff}
   -webkit-mask-image:linear-gradient(180deg,#000 58%,transparent 100%);mask-image:linear-gradient(180deg,#000 58%,transparent 100%)}
 #s-churchchat .chathead .ch-pill,#s-churchchat .chathead .ch-slimrow{position:relative;z-index:1}
 #s-churchchat .chathead button{pointer-events:auto}
-#s-churchchat .chatbg{padding-top:10px}
 /* pinned dock: the announcement no longer lives inside the scrolling
-   messages at all. It sits in the page flow in its own dock directly
-   under the floating header/fog, so it can never stick, float over or
-   overlap a message while scrolling. The dock's top padding reserves
-   the floating header's height, which also keeps the verse of the day
-   (the first thing in the scroll area) fully clear of the name pill. */
-.chat-topdock{flex:none;padding:calc(118px + env(safe-area-inset-top,0px)) 14px 0;background:var(--bg);transition:padding-top .3s ease}
-#chatHead.is-typing~.chat-topdock{padding-top:calc(142px + env(safe-area-inset-top,0px))}
-#chatHead.show-actions~.chat-topdock,#chatHead.is-live~.chat-topdock{padding-top:calc(198px + env(safe-area-inset-top,0px))}
-@media(prefers-reduced-motion:reduce){.chat-topdock{transition:none}}
+   messages at all. It floats in its own dock directly under the
+   floating header/fog, so it can never stick, float over or overlap
+   a message in the middle of the chat while scrolling. The dock is
+   fully transparent — it paints no background of its own — so the
+   scrolling messages and the header fog show through behind and
+   around the header and the pinned bar. The chat scroll area runs
+   the full height of the screen underneath both, and its top
+   padding reserves the header + dock height, which keeps the verse
+   of the day (the first thing in the scroll area) fully clear of
+   the name pill and the pinned bar before scrolling starts. */
+.chat-topdock{position:absolute;top:calc(118px + env(safe-area-inset-top,0px));left:0;right:0;z-index:18;padding:0 14px;background:transparent;background-color:transparent;pointer-events:none;transition:top .3s ease}
+.chat-topdock .pinned{pointer-events:auto}
+#chatHead.is-typing~.chat-topdock{top:calc(142px + env(safe-area-inset-top,0px))}
+#chatHead.show-actions~.chat-topdock,#chatHead.is-live~.chat-topdock{top:calc(198px + env(safe-area-inset-top,0px))}
+#s-churchchat .chatbg{padding-top:calc(166px + env(safe-area-inset-top,0px));transition:padding-top .3s ease}
+#chatHead.is-typing~.chatbg{padding-top:calc(190px + env(safe-area-inset-top,0px))}
+#chatHead.show-actions~.chatbg,#chatHead.is-live~.chatbg{padding-top:calc(246px + env(safe-area-inset-top,0px))}
+@media(prefers-reduced-motion:reduce){.chat-topdock,#s-churchchat .chatbg{transition:none}}
 /* the pinned bar itself: one slim line — label and text on a single
    row, clipped with an ellipsis; tapping still expands it in place */
 #s-churchchat .pinned{gap:8px;border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.35}
@@ -1140,10 +1148,12 @@ select.finput{color:#fff}
 @media(min-width:1024px){
   #s-churchchat .chathead{padding:10px 18px 11px}
   #s-churchchat .chathead .ch-backpill{visibility:hidden}
-  #s-churchchat .chatbg{padding-top:14px}
-  .chat-topdock{padding-top:116px;padding-left:30px;padding-right:30px}
-  #chatHead.is-typing~.chat-topdock{padding-top:140px}
-  #chatHead.show-actions~.chat-topdock,#chatHead.is-live~.chat-topdock{padding-top:196px}
+  #s-churchchat .chatbg{padding-top:164px}
+  #chatHead.is-typing~.chatbg{padding-top:188px}
+  #chatHead.show-actions~.chatbg,#chatHead.is-live~.chatbg{padding-top:242px}
+  .chat-topdock{top:116px;padding-left:30px;padding-right:30px}
+  #chatHead.is-typing~.chat-topdock{top:140px}
+  #chatHead.show-actions~.chat-topdock,#chatHead.is-live~.chat-topdock{top:196px}
   .ch-sidepill .ch-sidebtn.ctx-toggle{display:inline-flex}
   .ch-slimrow{flex-wrap:nowrap;max-width:640px;margin-left:auto;margin-right:auto}
   .ch-slim{flex:1 1 0;max-width:none}

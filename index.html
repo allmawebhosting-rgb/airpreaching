@@ -1063,6 +1063,17 @@ select.finput{color:#fff}
    the status pill grows to show the typing line (dynamic height). ===== */
 #s-churchchat{position:relative}
 #s-churchchat .chathead{position:absolute;top:0;left:0;right:0;z-index:20;padding:calc(2px + env(safe-area-inset-top,0px)) 12px 9px;background:transparent;border-bottom:0;box-shadow:none;pointer-events:none}
+/* the fog: a frosted fade behind the floating header, Muse-style —
+   messages scrolling underneath blur and melt into a soft emerald
+   haze that is densest at the very top and dissolves to fully
+   transparent at its lower edge. The header itself stays
+   transparent and the picture, side pills and name/status pill
+   sit sharp on top of the fog. */
+#s-churchchat .chathead::before{content:"";position:absolute;inset:0 0 -26px 0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(9,46,37,.88) 0%,rgba(10,49,39,.72) 42%,rgba(12,54,43,.38) 72%,rgba(12,54,43,0) 100%);
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
+  -webkit-mask-image:linear-gradient(180deg,#000 58%,transparent 100%);mask-image:linear-gradient(180deg,#000 58%,transparent 100%)}
+#s-churchchat .chathead .ch-pill,#s-churchchat .chathead .ch-slimrow{position:relative;z-index:1}
 #s-churchchat .chathead button{pointer-events:auto}
 #s-churchchat .chatbg{padding-top:calc(122px + env(safe-area-inset-top,0px))}
 #s-churchchat .pinned{top:calc(116px + env(safe-area-inset-top,0px))}

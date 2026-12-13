@@ -1723,9 +1723,8 @@ body{background:var(--forest);color:var(--ink)}
   <nav class="desknav" aria-label="Main">
     <button data-nav="chats" class="on"><svg class="ic"><use href="#i-chat"/></svg>Chats<span class="deskbadge">12</span></button>
     <button data-nav="groups"><svg class="ic"><use href="#i-church"/></svg>Churches</button>
-    <button data-nav="livefeed"><svg class="ic"><use href="#i-video"/></svg>Live</button>
     <button class="desk-create" id="deskCreate" aria-label="Create — quick actions"><span class="pluscircle"><svg class="ic"><use href="#i-plus"/></svg></span>Create</button>
-    <button data-nav="prayer"><svg class="ic"><use href="#i-heart"/></svg>Prayer</button>
+    <button data-nav="livefeed"><svg class="ic"><use href="#i-video"/></svg>Live</button>
     <button data-nav="profile"><svg class="ic"><use href="#i-user"/></svg>Profile</button>
   </nav>
 </section>
@@ -2833,9 +2832,8 @@ body{background:var(--forest);color:var(--ink)}
 <nav class="bottomnav" id="bottomNav" aria-label="Main">
   <button data-nav="chats" class="on"><svg class="ic"><use href="#i-chat"/></svg>Chats<span class="navbadge">12</span></button>
   <button data-nav="groups"><svg class="ic"><use href="#i-church"/></svg>Churches</button>
-  <button data-nav="livefeed"><svg class="ic"><use href="#i-video"/></svg>Live<span class="navbadge" id="feedNavBadge" style="display:none;background:var(--red)">●</span></button>
   <button class="plus" id="plusBtn" aria-label="Create — quick actions"><svg class="ic"><use href="#i-plus"/></svg></button>
-  <button data-nav="prayer"><svg class="ic"><use href="#i-heart"/></svg>Prayer</button>
+  <button data-nav="livefeed"><svg class="ic"><use href="#i-video"/></svg>Live<span class="navbadge" id="feedNavBadge" style="display:none;background:var(--red)">●</span></button>
   <button data-nav="profile"><svg class="ic"><use href="#i-user"/></svg>Profile</button>
 </nav>
 
@@ -5768,8 +5766,8 @@ async function fetchYouTubeData(){
     var sermonRows=await ytSearch('&eventType=completed&order=date&q=church+sermon');
     var sermons=sermonRows.filter(function(v){return !byId[v.id];}).slice(0,10);
     var data={ok:true,lives:lives,sermons:sermons};
-    ytMemCache={t:now,data:data};
-    try{sessionStorage.setItem('ap_yt_cache_v1',JSON.stringify(ytMemCache));}catch(e){}
+    if(lives.length||sermons.length){ytMemCache={t:now,data:data};
+    try{sessionStorage.setItem('ap_yt_cache_v1',JSON.stringify(ytMemCache));}catch(e){}}
     return data;
   }catch(e){
     return {ok:false,reason:'error',lives:[],sermons:[]};
@@ -8118,11 +8116,12 @@ document.addEventListener('click',function(e){
     if(dest==='verification')setTimeout(renderVerification,0);
     if(dest==='admin')setTimeout(renderAdminScreen,0);
     if(dest==='live')setTimeout(renderLive,0);
+     if(dest==='livefeed')setTimeout(renderLiveFeed,0);
     if(dest==='account')setTimeout(prepQuickJoin,0);
     if(dest==='chats'&&me)setTimeout(function(){renderChatList();renderBadges();},0);
     return;}
   el=e.target.closest('[data-nav]');
-  if(el){if(gate(el.getAttribute('data-nav'))){stop();}return;}
+  if(el){var nd=el.getAttribute('data-nav');if(gate(nd)){stop();}else if(nd==='livefeed')setTimeout(renderLiveFeed,0);return;}
   el=e.target.closest('[data-action]');
   if(el){stop();if(gate('chats'))return;
     var action=el.getAttribute('data-action');AP.closeSheets();

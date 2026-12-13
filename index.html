@@ -1538,17 +1538,18 @@ body{background:var(--forest);color:var(--ink)}
 .feedscroll::-webkit-scrollbar{display:none}
 .feedcard{position:relative;scroll-snap-align:start;scroll-snap-stop:always;height:100%;min-height:0;margin:0;border-radius:0;overflow:hidden;background:#101418;color:#fff;box-shadow:none}
 .feedcard img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.feedcard .fshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42),transparent 34%,transparent 52%,rgba(0,0,0,.86));display:flex;flex-direction:column;padding:16px 16px 104px}
+.feedcard .fshade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.42),transparent 34%,transparent 52%,rgba(0,0,0,.86));display:flex;flex-direction:column;padding:16px 16px 104px}
 .feedcard .ftop{display:flex;align-items:center;gap:9px}
 .feedcard .fchurch{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 .feedcard .fchurch .avatar{width:40px;height:40px}
 .feedcard .fsp{flex:1}
 .feedcard .fviewers{background:rgba(0,0,0,.45);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:800;display:inline-flex;gap:6px;align-items:center}
-.feedcard .fmain{margin-top:auto;padding-right:74px}
+.feedcard .fmain{margin-top:auto;padding-right:74px;pointer-events:auto}
+.feedcard .ftop{pointer-events:auto}
 .feedcard .fmain h3{margin:0 0 5px;font-size:24px;font-weight:900;letter-spacing:-.3px;line-height:1.2}
 .feedcard .fmain p{margin:0 0 13px;font-size:14px;line-height:1.45;color:#E6EBE2;font-weight:600}
 .feedcard .fjoin{width:auto;min-width:170px;min-height:52px;padding:13px 26px;font-size:16.5px}
-.feedcard .frail{position:absolute;right:10px;bottom:110px;display:flex;flex-direction:column;gap:18px;align-items:center;z-index:3}
+.feedcard .frail{pointer-events:auto;position:absolute;right:10px;bottom:110px;display:flex;flex-direction:column;gap:18px;align-items:center;z-index:3}
 .feedcard .frail button{width:52px;min-height:52px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px;font-weight:800;padding:6px 2px}
 .feedcard .frail button.favatar{width:50px;height:50px;min-height:50px;border-radius:50%;background:linear-gradient(145deg,#2E8B5E,var(--emerald));border:2px solid #fff;padding:0;position:relative;font-size:16px;font-weight:900;overflow:visible}
 .feedcard .frail button.favatar .fplus{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:19px;height:19px;border-radius:50%;background:var(--red);color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:1}
@@ -1577,7 +1578,10 @@ body{background:var(--forest);color:var(--ink)}
 .livewrap.yt-mode .stageimg .shade{position:static;background:#101418;padding:12px 16px}
 .livewrap.yt-mode .stageimg .shade h2{font-size:20px;margin-top:8px}
 .feedcard.ytcard .fshade{justify-content:flex-start}
-.yt-slot{position:relative;margin-top:14px;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000;flex:none;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.yt-slot{position:absolute;inset:0;pointer-events:auto;margin:0;border-radius:0;overflow:hidden;background:#000}
+.yt-slot iframe{width:177.8%;height:100%;left:50%;transform:translateX(-50%)}
+.feed-golive{position:absolute;right:10px;bottom:196px;z-index:6;width:56px;height:56px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:10.5px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 10px 24px rgba(0,0,0,.45);border:2px solid #fff}
+.feed-golive .ic{width:20px;height:20px}
 .yt-slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .yt-slot .yt-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .yt-play{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.22);color:#fff;padding:0}
@@ -2170,7 +2174,6 @@ body{background:var(--forest);color:var(--ink)}
   <header class="apphead cleanhead"><div class="bar">
     <span><h2 class="tg-title" style="font-size:26px">Live</h2><small style="color:var(--muted);font-size:13px;font-weight:600;display:block;margin-top:3px">Live services &amp; replays — swipe up for more</small></span>
     <span class="sp"></span>
-    <button class="mini goldb" data-golive style="min-height:46px;padding:10px 18px;font-size:14px">● Go Live</button>
   </div>
   <div class="feedtabs" role="tablist" aria-label="Live feed tabs">
     <button type="button" class="on" data-feed-tab="live" role="tab" aria-selected="true">Live</button>
@@ -2179,12 +2182,11 @@ body{background:var(--forest);color:var(--ink)}
   <div class="feedscroll" id="feedScroll"><div id="feedList">
     <div class="feedcard lightcard" data-kind="live">
       <span class="fic"><svg class="ic"><use href="#i-video"/></svg></span>
-      <h3>No church is live right now</h3>
-      <p>When a pastor starts a service, it appears here — tap Join to watch with live video, sound, chat and reactions. Sermon replays appear here after services end.</p>
-      <button class="btn lw-startbtn" data-golive style="max-width:300px">● Go Live</button>
-      <button class="btn ghost" data-go="churchchat" style="max-width:300px;margin-top:11px">Open Church Chat</button>
+      <h3>Loading live services…</h3>
+      <p>Live church services open here automatically — swipe up for more.</p>
     </div>
   </div></div>
+  <button type="button" class="feed-golive" data-golive aria-label="Start live"><svg class="ic"><use href="#i-video"/></svg>Go Live</button>
 </section>
 
 <!-- ================= GO LIVE WIZARD ================= -->
@@ -5797,8 +5799,7 @@ function ytApiCard(v,isLive){
     '<p>'+(isLive?'Live now on YouTube':'Sermon on YouTube')+
     (isLive&&v.viewers?' &nbsp;<span class="fviewers2"><svg class="ic sm"><use href="#i-eye"/></svg>'+
       esc(v.viewers)+' watching</span>':'')+'</p>'+
-    '<button type="button" class="btn gold fjoin" data-yt-play="'+esc(v.id)+'">'+
-    (isLive?'Watch Live':'Watch Sermon')+'</button></div></div></article>';
+    '<p style="font-size:12.5px;opacity:.85">Tap video for sound</p></div></div></article>';
 }
 async function renderLive(){
   var streams=me?await moduleRecords('livestream'):[] ;
@@ -6181,11 +6182,13 @@ window.__apPublishYouTube=async function(title,opts){
    sermon replays — all from Supabase records, nothing invented. */
 async function renderLiveFeed(){
   var list=$('feedList');if(!list)return;
-  var streams=me?await moduleRecords('livestream'):[];
+  var ytP=fetchYouTubeData();
+  var timeout=function(p){return Promise.race([p,new Promise(function(r){setTimeout(function(){r([]);},4000);})]).catch(function(){return [];});};
+  var streams=me?await timeout(moduleRecords('livestream')):[];
   var lives=streams.filter(function(s){return s.status==='live';});
   var scheduled=streams.filter(function(s){return s.status==='scheduled';});
-  var sermons=me?await moduleRecords('sermon'):[];
-  var yt=await fetchYouTubeData();
+  var sermons=me?await timeout(moduleRecords('sermon')):[];
+  var yt=await ytP;
   var ownYtIds={};
   lives.forEach(function(s){var y=streamYtId(s);if(y)ownYtIds[y]=1;});
   var ytLives=yt.lives.filter(function(v){return !ownYtIds[v.id];});
@@ -6281,7 +6284,7 @@ async function renderLiveFeed(){
         '<button type="button" data-feed-share-sermon="'+s.id+'" aria-label="Share replay"><svg class="ic"><use href="#i-send"/></svg>Share</button>'+
         '</div><div class="fmain ytmain"><h3>'+esc(s.title)+'</h3>'+
         '<p>'+esc(s.subtitle||'Sermon replay')+' • '+fmtTime(s.created_at)+'</p>'+
-        '<button type="button" class="btn gold fjoin" data-yt-play="'+esc(sYtId)+'">Watch Replay</button>'+
+        '<p style="font-size:12.5px;opacity:.85">Tap video for sound</p>'+
         '</div></div></article>';
       return;
     }
@@ -6328,7 +6331,11 @@ function applyFeedTab(){
   var sc=$('feedScroll');if(sc)sc.scrollTop=0;
 }
 function ytSlotPlay(slot,auto){
-  if(!slot||slot.querySelector('iframe'))return;
+  if(!slot)return;
+  if(slot.querySelector('iframe')){
+    if(auto||slot.dataset.auto!=='1')return;
+    slot.innerHTML=''; /* tap on muted autoplay: restart with sound */
+  }
   var vid=slot.getAttribute('data-yt-slot');if(!vid)return;
   if(!slot.dataset.facade)slot.dataset.facade=slot.innerHTML;
   slot.dataset.auto=auto?'1':'';
@@ -6347,12 +6354,14 @@ function setupFeedAutoplay(){
     entries.forEach(function(en){
       var slot=en.target.querySelector('[data-yt-slot]');
       if(!slot)return;
-      if(en.isIntersecting&&en.intersectionRatio>=0.6)ytSlotPlay(slot,true);
+      if(en.isIntersecting&&en.intersectionRatio>=0.5)ytSlotPlay(slot,true);
       else ytSlotReset(slot);
     });
   },{root:sc,threshold:[0,0.6,1]});
   sc.querySelectorAll('.feedcard').forEach(function(c){
     if(c.querySelector('[data-yt-slot]'))feedObserver.observe(c);});
+  var first=sc.querySelector('.feedcard:not([style*="none"]) [data-yt-slot]');
+  if(first)ytSlotPlay(first,true);
 }
 window.__apRenderFeed=renderLiveFeed;
 document.addEventListener('click',function(e){

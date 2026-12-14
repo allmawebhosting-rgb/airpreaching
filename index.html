@@ -2231,7 +2231,7 @@ body{background:var(--forest);color:var(--ink)}
       <p class="lead">Start with your camera here in AirPreaching, or show a service that is already live on YouTube.</p>
       <button class="choice sel" id="lwSrcCamera" type="button"><span style="flex:1">Go Live with camera<small>Use your phone camera and microphone — your church watches live here in AirPreaching</small></span></button>
       <button class="choice" id="lwSrcYoutube" type="button"><span style="flex:1">Embed YouTube Live<small>Already streaming on YouTube? Paste the link and members watch it here without leaving AirPreaching</small></span></button>
-      <div class="note">Church: <b id="lwChurchName2">New Life Church</b><br>Only pastors and authorized church leaders can start a live service.</div>
+      <div class="note">Church: <b id="lwChurchName2">New Life Church</b><br>Everyone signed in can start a live service for now.</div>
     </div>
 
     <div class="lw-pane" data-lw-pane="2">
@@ -2246,7 +2246,7 @@ body{background:var(--forest);color:var(--ink)}
         <button type="button">Youth Service</button>
         <button type="button">Evening Service</button>
       </div>
-      <div class="note">Church: <b id="lwChurchName">New Life Church</b><br>Only pastors and authorized church leaders can start a live service.</div>
+      <div class="note">Church: <b id="lwChurchName">New Life Church</b><br>Everyone signed in can start a live service for now.</div>
     </div>
 
     <div class="lw-pane" data-lw-pane="3">
@@ -2288,7 +2288,7 @@ body{background:var(--forest);color:var(--ink)}
       <div class="lw-sumrow"><span>Mode</span><b id="lwSumMode">Video</b></div>
       <div class="lw-sumrow"><span>Who can watch</span><b id="lwSumAud">My church members</b></div>
       <button class="btn lw-startbtn" id="lwStart" type="button" style="margin-top:20px">● Start Live</button>
-      <p class="sub" id="lwPastorNote" style="margin-top:11px;line-height:1.5">Only pastors and authorized leaders can go live. When you end the service, it is saved to the sermon library as a replay.</p>
+      <p class="sub" id="lwPastorNote" style="margin-top:11px;line-height:1.5">Everyone signed in can go live for now. When you end the service, it is saved to the sermon library as a replay.</p>
     </div>
 
     <div class="lw-pane" data-lw-pane="6">
@@ -2320,7 +2320,7 @@ body{background:var(--forest);color:var(--ink)}
       <div class="lw-sumrow"><span>Video</span><b id="lwYtSumVideo">—</b></div>
       <div class="lw-sumrow"><span>Who can watch</span><b id="lwYtSumAud">My church members</b></div>
       <button class="btn lw-startbtn" id="lwPublishYt" type="button" style="margin-top:20px">● Publish Live</button>
-      <p class="sub" id="lwYtPastorNote" style="margin-top:11px;line-height:1.5">Only pastors and authorized leaders can publish a live service. When you end the service, it is saved to the sermon library as a replay.</p>
+      <p class="sub" id="lwYtPastorNote" style="margin-top:11px;line-height:1.5">Everyone signed in can publish a live service for now. When you end the service, it is saved to the sermon library as a replay.</p>
     </div>
 
     <div class="lw-nav">
@@ -3465,8 +3465,8 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
       if(name)$('lwSumChurch').textContent=name;
       var st=window.__apLiveState?window.__apLiveState():null;
       var note=$('lwPastorNote');
-      if(st&&st.signedIn&&!st.isPastor)note.textContent='You are signed in as a member. Only pastors and authorized church leaders can start a live service — tapping Start Live will let you know, and no stream will start.';
-      else if(st&&!st.signedIn)note.textContent='You will be asked to sign in first — only pastors and authorized church leaders can go live. When you end the service, it is saved to the sermon library as a replay.';
+      if(st&&st.signedIn)note.textContent='Everyone signed in can start a live service for now. When you end the service, it is saved to the sermon library as a replay.';
+      else if(st&&!st.signedIn)note.textContent='You will be asked to sign in first — everyone signed in can go live for now. When you end the service, it is saved to the sermon library as a replay.';
     }
     if(pane===8){
       $('lwYtSumTitle').textContent=$('lwYtTitle').value.trim()||'Sunday Service';
@@ -3474,8 +3474,8 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
       $('lwYtSumAud').textContent=ytAudience==='public'?'Anyone with the link':'My church members';
       var st2=window.__apLiveState?window.__apLiveState():null;
       var note2=$('lwYtPastorNote');
-      if(st2&&st2.signedIn&&!st2.isPastor)note2.textContent='You are signed in as a member. Only pastors and authorized church leaders can publish a live service — tapping Publish Live will let you know, and nothing will be published.';
-      else if(st2&&!st2.signedIn)note2.textContent='You will be asked to sign in first — only pastors and authorized church leaders can publish a live service. When you end the service, it is saved to the sermon library as a replay.';
+      if(st2&&st2.signedIn)note2.textContent='Everyone signed in can publish a live service for now. When you end the service, it is saved to the sermon library as a replay.';
+      else if(st2&&!st2.signedIn)note2.textContent='You will be asked to sign in first — everyone signed in can publish a live service for now. When you end the service, it is saved to the sermon library as a replay.';
     }
     if(pane===3&&stream&&mode==='video'){var pv=$('lwPreview');if(pv&&pv.srcObject!==stream)pv.srcObject=stream;var np=$('lwNoPrev');if(np)np.style.display='none';}
     var sc=document.querySelector('#s-livewizard .scroll');if(sc)sc.scrollTop=0;
@@ -5971,7 +5971,7 @@ async function fetchLiveToken(churchId,mode){
   if(!res.ok){
     var msg=(data&&(data.error||data.message))||'';
     if(res.status===401)return {error:msg||'Please sign in to use live services.',status:401};
-    if(res.status===403)return {error:msg||'Only the pastor and authorized church leaders can start a live service.',status:403};
+    if(res.status===403)return {error:msg||'You cannot start this live service — please sign in and try again.',status:403};
     if(res.status===503)return {error:msg||'Live streaming is not configured yet — please try again later.',status:503};
     return {error:msg||('Live service error ('+res.status+')'),status:res.status};
   }
@@ -6040,7 +6040,7 @@ function renderLiveActionBar(){
         '<button class="btn gold" data-bact="live-end">End service</button>':'');
   }else{
     html='<span class="livestate">No live service right now.</span>'+
-      (isPastor()?'<button class="btn" data-bact="live-goto-start">Start live service</button>':'');
+      '<button class="btn" data-bact="live-goto-start">Start live service</button>';
   }
   bar.innerHTML=html;
 }
@@ -6132,7 +6132,7 @@ async function joinLive(){
     var t=await fetchLiveToken(liveStream.church_id,mode);
     if(t.error){setLiveStatus(t.error,true);toast(t.error);liveBusy=false;return;}
     if(mode==='publish'&&!t.canPublish){
-      setLiveStatus('Only the pastor and authorized church leaders can start a live service.',true);
+      setLiveStatus('Could not start the live service — please sign in and try again.',true);
       liveBusy=false;return;}
     await connectToRoom(t,mode);
     setLiveStatus(mode==='publish'?'You are live now 🔴':'You joined the live service.');
@@ -6163,7 +6163,7 @@ async function startLiveService(title,church,opts){
     var t=await fetchLiveToken(church?church.id:null,'publish');
     if(t.error){toast(t.error);liveBusy=false;return;}
     if(!t.canPublish){
-      toast('Only the pastor and authorized church leaders can start a live service.');
+      toast('Could not start the live service — please sign in and try again.');
       liveBusy=false;return;}
     var srows=await q(sb.from('module_records').insert({kind:'livestream',
       title:title,subtitle:church?church.name:'AirPreaching',status:'live',
@@ -6208,8 +6208,6 @@ function apLiveChurch(){
 window.__apPublishYouTube=async function(title,opts){
   opts=opts||{};
   if(!me){toast('Please sign in first');AP.show('signin');return;}
-  if(!isPastor()){
-    toast('Only the pastor and authorized church leaders can publish a live service.');return;}
   if(!opts.youtubeId){toast('Please paste a YouTube link first.');return;}
   var church=apLiveChurch();
   var srows=await q(sb.from('module_records').insert({kind:'livestream',
@@ -6293,11 +6291,10 @@ async function renderLiveFeedInner(list){
     html+='<div class="feedcard lightcard" data-kind="live">'+
       '<span class="fic"><svg class="ic"><use href="#i-video"/></svg></span>'+
       '<h3>No church is live right now</h3>'+
-      '<p>When a pastor starts a service, it appears here — one tap on Join and you are watching with live video, sound, chat and reactions.'+
+      '<p>When someone starts a service, it appears here — one tap on Join and you are watching with live video, sound, chat and reactions.'+
       (scheduled.length?' Upcoming services are below — swipe up.':
         ' Sermon replays appear below after services end.')+'</p>'+
-      (isPastor()?'<button class="btn lw-startbtn" data-golive style="max-width:300px">● Go Live</button>':
-        '<button class="btn gold" data-go="churchchat" style="max-width:300px">Open Church Chat</button>')+
+      '<button class="btn lw-startbtn" data-golive style="max-width:300px">● Go Live</button>'+
       '</div>';
   }
   scheduled.forEach(function(s,i){
@@ -6486,7 +6483,7 @@ async function renderChurchLiveBar(conv){
     return;
   }
   var g=churchChannelGate(conv);
-  if(g&&g.canPost){
+  if(g){ /* everyone signed in can start a service for now */
     bar.style.display='flex';
     bar.innerHTML='<span class="clb-t"><b>Live service</b>'+
       '<small>Stream live to your whole church</small></span>'+
@@ -7320,7 +7317,6 @@ async function moduleAction(b){
   case 'people-search':await peopleSearch();break;
   case 'people-import':await peopleImport();break;
   case 'live-start':{
-    if(!isPastor()){toast('Only pastors and church leaders can go live');break;}
     var lt=val('liveTitle')||'Sunday Service',lw=val('liveWhen');
     var church=memberships.map(function(m){return churchById(m.church_id);}).filter(Boolean)[0];
     if(lw){

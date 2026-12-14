@@ -1589,6 +1589,33 @@ body{background:var(--forest);color:var(--ink)}
 .yt-play-c .ic{width:28px;height:28px}
 .feedcard .fmain.ytmain{margin-top:auto}
 @media(min-width:1024px){.feedcard{height:100%;max-width:520px;margin:0 auto}}
+
+/* AP_LIVE_FIX_20261214 — clean organized Live page */
+#s-livefeed .apphead{padding:calc(10px + env(safe-area-inset-top,0px)) 16px 8px}
+#s-livefeed .tg-title{font-size:24px!important}
+#s-livefeed .feedtabs{margin-top:4px;gap:34px}
+#s-livefeed .feedtabs button{min-height:36px;font-size:16px}
+.feedscroll{margin-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:#000}
+.feedcard{height:100%}
+.feedcard .fshade{padding:14px 16px 24px;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 22%,transparent 58%,rgba(0,0,0,.88));pointer-events:none}
+.feedcard .ftop,.feedcard .fmain{pointer-events:none}
+.feedcard .ftop{padding-right:104px;min-height:42px}
+.feedcard .fmain{padding-right:72px}
+.feedcard .fmain h3{font-size:21px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.feedcard .fmain p{font-size:13.5px;margin-bottom:8px}
+.feedcard .fmain button,.feedcard .fmain a{pointer-events:auto}
+.feedcard .frail{bottom:24px;right:10px;gap:12px;z-index:5}
+.feedcard .frail button{width:50px;min-height:50px;background:rgba(0,0,0,.55)}
+.feedcard.ytcard{background:#000}
+.feedcard.ytcard .yt-slot{position:absolute;left:0;right:0;top:10%;width:100%;aspect-ratio:16/9;height:auto;inset:auto;z-index:1;pointer-events:auto;background:#000}
+.feedcard.ytcard .yt-slot iframe{position:absolute;inset:0;width:100%;height:100%;transform:none;border:0}
+.feedcard.ytcard .yt-thumb{object-fit:cover}
+.feedcard.ytcard .yt-play{pointer-events:auto;background:rgba(0,0,0,.18)}
+.feedcard.ytcard .fshade{z-index:3}
+.yt-open{display:inline-flex;align-items:center;min-height:36px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff!important;font-size:12.5px;font-weight:800;text-decoration:none;margin-top:2px}
+.feed-golive{top:calc(124px + env(safe-area-inset-top,0px));bottom:auto;right:12px;width:auto;height:44px;min-height:44px;border-radius:999px;padding:0 14px;flex-direction:row;gap:6px;font-size:13px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.feed-golive .ic{width:18px;height:18px}
+@media(min-width:1024px){.feedscroll{margin-bottom:0}.feed-golive{top:132px}}
 </style>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -2224,21 +2251,21 @@ body{background:var(--forest);color:var(--ink)}
 
     <div class="lw-pane" data-lw-pane="3">
       <h3>Check your camera &amp; microphone</h3>
-      <p class="lead">Choose how you want to go live, then tap Check so you can see and hear yourself first.</p>
+      <p class="lead">Tap Allow below — your phone will ask for camera and microphone permission, then you will see yourself here.</p>
       <button class="choice sel" id="lwModeVideo" type="button"><span style="flex:1">Video<svg class="ic" style="display:none"><use href="#i-video"/></svg><small>Camera and microphone — people see and hear you</small></span></button>
       <button class="choice" id="lwModeAudio" type="button"><span style="flex:1">Audio only<small>Microphone only — no camera needed</small></span></button>
       <div class="lw-preview" id="lwPreviewBox">
         <video id="lwPreview" autoplay muted playsinline></video>
-        <div class="lw-noprev" id="lwNoPrev"><svg class="ic"><use href="#i-video"/></svg><span>Your preview will appear here.<br>Tap Check below to allow your camera &amp; microphone.</span></div>
+        <div class="lw-noprev" id="lwNoPrev"><svg class="ic"><use href="#i-video"/></svg><span>Your preview will appear here.<br>Tap Allow below and choose Allow when your phone asks.</span></div>
       </div>
-      <button class="btn gold" id="lwCheck" type="button" style="margin-top:14px;min-height:54px">Check camera &amp; microphone</button>
-      <p class="lw-status" id="lwStatus" role="status">Not checked yet — you can also continue and allow them when you start.</p>
+      <button class="btn gold" id="lwCheck" type="button" style="margin-top:14px;min-height:54px">Allow camera &amp; microphone</button>
+      <p class="lw-status" id="lwStatus" role="status">Permission is needed before you can go live with camera.</p>
       <div class="lw-denied" id="lwDenied" hidden>
         <b>Camera / microphone is blocked.</b> To allow it:
         <ol>
           <li>Tap the lock or settings icon in your browser address bar (on iPhone: the “aA” / lock icon in Safari, or site settings in Chrome).</li>
           <li>Find Camera and Microphone and choose <b>Allow</b> for airpreaching.com.</li>
-          <li>Come back here and tap <b>Check</b> again.</li>
+          <li>Come back here and tap <b>Allow</b> again.</li>
         </ol>
         <p style="margin:6px 0 10px">No camera? You can still go live with sound only.</p>
         <button class="btn" id="lwUseAudio" type="button">Use audio only instead</button>
@@ -3450,11 +3477,12 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
       if(st2&&st2.signedIn&&!st2.isPastor)note2.textContent='You are signed in as a member. Only pastors and authorized church leaders can publish a live service — tapping Publish Live will let you know, and nothing will be published.';
       else if(st2&&!st2.signedIn)note2.textContent='You will be asked to sign in first — only pastors and authorized church leaders can publish a live service. When you end the service, it is saved to the sermon library as a replay.';
     }
+    if(pane===3&&stream&&mode==='video'){var pv=$('lwPreview');if(pv&&pv.srcObject!==stream)pv.srcObject=stream;var np=$('lwNoPrev');if(np)np.style.display='none';}
     var sc=document.querySelector('#s-livewizard .scroll');if(sc)sc.scrollTop=0;
   }
   window.openLiveWizard=function(prefill){
     if(prefill){$('lwTitle').value=prefill;$('lwYtTitle').value=prefill;}
-    step=1;checked=false;
+    step=1;checked=false;stopPreview();
     var cn=$('chatHeadName');if(cn&&cn.textContent.trim()){$('lwChurchName').textContent=cn.textContent.trim();var c2=$('lwChurchName2');if(c2)c2.textContent=cn.textContent.trim();}
     if(window.AP)window.AP.closeSheets();
     render();
@@ -3479,10 +3507,10 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
     $('lwModeVideo').classList.toggle('sel',m==='video');
     $('lwModeAudio').classList.toggle('sel',m==='audio');
     $('lwDenied').hidden=true;
-    setStatus(m==='audio'?'Audio only chosen — tap Check to test your microphone.':'Not checked yet — tap Check to test your camera & microphone.');
+    setStatus(m==='audio'?'Audio only chosen — tap Allow to test your microphone.':'Tap Allow to use your camera & microphone.');
   }
-  $('lwModeVideo').addEventListener('click',function(){setMode('video');});
-  $('lwModeAudio').addEventListener('click',function(){setMode('audio');});
+  $('lwModeVideo').addEventListener('click',function(){setMode('video');requestPermission();});
+  $('lwModeAudio').addEventListener('click',function(){setMode('audio');requestPermission();});
   $('lwUseAudio').addEventListener('click',function(){setMode('audio');$('lwCheck').click();});
   function setAudience(a){
     audience=a;
@@ -3497,7 +3525,7 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
     $('lwSrcYoutube').classList.toggle('sel',s==='youtube');
     render();
   }
-  $('lwSrcCamera').addEventListener('click',function(){setSource('camera');});
+  $('lwSrcCamera').addEventListener('click',function(){setSource('camera');requestPermission();});
   $('lwSrcYoutube').addEventListener('click',function(){setSource('youtube');});
   function setYtAudience(a){
     ytAudience=a;
@@ -3518,38 +3546,48 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
       if(window.AP)window.AP.show('signin');
     }
   });
-  $('lwCheck').addEventListener('click',async function(){
+  async function requestPermission(){
     $('lwDenied').hidden=true;
+    if(stream&&stream.getTracks().some(function(t){return t.readyState==='live';})){
+      checked=true;
+      if(mode==='video'){var v0=$('lwPreview');v0.srcObject=stream;$('lwNoPrev').style.display='none';
+        if(v0.play)v0.play().catch(function(){});}
+      setStatus(mode==='video'?'Your camera and microphone are working. Tap Next.':'Your microphone is working. Tap Next.','ok');
+      return true;
+    }
     if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
       $('lwDenied').hidden=false;
-      setStatus('Camera and microphone need the secure https://airpreaching.com address — reopen the site with https, then tap Check again.','err');
-      return;
+      setStatus('Camera and microphone need the secure https://www.airpreaching.com address — reopen the site with https, then tap Allow again.','err');
+      return false;
     }
-    setStatus('Asking your browser for permission… tap Allow when asked.');
+    setStatus('Asking your phone for permission… tap Allow when asked.');
     try{
-      stopPreview();
-      stream=await navigator.mediaDevices.getUserMedia(
+      var fresh=await navigator.mediaDevices.getUserMedia(
         mode==='audio'?{audio:true}:{audio:true,video:{facingMode:'user'}});
-      checked=true;
+      stopPreview();stream=fresh;checked=true;
       if(mode==='video'){
         var v=$('lwPreview');v.srcObject=stream;
         $('lwNoPrev').style.display='none';
+        if(v.play)v.play().catch(function(){});
         setStatus('Looking good — your camera and microphone are working. Tap Next.','ok');
       }else{
         setStatus('Your microphone is working. You will go live with sound only. Tap Next.','ok');
       }
+      return true;
     }catch(err){
       checked=false;
       if(err&&(err.name==='NotAllowedError'||err.name==='SecurityError')){
         $('lwDenied').hidden=false;
         setStatus('Permission was not allowed. Follow the steps below, or go live with audio only.','err');
       }else if(err&&(err.name==='NotFoundError'||err.name==='OverconstrainedError')){
-        setStatus(mode==='video'?'No camera was found on this device. Choose Audio only above and tap Check again.':'No microphone was found on this device.','err');
+        setStatus(mode==='video'?'No camera was found on this device. Choose Audio only above.':'No microphone was found on this device.','err');
       }else{
-        setStatus('Could not start the check: '+((err&&err.message)||err),'err');
+        setStatus('Could not start the camera: '+((err&&err.message)||err),'err');
       }
+      return false;
     }
-  });
+  }
+  $('lwCheck').addEventListener('click',function(){requestPermission();});
   $('lwNext').addEventListener('click',function(){
     var pane=curPane();
     if(pane===2&&!$('lwTitle').value.trim()){$('lwTitle').value='Sunday Service';}
@@ -3559,11 +3597,16 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
       if(!$('lwYtTitle').value.trim())$('lwYtTitle').value=$('lwTitle').value.trim()||'Sunday Service';
     }
     if(pane===7&&!$('lwYtTitle').value.trim()){$('lwYtTitle').value='Sunday Service';}
-    if(step<flow().length){step++;render();}
+    if(source==='camera'&&pane===3&&!checked){requestPermission();return;}
+    if(step<flow().length){step++;render();
+      if(source==='camera'&&curPane()===3&&!checked)requestPermission();}
   });
   $('lwBack').addEventListener('click',function(){if(step>1){step--;render();}});
   $('lwStart').addEventListener('click',async function(){
     var title=$('lwTitle').value.trim()||'Sunday Service';
+    /* Ask in this tap, before any async token/connect work, so iOS shows the prompt. */
+    var allowed=await requestPermission();
+    if(!allowed){step=3;render();toast('Please allow camera & microphone to go live');return;}
     stopPreview();
     if(window.__apStartLive){
       await window.__apStartLive(title,{audioOnly:mode==='audio',audience:audience});
@@ -5780,6 +5823,7 @@ function feedRailHtml(o){
     '<button type="button" class="favatar" '+o.joinAttr+' aria-label="Join / follow '+esc(o.name||'church')+'">'+
     esc(initials(o.name||'Church'))+'<span class="fplus" aria-hidden="true">+</span></button>'+
     '<button type="button" class="freact" data-feed-react aria-label="Amen — send love"><svg class="ic"><use href="#i-heart"/></svg><span data-react-count>0</span></button>'+
+    (o.soundAttr?'<button type="button" '+o.soundAttr+' aria-label="Play with sound"><svg class="ic"><use href="#i-play"/></svg>Sound</button>':'')+
     '<button type="button" data-go="churchchat" aria-label="Comment in church chat"><svg class="ic"><use href="#i-chat"/></svg>Chat</button>'+
     '<button type="button" '+o.shareAttr+' aria-label="Share"><svg class="ic"><use href="#i-send"/></svg>Share</button>'+
     '</div>';
@@ -5792,6 +5836,7 @@ function ytApiCard(v,isLive){
       '<span class="chip" style="background:rgba(0,0,0,.5);color:#fff">SERMON</span>')+
     '</div>'+ytSlotHtml(v.id,v.thumb)+
     feedRailHtml({name:v.channel,joinAttr:'data-yt-play="'+esc(v.id)+'"',
+      soundAttr:'data-yt-play="'+esc(v.id)+'"',
       shareAttr:'data-feed-yt-share="'+esc(v.id)+'"'})+
     '<div class="fmain ytmain"><div class="fhandle">@'+esc(v.channel)+
     (isLive?' <span class="livebadge"><i></i>LIVE</span>':'')+'</div>'+
@@ -5799,7 +5844,7 @@ function ytApiCard(v,isLive){
     '<p>'+(isLive?'Live now on YouTube':'Sermon on YouTube')+
     (isLive&&v.viewers?' &nbsp;<span class="fviewers2"><svg class="ic sm"><use href="#i-eye"/></svg>'+
       esc(v.viewers)+' watching</span>':'')+'</p>'+
-    '<p style="font-size:12.5px;opacity:.85">Tap video for sound</p></div></div></article>';
+    '<a class="yt-open" href="https://www.youtube.com/watch?v='+esc(v.id)+'" target="_blank" rel="noopener">Open on YouTube</a></div></div></article>';
 }
 async function renderLive(){
   var streams=me?await moduleRecords('livestream'):[] ;
@@ -6180,9 +6225,15 @@ window.__apPublishYouTube=async function(title,opts){
 };
 /* Reels-style feed: real live services first, then scheduled, then
    sermon replays — all from Supabase records, nothing invented. */
+var feedRendering=false;
 async function renderLiveFeed(){
-  var list=$('feedList');if(!list)return;
-  var ytP=fetchYouTubeData();
+  var list=$('feedList');if(!list||feedRendering)return;
+  feedRendering=true;
+  try{await renderLiveFeedInner(list);}finally{feedRendering=false;}
+}
+async function renderLiveFeedInner(list){
+  var ytP=Promise.race([fetchYouTubeData(),new Promise(function(r){
+    setTimeout(function(){r({ok:false,reason:'timeout',lives:[],sermons:[]});},7000);})]);
   var timeout=function(p){return Promise.race([p,new Promise(function(r){setTimeout(function(){r([]);},4000);})]).catch(function(){return [];});};
   var streams=me?await timeout(moduleRecords('livestream')):[];
   var lives=streams.filter(function(s){return s.status==='live';});
@@ -6207,6 +6258,7 @@ async function renderLiveFeed(){
         '<span class="fsp"></span><span class="livebadge"><i></i>LIVE</span></div>'+
         ytSlotHtml(ytId)+
         feedRailHtml({name:s.subtitle||s.title,joinAttr:'data-feed-join="'+s.id+'"',
+          soundAttr:'data-yt-play="'+esc(ytId)+'"',
           shareAttr:'data-feed-share="'+s.id+'"'})+
         '<div class="fmain ytmain"><div class="fhandle">@'+esc(s.subtitle||'AirPreaching Church')+
         ' <span class="livebadge"><i></i>LIVE</span></div><h3>'+esc(s.title)+'</h3>'+
@@ -6237,22 +6289,12 @@ async function renderLiveFeed(){
       '">Join Live</button></div></div></article>';
   });
   ytLives.forEach(function(v){html+=ytApiCard(v,true);});
-  if(!yt.ok){
-    html+='<div class="feedcard lightcard" data-kind="live">'+
-      '<span class="fic"><svg class="ic"><use href="#i-video"/></svg></span>'+
-      '<h3>'+(yt.reason==='nokey'?'YouTube lives are not connected yet':'YouTube lives could not load')+'</h3>'+
-      '<p>'+(yt.reason==='nokey'?
-        'Live church services from YouTube will appear here automatically once the YouTube connection is set up. AirPreaching services and replays still appear here as usual.':
-        'Live services from YouTube could not be loaded right now — please check again shortly. AirPreaching services and replays still appear here as usual.')+'</p>'+
-      '<button class="btn gold" data-go="churchchat" style="max-width:300px">Open Church Chat</button>'+
-      '</div>';
-  }
   if(!lives.length&&!ytLives.length){
     html+='<div class="feedcard lightcard" data-kind="live">'+
       '<span class="fic"><svg class="ic"><use href="#i-video"/></svg></span>'+
       '<h3>No church is live right now</h3>'+
       '<p>When a pastor starts a service, it appears here — one tap on Join and you are watching with live video, sound, chat and reactions.'+
-      (scheduled.length?' Upcoming services and replays are below — swipe up.':
+      (scheduled.length?' Upcoming services are below — swipe up.':
         ' Sermon replays appear below after services end.')+'</p>'+
       (isPastor()?'<button class="btn lw-startbtn" data-golive style="max-width:300px">● Go Live</button>':
         '<button class="btn gold" data-go="churchchat" style="max-width:300px">Open Church Chat</button>')+
@@ -6347,27 +6389,44 @@ function ytSlotReset(slot){
   if(!slot||!slot.querySelector('iframe'))return;
   if(slot.dataset.facade)slot.innerHTML=slot.dataset.facade;
 }
+function stopFeedAutoplay(){
+  if(feedObserver){feedObserver.disconnect();feedObserver=null;}
+  document.querySelectorAll('#feedList [data-yt-slot]').forEach(ytSlotReset);
+}
 function setupFeedAutoplay(){
-  var sc=$('feedScroll');if(!sc||!window.IntersectionObserver)return;
+  var sc=$('feedScroll');if(!sc)return;
   if(feedObserver)feedObserver.disconnect();
-  feedObserver=new IntersectionObserver(function(entries){
-    entries.forEach(function(en){
-      var slot=en.target.querySelector('[data-yt-slot]');
-      if(!slot)return;
-      if(en.isIntersecting&&en.intersectionRatio>=0.5)ytSlotPlay(slot,true);
-      else ytSlotReset(slot);
-    });
-  },{root:sc,threshold:[0,0.6,1]});
-  sc.querySelectorAll('.feedcard').forEach(function(c){
-    if(c.querySelector('[data-yt-slot]'))feedObserver.observe(c);});
-  var first=sc.querySelector('.feedcard:not([style*="none"]) [data-yt-slot]');
-  if(first)ytSlotPlay(first,true);
+  var visible=function(c){return c.style.display!=='none';};
+  if(window.IntersectionObserver){
+    feedObserver=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        var slot=en.target.querySelector('[data-yt-slot]');
+        if(!slot)return;
+        if(en.isIntersecting&&en.intersectionRatio>=0.55)ytSlotPlay(slot,true);
+        else ytSlotReset(slot);
+      });
+    },{root:sc,threshold:[0,0.55,0.9]});
+    sc.querySelectorAll('.feedcard').forEach(function(c){
+      if(visible(c)&&c.querySelector('[data-yt-slot]'))feedObserver.observe(c);});
+  }
+  requestAnimationFrame(function(){
+    var cards=sc.querySelectorAll('.feedcard');
+    for(var i=0;i<cards.length;i++){
+      if(!visible(cards[i]))continue;
+      var slot=cards[i].querySelector('[data-yt-slot]');
+      if(slot){ytSlotPlay(slot,true);break;}
+    }
+  });
 }
 window.__apRenderFeed=renderLiveFeed;
 document.addEventListener('click',function(e){
   if(!e.target.closest)return;
   var tb=e.target.closest('[data-feed-tab]');
-  if(tb){feedTab=tb.getAttribute('data-feed-tab');applyFeedTab();setupFeedAutoplay();return;}
+  if(tb){feedTab=tb.getAttribute('data-feed-tab');stopFeedAutoplay();applyFeedTab();
+    requestAnimationFrame(setupFeedAutoplay);return;}
+  var away=e.target.closest('[data-nav],[data-go]');
+  if(away&&away.getAttribute('data-nav')!=='livefeed'&&away.getAttribute('data-go')!=='livefeed')
+    stopFeedAutoplay();
   var rb=e.target.closest('[data-feed-react]');
   if(rb){
     var on=rb.classList.toggle('on');

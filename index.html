@@ -6151,6 +6151,24 @@ async function disconnectLive(){
     try{await r.disconnect();}catch(e){}}
   clearLiveStage();renderLiveActionBar();
 }
+async function insertLivestreamRecord(payload,what){
+  var r=await sb.from('module_records').insert(payload).select().limit(1);
+  if(!r.error)return r.data;
+  var msg=String((r.error&&r.error.message)||'');
+  if(msg.indexOf('module_records_pkey')<0&&msg.indexOf('duplicate key')<0){fail(r.error,what);return null;}
+  /* Seeded rows can leave the identity sequence behind. Retry once with
+     an explicit unused id so Go Live is never blocked by that. */
+  for(var attempt=0;attempt<5;attempt++){
+    var top=await sb.from('module_records').select('id').order('id',{ascending:false}).limit(1);
+    var maxId=(top.data&&top.data[0]&&+top.data[0].id)||0;
+    var retry=Object.assign({},payload,{id:maxId+1+attempt});
+    var r2=await sb.from('module_records').insert(retry).select().limit(1);
+    if(!r2.error)return r2.data;
+    if(String((r2.error&&r2.error.message)||'').indexOf('duplicate key')<0){fail(r2.error,what);return null;}
+  }
+  toast('Could not start the live service. Please try again.');
+  return null;
+}
 async function startLiveService(title,church,opts){
   opts=opts||{};
   window.__lwAudioOnly=!!opts.audioOnly;
@@ -6165,12 +6183,12 @@ async function startLiveService(title,church,opts){
     if(!t.canPublish){
       toast('Could not start the live service — please sign in and try again.');
       liveBusy=false;return;}
-    var srows=await q(sb.from('module_records').insert({kind:'livestream',
+    var srows=await insertLivestreamRecord({kind:'livestream',
       title:title,subtitle:church?church.name:'AirPreaching',status:'live',
       created_by:me.id,church_id:church?church.id:null,
       meta:{livekit_url:t.url||LIVEKIT_URL,room:t.room||'',
-        audience:opts.audience||'church',mode:opts.audioOnly?'audio':'video'}})
-      .select().limit(1),'Starting livestream');
+        audience:opts.audience||'church',mode:opts.audioOnly?'audio':'video'}},
+      'Starting livestream');
     if(!srows){liveBusy=false;return;}
     liveStream=srows[0];
     AP.show('live');await renderLive();
@@ -6210,12 +6228,12 @@ window.__apPublishYouTube=async function(title,opts){
   if(!me){toast('Please sign in first');AP.show('signin');return;}
   if(!opts.youtubeId){toast('Please paste a YouTube link first.');return;}
   var church=apLiveChurch();
-  var srows=await q(sb.from('module_records').insert({kind:'livestream',
+  var srows=await insertLivestreamRecord({kind:'livestream',
     title:title,subtitle:church?church.name:'AirPreaching',status:'live',
     created_by:me.id,church_id:church?church.id:null,
     meta:{source:'youtube',youtube_id:opts.youtubeId,
-      youtube_url:opts.youtubeUrl||'',audience:opts.audience||'church'}})
-    .select().limit(1),'Publishing YouTube live');
+      youtube_url:opts.youtubeUrl||'',audience:opts.audience||'church'}},
+    'Publishing YouTube live');
   if(!srows)return;
   liveStream=srows[0];
   AP.show('live');await renderLive();

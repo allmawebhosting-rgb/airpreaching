@@ -5876,6 +5876,7 @@ function feedRailHtml(o){
     '<button type="button" class="freact" data-feed-react aria-label="Amen — send love"><svg class="ic"><use href="#i-heart"/></svg><span data-react-count>0</span></button>'+
     (o.soundAttr?'<button type="button" '+o.soundAttr+' aria-label="Play with sound"><svg class="ic"><use href="#i-play"/></svg>Sound</button>':'')+
     '<button type="button" data-feed-comment aria-label="Comment"><svg class="ic"><use href="#i-chat"/></svg>Comment</button>'+
+    '<button type="button" data-feed-testify aria-label="Request to testify"><svg class="ic"><use href="#i-mega"/></svg>Testify</button>'+
     '<button type="button" data-module="giving" aria-label="Give offering"><svg class="ic"><use href="#i-heart"/></svg>Offer</button>'+
     '<button type="button" '+o.shareAttr+' aria-label="Share"><svg class="ic"><use href="#i-send"/></svg>Share</button>'+
     '</div>';
@@ -6503,6 +6504,7 @@ document.addEventListener('click',function(e){
     if(on)toast('Amen 🙏');
     return;
   }
+  if(e.target.closest('[data-feed-testify]')){toast('🙏 Testimony request sent — the pastor can invite you to the stage');return;}
   var pb=e.target.closest('[data-yt-play]');
   if(pb){
     var card=pb.closest('.feedcard');

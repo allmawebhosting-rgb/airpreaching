@@ -2227,10 +2227,11 @@ body{background:var(--forest);color:var(--ink)}
     <p class="sub" id="lwStepLabel" style="text-align:center;font-weight:800">Step 1 of 5</p>
 
     <div class="lw-pane on" data-lw-pane="1">
-      <h3>How do you want to go live?</h3>
-      <p class="lead">Start with your camera here in AirPreaching, or show a service that is already live on YouTube.</p>
-      <button class="choice sel" id="lwSrcCamera" type="button"><span style="flex:1">Go Live with camera<small>Use your phone camera and microphone — your church watches live here in AirPreaching</small></span></button>
-      <button class="choice" id="lwSrcYoutube" type="button"><span style="flex:1">Embed YouTube Live<small>Already streaming on YouTube? Paste the link and members watch it here without leaving AirPreaching</small></span></button>
+      <h3>Audio or video?</h3>
+      <p class="lead">Choose how you want to stream.</p>
+      <button class="choice sel" id="lwPickVideo" type="button"><span style="flex:1">Video streaming<small>Camera and microphone — people see and hear you</small></span></button>
+      <button class="choice" id="lwPickAudio" type="button"><span style="flex:1">Audio streaming<small>Microphone only — people hear you, no camera</small></span></button>
+      <button class="choice" id="lwSrcYoutube" type="button"><span style="flex:1">YouTube Live<small>Already live on YouTube? Paste the link</small></span></button>
       <div class="note">Church: <b id="lwChurchName2">New Life Church</b><br>Everyone signed in can start a live service for now.</div>
     </div>
 
@@ -3400,7 +3401,7 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
 (function(){
   var step=1,mode='video',audience='church',stream=null,checked=false;
   var source='camera',ytId=null,ytAudience='church';
-  var FLOWS={camera:[1,2,3,4,5],youtube:[1,6,7,8]};
+  var FLOWS={camera:[1,3,5],youtube:[6,7,8]};
   function flow(){return FLOWS[source];}
   function curPane(){return flow()[step-1];}
   function $(id){return document.getElementById(id);}
@@ -3521,11 +3522,12 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
   $('lwAudPublic').addEventListener('click',function(){setAudience('public');});
   function setSource(s){
     source=s;step=1;
-    $('lwSrcCamera').classList.toggle('sel',s==='camera');
+    
     $('lwSrcYoutube').classList.toggle('sel',s==='youtube');
     render();
   }
-  $('lwSrcCamera').addEventListener('click',function(){setSource('camera');requestPermission();});
+  $('lwPickVideo').addEventListener('click',function(){source='camera';setMode('video');$('lwPickVideo').classList.add('sel');$('lwPickAudio').classList.remove('sel');step=2;render();requestPermission();});
+  $('lwPickAudio').addEventListener('click',function(){source='camera';setMode('audio');$('lwPickAudio').classList.add('sel');$('lwPickVideo').classList.remove('sel');step=2;render();requestPermission();});
   $('lwSrcYoutube').addEventListener('click',function(){setSource('youtube');});
   function setYtAudience(a){
     ytAudience=a;
@@ -8651,13 +8653,10 @@ async function handleSession(session,event){
   if(me){
     try{await loadProfile();}catch(e){}
     var activeId=activeScreenId();
-    if(!onboardingDone()){
-      if(activeId!=='member'&&activeId!=='pastor'&&activeId!=='team'&&activeId!=='contacts'&&activeId!=='pastorchurch')
-        AP.show('account');
-      prepQuickJoin();
-    }
-    else if(PUBLIC_SCREENS[activeId]&&activeId!=='member'&&activeId!=='pastor'&&activeId!=='contacts'&&activeId!=='pastorchurch')
+    /* Logged in = straight inside. No landing/sign-up layer again. */
+    if(PUBLIC_SCREENS[activeId]||activeId==='splash'||activeId==='welcome'||activeId==='account'||activeId==='signin')
       AP.show('chats');
+    if(!onboardingDone())prepQuickJoin();
     var loadTimer=setTimeout(function(){
       if(me)showConnNotice('Your messages are taking a long time to load. '+
         'Check your connection and try again.',retryConnection);

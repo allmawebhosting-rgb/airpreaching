@@ -1631,6 +1631,10 @@ body{background:var(--forest);color:var(--ink)}
 #s-livefeed .frail button{background:transparent;box-shadow:none;width:56px;min-height:56px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 #s-livefeed .frail button .ic{width:34px;height:34px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
 #s-livefeed .frail button.favatar{width:50px;height:50px;border:2px solid #fff;background:linear-gradient(145deg,#2E8B5E,#14532D)}
+
+#s-livefeed .fmain{position:absolute;left:16px;right:84px;bottom:96px;z-index:5}
+#s-livefeed .ftop{position:relative;z-index:5}
+#commentDrawer>div:last-child{max-width:430px;margin:0 auto}
 .feed-golive{top:27%;right:8px;bottom:auto;right:10px;width:56px;height:56px;min-height:56px;border-radius:50%;padding:0;flex-direction:column;gap:1px;font-size:10.5px}
 </style>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -6381,7 +6385,7 @@ async function renderLiveFeedInner(list){
         '<button type="button" class="btn gold fjoin" data-feed-noreplay>Watch Replay</button>')+
       '</div></div></article>';
   });
-  yt.sermons.forEach(function(v){html+=ytApiCard(v,false);});
+  var seenS={};yt.sermons.forEach(function(v){if(seenS[v.id])return;seenS[v.id]=1;html+=ytApiCard(v,false);});
   if(!sermons.length&&!yt.sermons.length){
     html+='<div class="feedcard lightcard" data-kind="replay">'+
       '<span class="fic"><svg class="ic"><use href="#i-play"/></svg></span>'+

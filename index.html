@@ -9067,7 +9067,7 @@ function checkSession(){
   var props={me:function(){return me},profile:function(){return profile},
     liveStream:function(){return liveStream},liveRoom:function(){return liveRoom},
     liveMode:function(){return liveMode},sb:function(){return sb},
-    liveJoinedId:function(){return liveJoinedId},livePresencePeople:function(){return livePresencePeople},isLiveHost:function(){return isLiveHost()},liveAttending:function(){return liveAttending()},
+    liveJoinedId:function(){return liveJoinedId},livePresencePeople:function(){return livePresencePeople},isLiveHost:function(){return isLiveHost},liveAttending:function(){return liveAttending},
     currentConv:function(){return currentConv},churches:function(){return churches},
     conversations:function(){return conversations}};
   Object.keys(props).forEach(function(k){
@@ -9916,7 +9916,7 @@ body.vc-peopleopen .bottomnav{display:none!important}
 var hands=[],myHand=null,pinned=null,pinnedStream=null,pinnedAt=0,galleryView=false,approved=false,handsAt=0,handsBusy=false,galSig='',handStreamId=undefined,frontBusy=false,frontFor=null;
 function resetHandForStream(){var sid=window.liveStream?liveStream.id:null;if(sid!==handStreamId){var firstSeen=handStreamId===undefined;handStreamId=sid;if(firstSeen)return;myHand=null;approved=false;frontFor=null;pinned=null;pinnedStream=null;pinnedAt=0;hands=[];handsAt=0;galSig='';var hb=document.querySelector('[data-vc="hand"] span');if(hb)hb.textContent='Raise Hand';var hbtn=document.querySelector('[data-vc="hand"]');if(hbtn)hbtn.classList.remove('on');}}
 function $(id){return document.getElementById(id)}
-function host(){return !!(window.liveStream&&window.me&&((window.isLiveHost&&isLiveHost())||(window.profile&&profile.is_admin&&liveJoinedId===liveStream.id)))}
+function host(){try{var ih=window.isLiveHost;var isH=(typeof ih==='function')?!!ih():!!ih;return !!(window.liveStream&&window.me&&(isH||(window.profile&&profile.is_admin&&liveJoinedId===liveStream.id)))}catch(e){return !!(window.liveStream&&window.me&&window.profile&&profile.is_admin&&liveJoinedId===liveStream.id)}}
 /* Stage ownership is stricter than host controls: an admin who merely
    joined someone else's service is a MEMBER on stage-routing. Only the
    service creator (or this device if it started the service) is stage. */
@@ -9926,7 +9926,7 @@ function ownerIdentity(){
   var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
   var hp=parts.filter(function(p){return p.identity&&String(p.identity).indexOf(String(liveStream.created_by))>-1})[0];
   if(hp)return hp.identity;
-  if(window.isLiveHost&&isLiveHost())return liveRoom.localParticipant.identity;
+  var _ih=window.isLiveHost;if((typeof _ih==='function')?_ih():_ih)return liveRoom.localParticipant.identity;
  }
  return null;
 }
@@ -10004,7 +10004,7 @@ function build(){
  var sn=document.createElement('div');sn.id='vcStageName';sn.innerHTML='<span id="vcStagePerson">Pastor</span><small id="vcStageRole">Live service</small>';stage.appendChild(sn);
  var fb=document.createElement('button');fb.id='vcFullBtn';fb.type='button';fb.textContent='⛶';fb.setAttribute('aria-label','Full screen');stage.appendChild(fb);
  fb.addEventListener('click',function(){act('full')});
- header.addEventListener('click',function(e){var b=e.target.closest('[data-vchd]');if(!b)return;e.stopPropagation();var k=b.getAttribute('data-vchd');
+ header.addEventListener('click',function(e){var b=e.target.closest('[data-vchd]');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-vchd');
    if(k==='back'&&window.AP)AP.show('churchchat');else if(k==='chat')act('chat');else if(k==='more')act('more');
    else if(k==='hands'){var h=$('vcHands');if(h){h.classList.add('vc-open','vc-flash');var v=$('vcHandView');if(v)v.textContent='Hide ›';try{h.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){h.scrollIntoView()}setTimeout(function(){h.classList.remove('vc-flash')},1400);}if(window.loadHands)loadHands();else if(typeof loadHands==='function')loadHands();}
    else if(k==='people'){openPeople();}});
@@ -10023,7 +10023,7 @@ function build(){
  wrap.appendChild(bar);
  var sheet=document.createElement('div');sheet.id='vcSheet';sheet.hidden=true;document.body.appendChild(sheet);
  var people=document.createElement('div');people.id='vcPeople';people.hidden=true;people.innerHTML='<div class="vcp-head"><b id="vcPeopleTitle">Participants</b><small>Everyone in this service</small><button type="button" id="vcPeopleClose" aria-label="Close participants">✕</button></div><div id="vcPeopleList"></div>';document.body.appendChild(people);people.querySelector('#vcPeopleClose').addEventListener('click',closePeople);
- bar.addEventListener('click',function(e){var b=e.target.closest('[data-vc]');if(b)act(b.getAttribute('data-vc'),b)});
+ bar.addEventListener('click',function(e){var b=e.target.closest('[data-vc]');if(!b)return;e.preventDefault();e.stopPropagation();act(b.getAttribute('data-vc'),b)});
  sheet.addEventListener('click',sheetClick);
  var hv=$('vcHandView');if(hv)hv.addEventListener('click',function(){var h=$('vcHands');if(h){var open=h.classList.toggle('vc-open');hv.textContent=open?'Hide ›':'View ›';}});
  setInterval(tick,1200);setInterval(loadHands,6000);
@@ -10071,7 +10071,7 @@ async function act(k,btn){
    '<p><small>Recording: not available yet — it needs recording storage connected. Push notifications: not connected yet.</small></p>');return}
 }
 async function sheetClick(e){
- var b=e.target.closest('[data-vcs]');if(!b)return;var k=b.getAttribute('data-vcs');
+ var b=e.target.closest('[data-vcs]');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-vcs');
  if(k==='close'){closeSheet();return}
  if(k==='retry-mic'||k==='retry-cam'){closeSheet();act(k==='retry-mic'?'mic':'cam');return}
  if(k==='raise'){
@@ -10168,7 +10168,7 @@ function syncHead(parts){
  var ls=window.liveStream;
  var joined=!!(ls&&window.liveJoinedId===ls.id);
  var count=0;
- try{count=window.liveAttending?liveAttending():0;}catch(e){}
+ try{count=(typeof window.liveAttending==='function')?liveAttending():(+window.liveAttending||0);}catch(e){}
  count=Math.max(count||0,(window.livePresencePeople||[]).length,window.liveRoom?(liveRoom.numParticipants||0):0,joined||host()?1:0);
  if(!ls)count=0;
  ['vcEyeCount','vcPeopleCount','liveBarViewers','viewerCount'].forEach(function(id){var el=$(id);if(el)el.textContent=count;});

@@ -1610,7 +1610,6 @@ body{font-size:14px}
 .avatar{background:linear-gradient(135deg,#187A59,#D9B45E);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
 #micBtn.rec{background:#E63946;color:#fff;border-radius:50%;animation:pulse 1s infinite}
 audio{width:220px;height:36px}
-.bottomnav{justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}.bottomnav>button{gap:3px;font-size:11px}.bottomnav>button .ic{width:24px;height:24px;stroke-width:1.8}
 .feed-golive{display:none!important}.feed-golive{top:auto;bottom:calc(96px + 5*70px + 16px)}
 .feed-golive{bottom:calc(104px + 5*78px)}
 .feed-golive{position:absolute;right:10px;bottom:196px;z-index:6;width:56px;height:56px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:10.5px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 10px 24px rgba(0,0,0,.45);border:2px solid #fff}
@@ -2918,7 +2917,7 @@ audio{width:220px;height:36px}
 <nav class="bottomnav" id="bottomNav" aria-label="Main">
   <button data-nav="chats" class="on"><svg class="ic"><use href="#i-chat"/></svg>Chats<span class="navbadge">12</span></button>
   <button data-nav="groups"><svg class="ic"><use href="#i-church"/></svg>Churches</button>
-  <button data-nav="groups"><svg class="ic"><use href="#i-users"/></svg>Groups</button>
+  <button class="plus" id="plusBtn" aria-label="Create — quick actions"><svg class="ic"><use href="#i-plus"/></svg></button>
   <button data-nav="livefeed"><svg class="ic"><use href="#i-video"/></svg>Live<span class="navbadge" id="feedNavBadge" style="display:none;background:var(--red)">●</span></button>
   <button data-nav="profile"><svg class="ic"><use href="#i-user"/></svg>Profile</button>
 </nav>

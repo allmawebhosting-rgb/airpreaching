@@ -9076,7 +9076,7 @@ function checkSession(){
   window.moduleRecords=moduleRecords;window.insertLivestreamRecord=insertLivestreamRecord;
   window.publishLiveData=publishLiveData;window.appendLiveChatMsg=appendLiveChatMsg;
   window.disconnectLive=disconnectLive;window.attachLiveTrack=attachLiveTrack;
-  window.renderLive=renderLive;window.joinLive=joinLive;
+  window.renderLive=renderLive;window.joinLive=joinLive;window.openModuleB=openModuleB;window.copyText=copyText;
   window.renderChurchLiveBar=renderChurchLiveBar;
   window.__apPostLiveComment=async function(text){
     if(!me||!liveStream)return false;
@@ -10004,7 +10004,7 @@ function build(){
  var sn=document.createElement('div');sn.id='vcStageName';sn.innerHTML='<span id="vcStagePerson">Pastor</span><small id="vcStageRole">Live service</small>';stage.appendChild(sn);
  var fb=document.createElement('button');fb.id='vcFullBtn';fb.type='button';fb.textContent='⛶';fb.setAttribute('aria-label','Full screen');stage.appendChild(fb);
  fb.addEventListener('click',function(){act('full')});
- header.addEventListener('click',function(e){var b=e.target.closest('[data-vchd]');if(!b)return;var k=b.getAttribute('data-vchd');
+ header.addEventListener('click',function(e){var b=e.target.closest('[data-vchd]');if(!b)return;e.stopPropagation();var k=b.getAttribute('data-vchd');
    if(k==='back'&&window.AP)AP.show('churchchat');else if(k==='chat')act('chat');else if(k==='more')act('more');
    else if(k==='hands'){var h=$('vcHands');if(h){h.classList.add('vc-open','vc-flash');var v=$('vcHandView');if(v)v.textContent='Hide ›';try{h.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){h.scrollIntoView()}setTimeout(function(){h.classList.remove('vc-flash')},1400);}if(window.loadHands)loadHands();else if(typeof loadHands==='function')loadHands();}
    else if(k==='people'){openPeople();}});
@@ -10061,11 +10061,13 @@ async function act(k,btn){
    'Isaiah 41:10 — Fear not, for I am with you.']
    .map(function(v){return '<button class="opt" data-vcs="verse" data-t="'+v.replace(/"/g,'&quot;')+'">'+v+'<br><small>Tap to share in live chat</small></button>'}).join(''));return}
  if(k==='give'){sheet('<h3>🤲 Give</h3><p>Online payment is not connected yet, so no money is taken here. Record a giving pledge and the church will follow up.</p><div class="vc-givetypes" role="group" aria-label="Giving type">'+['Tithe','Offering','Building','Pledge'].map(function(t,i){return '<button type="button" class="vc-givetype'+(i===1?' on':'')+'" data-vcs="givetype" data-t="'+t+'">'+t+'</button>'}).join('')+'</div><label>Pledge amount (UGX)<input class="vc-input" id="vcPledgeAmt" inputmode="numeric" placeholder="e.g. 10000"></label><button class="opt" data-vcs="pledge">Record a giving pledge</button>');return}
- if(k==='more'){sheet('<h3>More</h3>'+
+ if(k==='more'){sheet('<h3>More options</h3>'+
+   '<button class="opt" data-vcs="view">👥 '+(galleryView?'Speaker view':'Gallery view')+'</button>'+
+   '<button class="opt" data-vcs="share">↗ Share live service</button>'+
+   '<button class="opt" data-vcs="sermons">📚 Sermon library</button>'+
    '<button class="opt" data-vcs="full">⛶ Full screen</button>'+
-   '<button class="opt" data-vcs="view">'+(galleryView?'Speaker view':'Gallery view')+'</button>'+
    '<button class="opt" data-vcs="prayer">🙏 Send a prayer request</button>'+
-   (host()?'<button class="opt" data-vcs="announce">📣 Send announcement</button><button class="opt" data-vcs="muteall">🔇 Ask everyone to mute</button>':'')+
+   (host()?'<button class="opt" data-vcs="announce">📣 Send announcement</button><button class="opt" data-vcs="muteall">🔇 Ask everyone to mute</button><button class="opt" data-vcs="end">⏹ End service</button>':'<button class="opt" data-vcs="leave">📞 Leave service</button>')+
    '<p><small>Recording: not available yet — it needs recording storage connected. Push notifications: not connected yet.</small></p>');return}
 }
 async function sheetClick(e){
@@ -10085,6 +10087,10 @@ async function sheetClick(e){
  if(k==='announce'){if(!host()){toast('Only the pastor hosting can announce');closeSheet();return}sheet('<h3>📣 Announcement</h3><label>Type<select class="vc-input" id="vcAnnType"><option>Announcement</option><option>Broadcast</option><option>Emergency announcement</option><option>Prayer meeting reminder</option><option>Sunday service reminder</option></select></label><textarea class="vc-input" id="vcAnnText" rows="4" placeholder="Write the announcement…"></textarea><button class="opt" data-vcs="announce-send">Send announcement</button>');return}
  if(k==='announce-send'){if(!host()){toast('Only the pastor hosting can announce');return}var a=(($('vcAnnText')||{}).value||'').trim();if(!a){toast('Write the announcement first');return}publishLiveData({type:'vc-announce',text:a});showAnnounce(a);await insertLivestreamRecord({kind:'live_announcement',parent_id:liveStream.id,title:myName(),body:a,status:'sent',created_by:me.id,church_id:liveStream.church_id||null},'Announcement');toast('Announcement sent 📣');closeSheet();return}
  if(k==='muteall'){if(!host()){toast('Only the pastor hosting can do that');closeSheet();return}publishLiveData({type:'vc-muteall'});toast('Asked everyone to mute');closeSheet();return}
+ if(k==='share'){closeSheet();var url='https://airpreaching.com/live/'+(window.liveStream?liveStream.id:'');var title=window.liveStream?liveStream.title:'AirPreaching live service';if(navigator.share){navigator.share({title:title,text:'Join '+title+' on AirPreaching',url:url}).catch(function(){});}else if(window.copyText)copyText(url,'Livestream link');else toast(url);return}
+ if(k==='sermons'){closeSheet();if(window.openModuleB)openModuleB('sermons');else toast('Sermon library unavailable');return}
+ if(k==='leave'){closeSheet();act('leave');return}
+ if(k==='end'){if(!host()){toast('Only the pastor hosting can end the service');closeSheet();return}closeSheet();var ls=window.liveStream;if(!ls)return;try{if(window.disconnectLive)await disconnectLive();}catch(e){}try{await sb.from('module_records').update({status:'ended'}).eq('id',ls.id);await sb.from('module_records').insert({kind:'sermon',title:ls.title,subtitle:ls.subtitle||'',status:'published',created_by:me.id,church_id:ls.church_id||null,meta:{livestream_id:ls.id}});}catch(e){}toast('Livestream ended — saved to sermon library');if(window.renderLive)renderLive();if(window.AP)AP.show('churchchat');return}
  if(k==='full'){var el=document.querySelector('#s-live .stageimg'),v=document.querySelector('#liveStage video');if(el&&el.requestFullscreen)el.requestFullscreen().catch(function(){if(v&&v.webkitEnterFullscreen)v.webkitEnterFullscreen();else toast('Full screen not available here')});else if(v&&v.webkitEnterFullscreen)v.webkitEnterFullscreen();else toast('Join with video first for full screen');closeSheet();return}
  if(k==='view'){galleryView=!galleryView;document.querySelector('#s-live .livewrap').classList.toggle('vc-galleryview',galleryView);galSig='';closeSheet();tick();return}
 }

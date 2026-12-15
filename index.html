@@ -6205,7 +6205,7 @@ var liveRoom=null, liveMode=null, liveBusy=false, lkLoading=null;
 var liveJoinedId=null,livePresencePeople=[];
 function isLiveHost(){try{return !!(liveStream&&me&&liveStream.created_by===me.id&&sessionStorage.getItem('ap_host_stream')===String(liveStream.id));}catch(e){return false;}}
 function markLiveHost(id){try{sessionStorage.setItem('ap_host_stream',String(id));}catch(e){}liveJoinedId=id;}
-function liveAttending(){return liveRoom?liveRoom.numParticipants:livePresencePeople.length;}
+function liveAttending(){if(liveRoom)return liveRoom.numParticipants;var n=livePresencePeople.length;if(liveStream&&liveJoinedId===liveStream.id)n=Math.max(n,1);return n;}
 function loadLiveKit(){
   if(window.LivekitClient)return Promise.resolve(window.LivekitClient);
   if(lkLoading)return lkLoading;
@@ -9482,6 +9482,59 @@ button.vc-tile{color:#fff;font:inherit}
  #vcBar button[data-vc="more"]{display:block}
  #vcBar button span{font-size:10px}
 }
+
+/* ===== Final QA: exact screenshot, one screen, organized ===== */
+#s-live .livewrap{box-sizing:border-box;width:100%;max-width:100%;height:100dvh;max-height:100dvh;overflow:hidden!important;display:flex;flex-direction:column}
+#s-live .livewrap>*{min-height:0;box-sizing:border-box}
+#vcHeader{flex:0 0 auto}
+#vcBanner{flex:0 0 auto;align-items:center;line-height:1.25}
+#vcBanner .vc-bmain{display:flex;flex-direction:column;gap:1px;min-width:0}
+#vcBanner b,#vcBanner small{display:block;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s-live .liveactionbar{flex:0 0 auto;min-height:0;padding-bottom:5px}
+#s-live .liveactionbar [data-bact="live-leave"]{display:none!important}
+#s-live .livestatus,#s-live .livetabs,#s-live #liveDetails{display:none!important}
+#s-live .stageimg{position:relative;flex:2.2 1 0;min-height:150px;height:auto;overflow:hidden}
+#s-live .stageimg>img,#s-live .livestage,#s-live .yt-stage{position:absolute!important;inset:0;width:100%;height:100%}
+#s-live .stageimg>img{object-fit:cover;object-position:center}
+#s-live .yt-stage iframe,#s-live .livestage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
+#s-live .livewrap.yt-mode .stageimg .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 45%,rgba(3,23,14,.75));padding:12px 14px}
+#s-live .stageimg .shade h2,#s-live .stageimg .shade h2+div{display:none}
+#vcStageName{bottom:12px;left:12px}
+#vcSide{flex:0 0 auto}
+#vcGallery{box-sizing:border-box;width:100%;overflow:hidden}
+.vc-tile{min-width:0}
+#vcHands h3{flex-wrap:nowrap}
+#vcHandBadge{background:#E5484D;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:900}
+#vcHandBadge:empty{display:none}
+#vcChatRow{flex:1 1 0;min-height:62px;width:100%;box-sizing:border-box;overflow:hidden}
+#s-live .livechat{flex:1 1 auto;min-width:0;height:100%}
+#s-live .livecontrols{flex:0 0 54px;width:54px;max-width:54px;box-sizing:border-box;overflow:hidden;padding-right:0}
+#s-live .livecontrols button{width:100%;box-sizing:border-box;white-space:normal;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.2;padding:6px 2px}
+#s-live #liveForm{flex:0 0 auto}
+#vcBar{flex:0 0 auto}
+.toast{top:calc(66px + env(safe-area-inset-top,0px))!important;bottom:auto!important;pointer-events:none}
+.vc-givetypes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0}
+.vc-givetype{padding:11px 2px;border-radius:999px;border:1px solid rgba(217,180,94,.55);background:rgba(255,255,255,.08);color:#fff;font-weight:800;cursor:pointer}
+.vc-givetype.on{background:#D9B45E;color:#123}
+/* gallery view visibly expands congregation */
+.vc-galleryview .stageimg{flex:0 1 20dvh;min-height:104px}
+.vc-galleryview #vcSide{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.vc-galleryview #vcGallery{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;overflow-y:auto;align-content:start}
+.vc-galleryview .vc-tile{flex:none;width:auto;height:82px}
+.vc-galleryview #vcHands{flex:0 0 auto}
+.vc-galleryview #vcChatRow{flex:0 1 76px}
+@media(max-width:899px){
+ #vcBar{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+ #vcBar button[data-vc="more"]{display:none!important}
+}
+@media(min-width:900px){
+ #s-live .livewrap{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) minmax(64px,auto) auto auto}
+ #s-live .stageimg{min-height:0;height:auto}
+ #vcBar{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #vcBar button[data-vc="more"]{display:block}
+ .vc-galleryview #vcGallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:700px){#s-live .stageimg{min-height:118px}.vc-tile{height:54px}#vcChatRow{min-height:54px}}
 </style>
 <script>
 (function(){
@@ -9510,7 +9563,7 @@ function build(){
  var controls=wrap.querySelector('.livecontrols');if(controls)row.appendChild(controls);
  /* move chat+tabs into side on desktop via CSS order is complex; keep DOM */
  var bar=document.createElement('div');bar.id='vcBar';
- bar.innerHTML=[['mic','🎤','Unmute'],['cam','🎥','Camera'],['hand','✋','Raise Hand'],['chat','💬','Chat'],['bible','📖','Bible'],['give','🤲','Give'],['more','•••','More'],['leave','📞','Leave']]
+ bar.innerHTML=[['mic','🎤','Unmute'],['cam','🎥','Turn On'],['hand','✋','Raise Hand'],['chat','💬','Chat'],['bible','📖','Bible'],['give','🤲','Give'],['more','•••','More'],['leave','📞','Leave']]
   .map(function(b){return '<button type="button" data-vc="'+b[0]+'" class="'+(b[0]==='leave'?'leave':'')+'">'+b[1]+'<br><span>'+b[2]+'</span></button>'}).join('');
  wrap.appendChild(bar);
  var sheet=document.createElement('div');sheet.id='vcSheet';sheet.hidden=true;document.body.appendChild(sheet);
@@ -9547,7 +9600,7 @@ async function act(k,btn){
    'Philippians 4:13 — I can do all things through Christ who strengthens me.',
    'Isaiah 41:10 — Fear not, for I am with you.']
    .map(function(v){return '<button class="opt" data-vcs="verse" data-t="'+v.replace(/"/g,'&quot;')+'">'+v+'<br><small>Tap to share in live chat</small></button>'}).join(''));return}
- if(k==='give'){sheet('<h3>🤲 Give</h3><p>Online payment is not connected yet, so no money is taken here. Record a giving pledge and the church will follow up.</p><label>Pledge amount (UGX)<input class="vc-input" id="vcPledgeAmt" inputmode="numeric" placeholder="e.g. 10000"></label><button class="opt" data-vcs="pledge">Record a giving pledge</button>');return}
+ if(k==='give'){sheet('<h3>🤲 Give</h3><p>Online payment is not connected yet, so no money is taken here. Record a giving pledge and the church will follow up.</p><div class="vc-givetypes" role="group" aria-label="Giving type">'+['Tithe','Offering','Building','Pledge'].map(function(t,i){return '<button type="button" class="vc-givetype'+(i===1?' on':'')+'" data-vcs="givetype" data-t="'+t+'">'+t+'</button>'}).join('')+'</div><label>Pledge amount (UGX)<input class="vc-input" id="vcPledgeAmt" inputmode="numeric" placeholder="e.g. 10000"></label><button class="opt" data-vcs="pledge">Record a giving pledge</button>');return}
  if(k==='more'){sheet('<h3>More</h3>'+
    '<button class="opt" data-vcs="full">⛶ Full screen</button>'+
    '<button class="opt" data-vcs="view">'+(galleryView?'Speaker view':'Gallery view')+'</button>'+
@@ -9565,7 +9618,8 @@ async function sheetClick(e){
    closeSheet();return}
  if(k==='lower'&&myHand){var lr=await sb.from('module_records').update({status:'lowered'}).eq('id',myHand.id);if(lr.error){toast('Could not lower hand — try again');return}myHand=null;approved=false;closeSheet();loadHands();return}
  if(k==='verse'){if(!window.liveStream||!window.me){toast('Join the live service first');closeSheet();return}var ok=window.__apPostLiveComment?await __apPostLiveComment('📖 '+b.getAttribute('data-t')):false;toast(ok?'Verse shared in live chat 📖':'Could not share verse — try again');closeSheet();return}
- if(k==='pledge'){if(!window.me){toast('Please sign in first');closeSheet();return}var amt=($('vcPledgeAmt')||{}).value||'';if(!/^[0-9][0-9, ]*$/.test(amt.trim())){toast('Enter a pledge amount in UGX');return}var pr=await insertLivestreamRecord({kind:'giving_pledge',parent_id:liveStream?liveStream.id:null,title:myName(),body:amt.trim(),status:'pledged',created_by:me.id,church_id:liveStream?liveStream.church_id:null},'Recording pledge');toast(pr?'Pledge recorded — church will follow up 🙏':'Could not record pledge — try again');if(pr)closeSheet();return}
+ if(k==='givetype'){document.querySelectorAll('.vc-givetype').forEach(function(x){x.classList.toggle('on',x===b)});return}
+ if(k==='pledge'){var gt=(document.querySelector('.vc-givetype.on')||{}).getAttribute?document.querySelector('.vc-givetype.on').getAttribute('data-t'):'Offering';if(!window.me){toast('Please sign in first');closeSheet();return}var amt=($('vcPledgeAmt')||{}).value||'';if(!/^[0-9][0-9, ]*$/.test(amt.trim())){toast('Enter a pledge amount in UGX');return}var pr=await insertLivestreamRecord({kind:'giving_pledge',parent_id:liveStream?liveStream.id:null,title:myName(),body:gt+': UGX '+amt.trim(),status:'pledged',meta:{giving_type:gt,amount:amt.trim()},created_by:me.id,church_id:liveStream?liveStream.church_id:null},'Recording pledge');toast(pr?'Pledge recorded — church will follow up 🙏':'Could not record pledge — try again');if(pr)closeSheet();return}
  if(k==='prayer'){sheet('<h3>🙏 Prayer request</h3><textarea class="vc-input" id="vcPrayerText" rows="4" placeholder="Write your prayer request…"></textarea><button class="opt" data-vcs="prayer-send">Send prayer request</button>');return}
  if(k==='prayer-send'){if(!window.me){toast('Please sign in first');return}var t=(($('vcPrayerText')||{}).value||'').trim();if(!t){toast('Write your prayer request first');return}var pr2=await insertLivestreamRecord({kind:'live_prayer',parent_id:liveStream?liveStream.id:null,title:myName(),body:t,status:'open',created_by:me.id,church_id:liveStream?liveStream.church_id:null},'Sending prayer');if(pr2){publishLiveData({type:'chat',name:myName(),text:'🙏 Prayer request: '+t});appendLiveChatMsg(myName(),'🙏 Prayer request: '+t);toast('Prayer request sent 🙏');closeSheet();}return}
  if(k==='announce'){if(!host()){toast('Only the pastor hosting can announce');closeSheet();return}sheet('<h3>📣 Announcement</h3><label>Type<select class="vc-input" id="vcAnnType"><option>Announcement</option><option>Broadcast</option><option>Emergency announcement</option><option>Prayer meeting reminder</option><option>Sunday service reminder</option></select></label><textarea class="vc-input" id="vcAnnText" rows="4" placeholder="Write the announcement…"></textarea><button class="opt" data-vcs="announce-send">Send announcement</button>');return}
@@ -9605,11 +9659,12 @@ async function loadHands(){
    publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by});
    if(st==='approved')pinned=h.meta&&h.meta.identity;
    loadHands();};});
+ handsBusy=false;
 }
 function syncHead(parts){
  var ls=window.liveStream,count=window.liveAttending?liveAttending():(window.liveRoom?liveRoom.numParticipants:0);
  var eye=$('vcEyeCount');if(eye)eye.textContent=count;
- var pc=$('vcPeopleCount');if(pc)pc.textContent=count;
+ var pc=$('vcPeopleCount');if(pc)pc.textContent=count;var bv=$('liveBarViewers');if(bv)bv.textContent=count;var vc2=$('viewerCount');if(vc2)vc2.textContent=count;
  var ll=$('vcLiveLabel');if(ll)ll.textContent=ls?'LIVE':'OFFLINE';
  var bc=$('vcBannerChurch');if(bc)bc.textContent=ls?(ls.subtitle||'AirPreaching Church'):'No live service';
  var bs=$('vcBannerService');if(bs)bs.textContent=ls?ls.title:'When a pastor starts, it appears here';
@@ -9629,12 +9684,13 @@ function syncHead(parts){
 }
 function tick(){
  var g=$('vcGallery');if(!g)return;
+ var barEl=$('vcBar');if(barEl){var wideBar=window.innerWidth>=900;barEl.style.gridTemplateColumns='repeat('+(wideBar?8:7)+',minmax(0,1fr))';var moreB=barEl.querySelector('[data-vc="more"]');if(moreB)moreB.style.display=wideBar?'block':'none';}
  var active=document.querySelector('#s-live.active');
  if(!active)return;
  syncHead();if(Date.now()-handsAt>5000)loadHands();
   if(!window.liveRoom){
    var people=(window.livePresencePeople||[]).slice();
-   if(window.liveStream&&liveJoinedId===liveStream.id&&window.me&&!people.some(function(x){return String(x.id)===String(me.id)}))
+   if(window.liveStream&&(liveJoinedId===liveStream.id||host())&&window.me&&!people.some(function(x){return String(x.id)===String(me.id)}))
      people.unshift({id:String(me.id),name:myName()});
    var wide0=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
    var shown0=galleryView?people:(wide0?people.slice(0,people.length>6?5:6):people.slice(0,3));
@@ -9643,7 +9699,7 @@ function tick(){
      var you=window.me&&String(x.id)===String(me.id);
      var hand=hands.some(function(h){return h.status==='pending'&&String(h.created_by)===String(x.id)});
      return '<div class="vc-tile" data-vctile="'+esc(x.id)+'"><span class="vc-av">'+esc(initials(x.name))+'</span>'+(hand?'<span class="vc-hand">✋</span>':'')+'<span class="vc-nm">'+esc(x.name)+(you?' (you)':'')+' 🔇</span></div>'}).join('')+(extra0>0?'<button type="button" class="vc-tile" id="vcMoreTiles"><span style="text-align:center"><b style="font-size:20px">👥 +'+extra0+'</b><br><small>Participants</small></span></button>':'')
-    :'<small style="padding:4px">Tap Join Live to join the congregation here.</small>';
+    :'<small style="padding:4px">'+(window.liveStream&&liveJoinedId===liveStream.id?'You are in the congregation 🙏':'Tap Join Live to join the congregation here.')+'</small>';
    var mt0=$('vcMoreTiles');if(mt0)mt0.onclick=function(){galleryView=true;document.querySelector('#s-live .livewrap').classList.add('vc-galleryview');tick();};
    var hb0=document.querySelector('[data-vc="hand"] span');
    if(hb0)hb0.textContent=myHand&&myHand.status==='pending'?'Lower Hand':'Raise Hand';
@@ -9677,7 +9733,7 @@ function tick(){
  var mic=document.querySelector('[data-vc="mic"] span'),cam=document.querySelector('[data-vc="cam"] span');
  if(mic)mic.textContent=liveRoom.localParticipant.isMicrophoneEnabled?'Mute':'Unmute';
  var wide2=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
- if(cam)cam.textContent=wide2?'Camera':(liveRoom.localParticipant.isCameraEnabled?'Turn Off':'Turn On');
+ if(cam)cam.textContent=liveRoom.localParticipant.isCameraEnabled?'Turn Off':'Turn On';
   var micB=document.querySelector('[data-vc="mic"]'),camB=document.querySelector('[data-vc="cam"]'),handB=document.querySelector('[data-vc="hand"]');
   if(micB)micB.classList.toggle('on',!!liveRoom.localParticipant.isMicrophoneEnabled);
   if(camB)camB.classList.toggle('on',!!liveRoom.localParticipant.isCameraEnabled);

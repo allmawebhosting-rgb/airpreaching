@@ -59,9 +59,17 @@ body{font-size:14px}
 .prayitem{padding:10px!important}
 .avatar{color:#fff!important}
 .avatar img{transform:none!important;filter:none!important;backdrop-filter:none!important;object-fit:cover!important}
-.voicebubble{background:#E7F3EC;border:1px solid #CFE6D8;border-radius:16px;padding:8px 10px;min-width:230px;max-width:300px}
-.voicebubble .vlabel{display:block;font-size:12.5px;font-weight:800;color:#14532D;margin-bottom:4px}
-.voicebubble audio{width:100%;height:38px;display:block}
+.voicebubble{background:#E7F3EC;border:1px solid #CFE6D8;border-radius:16px;padding:9px 11px;min-width:240px;max-width:300px;display:flex;gap:10px;align-items:center}
+.voicebubble .vplay{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:#187A59;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.voicebubble .vplay.loading{opacity:.65}
+.voicebubble .vmain{flex:1;min-width:0}
+.voicebubble .vlabel{display:block;font-size:12.5px;font-weight:800;color:#14532D;margin-bottom:5px}
+.voicebubble .vbar{height:5px;border-radius:99px;background:#C4DDCE;position:relative;cursor:pointer}
+.voicebubble .vbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:#187A59}
+.voicebubble .vrow{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.voicebubble .vtime{font-size:11.5px;font-weight:800;color:#14532D}
+.voicebubble .verr{font-size:12px;color:#7A4A12;line-height:1.45}
+.voicebubble .verr button,.voicebubble .verr a{font-weight:800;color:#14532D;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;font-size:12px}
 .videocard video{width:100%;max-height:340px;border-radius:14px;background:#000;display:block}
 #micBtn.rec{background:#C62828!important;color:#fff!important;border-radius:50%}
 </style>
@@ -5186,16 +5194,127 @@ function renderCtxPanel(conv){
     }
   });
 }
-async function signedUrl(bucket,path){
+async function signedUrl(bucket,path,force){
   if(!bucket||!path)return '';
-  var k=bucket+'/'+path;
-  if(signedUrlCache[k])return signedUrlCache[k];
+  var k=bucket+'/'+path,hit=signedUrlCache[k];
+  /* Signed URLs last 1 hour: never serve a cached one past ~50 min,
+     or the player sits on an expired link showing Error / --:--. */
+  if(!force&&hit&&hit.u&&Date.now()-hit.t<50*60*1000)return hit.u;
   if(bucket==='avatars'||bucket==='church-media'){
     var pub=sb.storage.from(bucket).getPublicUrl(path);
-    signedUrlCache[k]=pub.data.publicUrl;return signedUrlCache[k];
+    signedUrlCache[k]={u:pub.data.publicUrl,t:Date.now()};return signedUrlCache[k].u;
   }
   var r=await sb.storage.from(bucket).createSignedUrl(path,3600);
-  signedUrlCache[k]=r.data?r.data.signedUrl:'';return signedUrlCache[k];
+  var u=(r.data&&r.data.signedUrl)||'';
+  if(u)signedUrlCache[k]={u:u,t:Date.now()};else delete signedUrlCache[k];
+  return u;
+}
+/* ---- voice-note player (WhatsApp-style, rescues old files) ---- */
+function vFmt(sec){if(!isFinite(sec)||sec==null||sec<0)return '--:--';
+  sec=Math.round(sec);return Math.floor(sec/60)+':'+(sec%60<10?'0':'')+(sec%60);}
+function voiceBubbleHtml(m,vurl,ticks){
+  var bucket=m.attachment_bucket||'message-attachments';
+  return '<div class="voicebubble" data-voice data-bucket="'+esc(bucket)+
+    '" data-path="'+esc(m.attachment_path||'')+'">'+
+    '<button type="button" class="vplay" aria-label="Play voice message">▶</button>'+
+    '<div class="vmain"><span class="vlabel">🎤 Voice message</span>'+
+    '<div class="vbar" role="slider" aria-label="Voice message progress"><i></i></div>'+
+    '<div class="vrow"><span class="vtime">--:--</span>'+
+    '<span class="tm">'+fmtClock(m.created_at)+ticks+'</span></div>'+
+    '<div class="verr" hidden></div></div>'+
+    '<audio preload="metadata" src="'+esc(vurl)+'"></audio></div>';
+}
+async function voiceRescue(box,audio){
+  /* Old iOS notes were MP4 audio saved as .webm with a webm mime, so
+     Safari refuses them. Fetch the bytes, sniff the real container
+     (ftyp=MP4, EBML=WebM, OggS=Ogg) and replay as a correctly-typed
+     blob. True WebM still cannot decode on iPhone: caller then shows
+     a graceful download fallback instead of Safari's Error bar. */
+  var url=audio.currentSrc||audio.src;
+  if(!url)throw new Error('no url');
+  var res=await fetch(url);
+  if(!res.ok)throw new Error('fetch '+res.status);
+  var buf=await res.arrayBuffer(),b=new Uint8Array(buf.slice(0,12));
+  var type='audio/mp4';
+  if(b[0]===0x1a&&b[1]===0x45&&b[2]===0xdf&&b[3]===0xa3)type='audio/webm';
+  else if(b[0]===0x4f&&b[1]===0x67&&b[2]===0x67&&b[3]===0x53)type='audio/ogg';
+  if(type!=='audio/mp4'&&!audio.canPlayType(type))throw new Error('unsupported '+type);
+  var blobUrl=URL.createObjectURL(new Blob([buf],{type:type}));
+  audio.src=blobUrl;audio.load();
+  await new Promise(function(ok,bad){
+    var to=setTimeout(function(){bad(new Error('timeout'));},12000);
+    audio.addEventListener('loadedmetadata',function(){clearTimeout(to);ok();},{once:true});
+    audio.addEventListener('error',function(){clearTimeout(to);bad(new Error('decode'));},{once:true});
+  });
+}
+function initVoicePlayers(root){
+  (root||document).querySelectorAll('[data-voice]').forEach(function(box){
+    if(box.dataset.init)return;box.dataset.init='1';
+    var audio=box.querySelector('audio'),btn=box.querySelector('.vplay'),
+        bar=box.querySelector('.vbar'),fill=box.querySelector('.vbar i'),
+        time=box.querySelector('.vtime'),err=box.querySelector('.verr');
+    var triedRescue=false,triedRefresh=false;
+    function showErr(){
+      btn.textContent='▶';btn.classList.remove('loading');
+      var dl=audio.currentSrc||audio.src;
+      err.hidden=false;
+      err.innerHTML='This voice note can’t play on this phone. '+
+        '<button type="button" data-vretry>Retry</button>'+
+        (dl?' · <a href="'+esc(dl)+'" target="_blank" rel="noopener" download>Download</a>':'');
+      err.querySelector('[data-vretry]').addEventListener('click',async function(){
+        err.hidden=true;triedRescue=false;triedRefresh=false;
+        var u=await signedUrl(box.dataset.bucket,box.dataset.path,true);
+        if(u){audio.src=u;audio.load();}
+      });
+    }
+    async function onError(){
+      if(!triedRescue){triedRescue=true;btn.classList.add('loading');
+        try{await voiceRescue(box,audio);btn.classList.remove('loading');return;}
+        catch(e){}}
+      if(!triedRefresh){triedRefresh=true;
+        try{var u=await signedUrl(box.dataset.bucket,box.dataset.path,true);
+          if(u&&u!==audio.src){audio.src=u;audio.load();return;}}catch(e){}}
+      showErr();
+    }
+    audio.addEventListener('error',onError,true);
+    if(!audio.getAttribute('src'))onError();
+    audio.addEventListener('loadedmetadata',function(){
+      err.hidden=true;
+      /* WebM recordings report Infinity until seeked; nudge once. */
+      if(!isFinite(audio.duration)){audio.currentTime=1e7;}
+      else time.textContent=vFmt(audio.duration);
+    });
+    audio.addEventListener('durationchange',function(){
+      if(isFinite(audio.duration)){
+        if(audio.currentTime>1e6)audio.currentTime=0;
+        if(audio.paused)time.textContent=vFmt(audio.duration);
+      }});
+    audio.addEventListener('timeupdate',function(){
+      if(isFinite(audio.duration)&&audio.duration>0){
+        fill.style.width=(audio.currentTime/audio.duration*100)+'%';
+        time.textContent=vFmt(audio.currentTime)+' / '+vFmt(audio.duration);
+      }});
+    audio.addEventListener('playing',function(){btn.textContent='❚❚';btn.classList.remove('loading');});
+    audio.addEventListener('pause',function(){btn.textContent='▶';});
+    audio.addEventListener('waiting',function(){btn.classList.add('loading');});
+    audio.addEventListener('ended',function(){
+      btn.textContent='▶';fill.style.width='0%';
+      time.textContent=vFmt(audio.duration);});
+    btn.addEventListener('click',function(){
+      if(audio.paused){
+        document.querySelectorAll('[data-voice] audio').forEach(function(a){
+          if(a!==audio&&!a.paused)a.pause();});
+        btn.classList.add('loading');
+        var pr=audio.play();
+        if(pr&&pr.catch)pr.catch(function(){btn.classList.remove('loading');onError();});
+      }else audio.pause();
+    });
+    bar.addEventListener('click',function(e){
+      if(!isFinite(audio.duration)||!audio.duration)return;
+      var r=bar.getBoundingClientRect();
+      audio.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*audio.duration;
+    });
+  });
 }
 function reactionsNorm(r){
   var out={};
@@ -5220,9 +5339,7 @@ async function messageHtml(m){
   else if(m.kind==='sticker')body='<div class="sticker">'+esc(m.body)+'</div>';
   else if(m.attachment_path&&(m.kind==='voice'||/^audio\//.test(m.attachment_mime||''))){
     var vurl=await signedUrl(m.attachment_bucket||'message-attachments',m.attachment_path);
-    body='<div class="voicebubble"><span class="vlabel">🎤 Voice message</span>'+
-      '<audio controls preload="metadata" src="'+esc(vurl)+'"></audio>'+
-      '<span class="tm">'+fmtClock(m.created_at)+ticks+'</span></div>';
+    body=voiceBubbleHtml(m,vurl,ticks);
   }else if(m.attachment_path&&/^image\//.test(m.attachment_mime||'')){
     var iurl=await signedUrl(m.attachment_bucket||'message-attachments',m.attachment_path);
     body='<div class="videocard"><img loading="lazy" decoding="async" class="msgattach" src="'+esc(iurl)+'" alt="'+esc(m.attachment_name||'Shared photo')+'"></div>'+
@@ -5283,9 +5400,14 @@ async function renderMessages(conv,rows){
         '<span class="more">'+esc(pinned.author)+' • '+fmtTime(pinned.created_at)+'</span>';}
     else bar.style.display='none';
   }
+  /* Day chip, not the conversation title: the header already names
+     the chat, and a stale title here read as the wrong group
+     (Men Fellowship chip inside Women Ministry). Keep header in sync. */
+  var hn=$('chatHeadName');if(hn)hn.textContent=conv.title;
   holder.innerHTML=rows.length?
-    '<div class="daychip"><span>'+esc(conv.title)+'</span></div>'+parts.join(''):
+    '<div class="daychip"><span>Today</span></div>'+parts.join(''):
     '<div class="emptychat">No messages yet.<br>Say hello to your church family 🙏</div>';
+  initVoicePlayers(holder);
   renderCtxPanel(conv);
   scroll.scrollTop=scroll.scrollHeight;
 }
@@ -5324,6 +5446,7 @@ async function sendMessage(fields){
       if(holder){
         var empty=holder.querySelector('.emptychat');if(empty)empty.remove();
         holder.insertAdjacentHTML('beforeend',await messageHtml(rows[0]));
+        initVoicePlayers(holder);
         $('chatScroll').scrollTop=$('chatScroll').scrollHeight;
       }
     }

@@ -6319,6 +6319,7 @@ function onLiveData(payload,participant,topic){
   var obj=null;
   try{obj=JSON.parse(new TextDecoder().decode(payload));}catch(e){}
   if(!obj)return;
+  if(window.__vcOnData)window.__vcOnData(obj,participant);
   if(obj.type==='chat')appendLiveChatMsg(obj.name,obj.text);
   if(obj.type==='reaction'){
     var id=obj.emoji==='🙏'?'amenCount':'heartCount';
@@ -6345,7 +6346,8 @@ async function connectToRoom(t,mode){
     }
   });
   await room.connect(t.url||LIVEKIT_URL,t.token);
-  if(mode==='publish'){
+  if(mode==='publish'&&window.__vcMutedJoin){window.__vcMutedJoin=false;setLiveStatus('You joined — microphone muted, camera off.');
+  }else if(mode==='publish'){
     if(window.__lwAudioOnly){
       await room.localParticipant.setMicrophoneEnabled(true);
       setLiveStatus('You are live with audio only 🎧');
@@ -6377,10 +6379,12 @@ async function joinLive(){
   if(streamYtId(liveStream)){setLiveStatus('You are watching the YouTube live stream above.');return;}
   var unavail=mediaUnavailableMsg();
   if(unavail){setLiveStatus(unavail,true);toast(unavail);return;}
-  var mode=liveStream.created_by===me.id?'publish':'subscribe';
+  var mode=liveStream.created_by===me.id?'publish':'member';
   liveBusy=true;setLiveStatus('Connecting to the live service…');
   try{
-    var t=await fetchLiveToken(liveStream.church_id,mode);
+    var t=await fetchLiveToken(liveStream.church_id,mode==='member'?'publish':mode);
+    if(mode==='member'&&(t.error||!t.canPublish)){t=await fetchLiveToken(liveStream.church_id,'subscribe');mode='subscribe';}
+    else if(mode==='member'){window.__vcMutedJoin=true;mode='publish';}
     if(t.error){setLiveStatus(t.error,true);toast(t.error);liveBusy=false;return;}
     if(mode==='publish'&&!t.canPublish){
       setLiveStatus('Could not start the live service — please sign in and try again.',true);
@@ -9211,6 +9215,163 @@ document.addEventListener('click',function(e){
   if(window.__apPostLiveComment)window.__apPostLiveComment(t);}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='cdInput')document.getElementById('cdSend').click();});
+})();
+</script>
+<style id="vc-style">
+#s-live{background:radial-gradient(120% 90% at 80% 0%,#14532D,#06281A 55%,#04180F);color:#fff}
+#s-live .livewrap{max-width:1400px;margin:0 auto;padding-bottom:86px}
+#vcGallery{display:flex;gap:10px;overflow-x:auto;padding:12px 14px;scrollbar-width:none}
+.vc-tile{flex:0 0 118px;height:92px;border-radius:16px;background:linear-gradient(160deg,#0E4D2E,#07271A);border:1px solid rgba(217,180,94,.35);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.vc-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vc-tile .vc-av{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#D9B45E,#14532D);display:flex;align-items:center;justify-content:center;font-weight:800}
+.vc-tile .vc-nm{position:absolute;left:7px;bottom:6px;right:7px;font-size:11px;font-weight:700;text-shadow:0 1px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.vc-tile.speaking{outline:2px solid #D9B45E}
+.vc-tile .vc-hand{position:absolute;top:6px;right:7px;z-index:2}
+#vcHands{margin:0 14px 10px;background:rgba(255,255,255,.07);border:1px solid rgba(217,180,94,.4);border-radius:18px;padding:12px 14px}
+#vcHands h3{margin:0 0 8px;font-size:15px;color:#F3D98B}
+.vc-hrow{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid rgba(255,255,255,.12)}
+.vc-hrow button{border:0;border-radius:999px;padding:7px 13px;font-weight:800;cursor:pointer}
+.vc-ok{background:#D9B45E;color:#123}.vc-no{background:rgba(255,255,255,.15);color:#fff}
+#vcBar{position:sticky;bottom:0;z-index:30;display:flex;gap:6px;justify-content:space-around;background:rgba(4,24,15,.94);backdrop-filter:blur(10px);padding:10px 6px calc(10px + env(safe-area-inset-bottom));border-top:1px solid rgba(217,180,94,.35)}
+#vcBar button{background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:14px;min-width:52px;padding:8px 4px;font-size:11px;font-weight:700;cursor:pointer}
+#vcBar button.on{background:#D9B45E;color:#123}
+#vcBar button.leave{background:#B42318}
+#vcSheet{position:fixed;inset:auto 0 0 0;z-index:80;background:#0A3522;color:#fff;border-radius:24px 24px 0 0;padding:20px;max-height:72dvh;overflow:auto;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+#vcSheet[hidden]{display:none}
+#vcSheet button.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:14px;border-radius:14px;border:1px solid rgba(217,180,94,.4);background:rgba(255,255,255,.07);color:#fff;font-weight:700;cursor:pointer}
+#vcAnnounce{margin:10px 14px 0;background:#FFF7DF;color:#14532D;border-radius:14px;padding:11px 14px;font-weight:700}
+@media(min-width:900px){
+ #s-live .livewrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);grid-template-areas:"stage side" "bar bar";align-items:start}
+ #s-live .stageimg{grid-area:stage;min-height:62dvh}
+ #vcSide{grid-area:side;max-height:78dvh;overflow:auto}
+ #vcBar{grid-area:bar}
+ #vcGallery{flex-wrap:wrap;overflow:visible}
+ .vc-tile{flex:1 1 31%}
+}
+</style>
+<script>
+(function(){
+var hands=[],myHand=null,pinned=null,galleryView=false,approved=false;
+function $(id){return document.getElementById(id)}
+function host(){return !!(window.liveStream&&window.me&&(liveStream.created_by===me.id||(window.isPastor&&isPastor())))}
+function build(){
+ var wrap=document.querySelector('#s-live .livewrap');if(!wrap||$('vcBar'))return;
+ var side=document.createElement('div');side.id='vcSide';
+ side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ Raised Hands <span id="vcHandCount"></span></h3><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
+ var chat=$('liveChat');wrap.insertBefore(side,chat);
+ /* move chat+tabs into side on desktop via CSS order is complex; keep DOM */
+ var bar=document.createElement('div');bar.id='vcBar';
+ bar.innerHTML=[['mic','🎤','Unmute'],['cam','🎥','Camera'],['hand','✋','Raise Hand'],['chat','💬','Chat'],['bible','📖','Bible'],['give','🤲','Give'],['more','•••','More'],['leave','📞','Leave']]
+  .map(function(b){return '<button type="button" data-vc="'+b[0]+'" class="'+(b[0]==='leave'?'leave':'')+'">'+b[1]+'<br><span>'+b[2]+'</span></button>'}).join('');
+ wrap.appendChild(bar);
+ var sheet=document.createElement('div');sheet.id='vcSheet';sheet.hidden=true;document.body.appendChild(sheet);
+ bar.addEventListener('click',function(e){var b=e.target.closest('[data-vc]');if(b)act(b.getAttribute('data-vc'),b)});
+ sheet.addEventListener('click',sheetClick);
+ setInterval(tick,1200);setInterval(loadHands,6000);
+}
+function sheet(html){var s=$('vcSheet');s.innerHTML=html+'<button class="opt" data-vcs="close">Close</button>';s.hidden=false}
+function closeSheet(){$('vcSheet').hidden=true}
+async function act(k,btn){
+ if(k==='leave'){closeSheet();if(window.disconnectLive)await disconnectLive();if(window.AP)AP.show('churchchat');return}
+ if(k==='chat'){var i=$('liveInput');if(i){i.scrollIntoView({behavior:'smooth'});i.focus()}return}
+ if(k==='mic'||k==='cam'){
+   if(!window.liveRoom){toast('Join the live service first');return}
+   var lp=liveRoom.localParticipant;
+   try{
+     if(k==='mic'){var on=!lp.isMicrophoneEnabled;await lp.setMicrophoneEnabled(on);toast(on?'Microphone on 🎤':'Muted');}
+     else{var con=!lp.isCameraEnabled;await lp.setCameraEnabled(con);toast(con?'Camera on 🎥':'Camera off');}
+   }catch(e){toast('Permission needed — allow '+(k==='mic'?'microphone':'camera')+' in your browser, then try again.')}
+   tick();return}
+ if(k==='hand'){
+   if(!window.liveStream){toast('No live service right now');return}
+   if(myHand&&myHand.status==='pending'){sheet('<h3>✋ Your hand is raised</h3><p>Waiting for the pastor.</p><button class="opt" data-vcs="lower">Lower hand</button>');return}
+   sheet('<h3>✋ Raise your hand</h3>'+['Testimony','Prayer request','Question to the pastor','Scripture contribution','General contribution']
+     .map(function(t){return '<button class="opt" data-vcs="raise" data-t="'+t+'">'+t+'</button>'}).join(''));return}
+ if(k==='bible'){sheet('<h3>📖 Bible</h3>'+[
+   'Psalm 23:1 — The LORD is my shepherd; I shall not want.',
+   'John 3:16 — For God so loved the world, that he gave his only Son.',
+   'Philippians 4:13 — I can do all things through Christ who strengthens me.',
+   'Isaiah 41:10 — Fear not, for I am with you.']
+   .map(function(v){return '<button class="opt" data-vcs="verse" data-t="'+v.replace(/"/g,'&quot;')+'">'+v+'<br><small>Tap to share in live chat</small></button>'}).join(''));return}
+ if(k==='give'){sheet('<h3>🤲 Give</h3><p>Online payment is not connected yet, so no money is taken here. You can record a giving pledge and the church will follow up.</p><button class="opt" data-vcs="pledge">Record a giving pledge</button>');return}
+ if(k==='more'){sheet('<h3>More</h3>'+
+   '<button class="opt" data-vcs="full">⛶ Full screen</button>'+
+   '<button class="opt" data-vcs="view">'+(galleryView?'Speaker view':'Gallery view')+'</button>'+
+   '<button class="opt" data-vcs="prayer">🙏 Send a prayer request</button>'+
+   (host()?'<button class="opt" data-vcs="announce">📣 Send announcement</button><button class="opt" data-vcs="muteall">🔇 Ask everyone to mute</button>':'')+
+   '<p><small>Recording: not available yet — it needs recording storage connected. Push notifications: not connected yet.</small></p>');return}
+}
+async function sheetClick(e){
+ var b=e.target.closest('[data-vcs]');if(!b)return;var k=b.getAttribute('data-vcs');
+ if(k==='close'){closeSheet();return}
+ if(k==='raise'){
+   var rows=await insertLivestreamRecord({kind:'raise_hand',parent_id:liveStream.id,title:myName(),body:b.getAttribute('data-t'),status:'pending',created_by:me.id,church_id:liveStream.church_id||null,meta:{identity:liveRoom?liveRoom.localParticipant.identity:''}},'Raising hand');
+   if(rows){myHand=rows[0];publishLiveData({type:'vc-hand',name:myName(),kind:b.getAttribute('data-t')});toast('✋ Hand raised — waiting for the pastor');loadHands();}
+   closeSheet();return}
+ if(k==='lower'&&myHand){await sb.from('module_records').update({status:'lowered'}).eq('id',myHand.id);myHand=null;closeSheet();loadHands();return}
+ if(k==='verse'){var i=$('liveInput');i.value='📖 '+b.getAttribute('data-t');$('liveForm').requestSubmit();closeSheet();return}
+ if(k==='pledge'){var amt=prompt('Pledge amount (UGX) — no payment is taken now');if(amt){await insertLivestreamRecord({kind:'giving_pledge',parent_id:liveStream?liveStream.id:null,title:myName(),body:amt,status:'pledged',created_by:me.id,church_id:liveStream?liveStream.church_id:null},'Recording pledge');toast('Pledge recorded — church will follow up 🙏')}closeSheet();return}
+ if(k==='prayer'){var t=prompt('Your prayer request');if(t){await insertLivestreamRecord({kind:'live_prayer',parent_id:liveStream?liveStream.id:null,title:myName(),body:t,status:'open',created_by:me.id,church_id:liveStream?liveStream.church_id:null},'Sending prayer');publishLiveData({type:'chat',name:myName(),text:'🙏 Prayer request: '+t});appendLiveChatMsg(myName(),'🙏 Prayer request: '+t);toast('Prayer request sent 🙏')}closeSheet();return}
+ if(k==='announce'){var a=prompt('Announcement for everyone');if(a){publishLiveData({type:'vc-announce',text:a});showAnnounce(a);await insertLivestreamRecord({kind:'live_announcement',parent_id:liveStream.id,title:myName(),body:a,status:'sent',created_by:me.id,church_id:liveStream.church_id||null},'Announcement');}closeSheet();return}
+ if(k==='muteall'){publishLiveData({type:'vc-muteall'});toast('Asked everyone to mute');closeSheet();return}
+ if(k==='full'){var el=document.querySelector('#s-live .stageimg');if(el&&el.requestFullscreen)el.requestFullscreen().catch(function(){toast('Full screen not available here')});closeSheet();return}
+ if(k==='view'){galleryView=!galleryView;document.querySelector('#s-live .livewrap').classList.toggle('vc-galleryview',galleryView);closeSheet();tick();return}
+}
+function showAnnounce(t){var el=$('vcAnnounce');if(el){el.textContent='📣 '+t;el.hidden=false}}
+window.__vcOnData=function(obj){
+ if(obj.type==='vc-announce')showAnnounce(obj.text);
+ if(obj.type==='vc-hand'){toast('✋ '+obj.name+' raised a hand — '+obj.kind);loadHands();}
+ if(obj.type==='vc-approve'&&window.me&&obj.for===me.id){approved=true;toast('✅ Pastor approved — you may unmute and speak');}
+ if(obj.type==='vc-decline'&&window.me&&obj.for===me.id)toast('Pastor could not take your request now 🙏');
+ if(obj.type==='vc-muteall'&&liveRoom&&!host()){liveRoom.localParticipant.setMicrophoneEnabled(false).catch(function(){});toast('Pastor asked everyone to mute 🔇')}
+};
+async function loadHands(){
+ if(!window.liveStream||!window.me)return;
+ try{hands=await moduleRecords('raise_hand',function(q){return q.eq('parent_id',liveStream.id).order('created_at',{ascending:true})});}catch(e){return}
+ var pend=hands.filter(function(h){return h.status==='pending'});
+ var mine=hands.filter(function(h){return h.created_by===me.id}).pop();
+ if(mine){myHand=mine;if(mine.status==='approved'&&!approved){approved=true;toast('✅ Pastor approved — you may unmute and speak');}}
+ var c=$('vcHandCount');if(c)c.textContent=pend.length?'('+pend.length+' waiting)':'';
+ var list=$('vcHandList');if(!list)return;
+ list.innerHTML=pend.length?pend.map(function(h){
+   return '<div class="vc-hrow"><span style="flex:1"><b>'+esc(h.title)+'</b><br><small>'+esc(h.body)+'</small></span>'+
+   (host()?'<button class="vc-ok" data-vch="approve" data-id="'+h.id+'">Approve</button><button class="vc-no" data-vch="decline" data-id="'+h.id+'">Decline</button>':'<small>waiting</small>')+'</div>'}).join('')
+  :'<small>No hands raised right now.</small>';
+ list.querySelectorAll('[data-vch]').forEach(function(btn){btn.onclick=async function(){
+   var h=hands.find(function(x){return String(x.id)===btn.getAttribute('data-id')});if(!h)return;
+   var st=btn.getAttribute('data-vch')==='approve'?'approved':'declined';
+   var r=await sb.from('module_records').update({status:st}).eq('id',h.id);
+   if(r.error)toast('Could not update — try again');
+   publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by});
+   if(st==='approved')pinned=h.meta&&h.meta.identity;
+   loadHands();};});
+}
+function tick(){
+ var g=$('vcGallery');if(!g)return;
+ var active=document.querySelector('#s-live.active');
+ if(!active)return;
+ if(!window.liveRoom){g.innerHTML='<small style="padding:4px">Join the service to see the congregation here. Microphone muted and camera off until you turn them on.</small>';return}
+ var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
+ var stageId=pinned||(galleryView?null:(liveMode==='publish'?liveRoom.localParticipant.identity:(parts[1]?parts[1].identity:parts[0].identity)));
+ g.innerHTML=parts.map(function(p){
+   var nm=p.name||p.identity||'Member';if(p===liveRoom.localParticipant)nm=myName()+' (you)';
+   var hand=hands.some(function(h){return h.status==='pending'&&h.meta&&h.meta.identity===p.identity});
+   return '<div class="vc-tile'+(p.isSpeaking?' speaking':'')+'" data-vctile="'+esc(p.identity)+'"><span class="vc-av">'+esc(initials(nm))+'</span>'+
+     (hand?'<span class="vc-hand">✋</span>':'')+
+     '<span class="vc-nm">'+esc(nm)+' '+(p.isMicrophoneEnabled?'🎤':'🔇')+(p.isCameraEnabled?' 🎥':'')+'</span></div>'}).join('');
+ /* move real video elements: stage participant stays on stage, others into tiles */
+ document.querySelectorAll('#liveStage video, #vcGallery video').forEach(function(v){
+   var id=v.getAttribute('data-lk-participant');
+   if(id&&id===stageId){var st=$('liveStage');if(v.parentNode!==st)st.appendChild(v);}
+   else{var tile=g.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');if(tile&&v.parentNode!==tile)tile.appendChild(v);}
+ });
+ var mic=document.querySelector('[data-vc="mic"] span'),cam=document.querySelector('[data-vc="cam"] span');
+ if(mic)mic.textContent=liveRoom.localParticipant.isMicrophoneEnabled?'Mute':'Unmute';
+ if(cam)cam.textContent=liveRoom.localParticipant.isCameraEnabled?'Turn Off':'Camera';
+ var hb=document.querySelector('[data-vc="hand"] span');
+ if(hb)hb.textContent=myHand&&myHand.status==='pending'?'Lower Hand':'Raise Hand';
+}
+document.addEventListener('DOMContentLoaded',build);build();
 })();
 </script>
 </body>

@@ -4361,9 +4361,8 @@ addPrayerReactions();
 new MutationObserver(addPrayerReactions).observe($('prayerList'),{childList:true});
 /* live controls */
 /* live reaction/viewer counts are real (Supabase/LiveKit) — no fake counters */
-$('liveAudioOnly').addEventListener('click',function(){var img=document.querySelector('#s-live .stageimg img');var on=this.classList.toggle('on');img.style.height=on?'120px':'318px';toast(on?'Audio-only streaming 🎧':'Video on');});
-$('liveFull').addEventListener('click',function(){var el=document.querySelector('.phone');if(el.requestFullscreen){el.requestFullscreen().catch(function(){toast('Full screen not available here');});}else toast('Full screen not available here');});
-$('liveShare').addEventListener('click',function(){copyText('https://airpreaching.com/live/sunday-service','Livestream link');});
+/* liveAudioOnly/liveShare handled once in capture handler above — no duplicate bindings (double toggle ate the first tap) */
+$('liveFull').addEventListener('click',function(){var el=document.querySelector('#s-live .stageimg')||document.querySelector('.phone');if(el&&el.requestFullscreen){el.requestFullscreen().catch(function(){toast('Full screen not available here');});}else toast('Full screen not available here');});
 
 updateBadges();updateChatBadge();
 })();
@@ -6257,8 +6256,23 @@ function updateLiveViewerCount(){
 }
 function attachLiveTrack(track,participant){
   var stage=$('liveStage');if(!stage||!track)return;
+  var id=participant?participant.identity:'';
+  /* Stage = host/pastor only, or member pinned/approved by host.
+     A member's camera goes to their own participant tile, never stage. */
+  var stageId=window.__vcStageIdentity?window.__vcStageIdentity():null;
+  if(!stageId&&liveStream&&id&&String(id).indexOf(String(liveStream.created_by))>-1)stageId=id;
+  if(!stageId&&participant&&liveRoom&&participant===liveRoom.localParticipant&&isLiveHost())stageId=id;
   var el=track.attach();
-  el.setAttribute('data-lk-participant',participant?participant.identity:'');
+  el.setAttribute('data-lk-participant',id);
+  if(track.kind==='video'&&id!==stageId){
+    var tile=document.querySelector('#vcGallery [data-vctile="'+CSS.escape(id||'')+'"]');
+    if(tile){tile.appendChild(el);}
+    else{var holder=$('vcTrackHolder');
+      if(!holder){holder=document.createElement('div');holder.id='vcTrackHolder';holder.style.display='none';document.body.appendChild(holder);}
+      holder.appendChild(el);}
+    if(window.__vcTick)setTimeout(window.__vcTick,0);
+    return;
+  }
   stage.appendChild(el);
   if(track.kind==='video'){
     stage.hidden=false;
@@ -9684,6 +9698,30 @@ html:has(#s-live.active){background:#04180F!important}
  .vc-galleryview #vcGallery{grid-template-columns:1fr 1fr!important;flex:1 1 auto;overflow-y:auto}
  .vc-galleryview #vcHands{flex:0 1 auto!important;max-height:180px!important}
 }
+
+/* ===== VC fix6: desktop landscape reference + one-tap ===== */
+#s-live button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#vcStageName{pointer-events:none}
+@media(min-width:900px){
+ #s-live .livewrap{grid-template-columns:minmax(0,1fr) minmax(300px,380px)!important;grid-template-rows:auto auto auto auto minmax(96px,1fr) auto auto!important;max-width:1600px;margin:0 auto;width:100%}
+ #vcHeader{padding:8px 16px 4px}
+ #vcBanner{margin:0 0 4px 14px;padding:6px 12px}
+ #s-live .liveactionbar{padding:0 0 4px 14px;min-height:34px}
+ /* stage left, sized to fit height so chat/form/bar stay on screen */
+ #s-live .stageimg{width:min(calc(100% - 14px),calc((100dvh - 378px)*1.7778))!important;margin:0 0 0 14px;justify-self:start}
+ #vcChatRow{margin-left:14px;padding:4px 0 4px 0;min-height:96px}
+ #s-live #liveForm{margin:0 0 6px 14px;max-width:none}
+ #vcSide{padding:0 14px 0 10px;height:100%}
+ #vcGallery{grid-template-columns:1fr 1fr!important;gap:8px;padding:4px 0}
+ .vc-tile{height:min(118px,15dvh)}
+ #vcHands{margin:8px 0 0;padding:10px 12px}
+ #vcHands h3{font-size:15px}
+ #vcHandList{display:block;max-height:none;overflow:visible}
+ .vc-hrow{padding:8px 0}
+ #vcBar{padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+ #vcBar button{min-height:56px;font-size:20px}
+ #vcBar button span{font-size:11px}
+}
 </style>
 <script>
 (function(){
@@ -9691,6 +9729,18 @@ var hands=[],myHand=null,pinned=null,galleryView=false,approved=false,handsAt=0,
 function resetHandForStream(){var sid=window.liveStream?liveStream.id:null;if(sid!==handStreamId){handStreamId=sid;myHand=null;approved=false;pinned=null;hands=[];handsAt=0;galSig='';var hb=document.querySelector('[data-vc="hand"] span');if(hb)hb.textContent='Raise Hand';var hbtn=document.querySelector('[data-vc="hand"]');if(hbtn)hbtn.classList.remove('on');}}
 function $(id){return document.getElementById(id)}
 function host(){return !!(window.liveStream&&window.me&&((window.isLiveHost&&isLiveHost())||(window.profile&&profile.is_admin&&liveJoinedId===liveStream.id)))}
+function stageIdentity(){
+ if(pinned)return pinned;
+ if(!window.liveStream)return null;
+ if(window.liveRoom){
+  var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
+  var hp=parts.filter(function(p){return p.identity&&String(p.identity).indexOf(String(liveStream.created_by))>-1})[0];
+  if(hp)return hp.identity;
+  if(host())return liveRoom.localParticipant.identity;
+ }
+ return null; /* never fall back to a member */
+}
+window.__vcStageIdentity=stageIdentity;
 function build(){
  var wrap=document.querySelector('#s-live .livewrap');if(!wrap||$('vcBar'))return;
  var side=document.createElement('div');side.id='vcSide';
@@ -9784,8 +9834,8 @@ function showAnnounce(t){var el=$('vcAnnounce');if(el){el.textContent='📣 '+t;
 window.__vcOnData=function(obj){
  if(obj.type==='vc-announce')showAnnounce(obj.text);
  if(obj.type==='vc-hand'){toast('✋ '+obj.name+' raised a hand — '+obj.kind);loadHands();}
- if(obj.type==='vc-approve'&&window.me&&obj.for===me.id){approved=true;toast('✅ Pastor approved — you may unmute and speak');}
- if(obj.type==='vc-decline'&&window.me&&obj.for===me.id)toast('Pastor could not take your request now 🙏');
+ if(obj.type==='vc-approve'){if(obj.identity)pinned=obj.identity;if(window.me&&obj.for===me.id){approved=true;toast('✅ Pastor approved — you may unmute and speak');}tick();}
+ if(obj.type==='vc-decline'){if(obj.identity&&pinned===obj.identity)pinned=null;if(window.me&&obj.for===me.id)toast('Pastor could not take your request now 🙏');tick();}
  if(obj.type==='vc-muteall'&&liveRoom&&!host()){liveRoom.localParticipant.setMicrophoneEnabled(false).catch(function(){});toast('Pastor asked everyone to mute 🔇')}
 };
 async function loadHands(){
@@ -9793,6 +9843,8 @@ async function loadHands(){
  if(!window.liveStream||!window.me||handsBusy)return;handsBusy=true;handsAt=Date.now();var forId=liveStream.id;
  try{var fetched=await moduleRecords('raise_hand',function(q){return q.eq('parent_id',forId).order('created_at',{ascending:true})});if(!window.liveStream||liveStream.id!==forId){handsBusy=false;return}hands=fetched;}catch(e){handsBusy=false;return}
  var pend=[];hands.filter(function(h){return h.status==='pending'}).forEach(function(h){var i=pend.findIndex(function(x){return String(x.created_by)===String(h.created_by)});if(i>-1)pend[i]=h;else pend.push(h);});
+ var appr=hands.filter(function(h){return h.status==='approved'&&h.meta&&h.meta.identity}).pop();
+ pinned=appr?appr.meta.identity:null;
  var mine=hands.filter(function(h){return h.created_by===me.id}).pop();
  myHand=mine||null;
  if(mine){if(mine.status==='approved'&&!approved){approved=true;toast('✅ Pastor approved — you may unmute and speak');}}
@@ -9801,6 +9853,9 @@ async function loadHands(){
  var hb2=$('vcHandBadge');if(hb2)hb2.textContent=pend.length?' '+pend.length:'';
  var av=$('vcHandAvatars');if(av)av.innerHTML=pend.slice(0,6).map(function(h){return '<span><i>'+esc(initials(h.title))+'</i>'+esc(String(h.title||'Member').split(' ')[0])+' ✋</span>'}).join('');
  var list=$('vcHandList');if(!list){handsBusy=false;return}
+ var hSig=pend.map(function(h){return h.id+':'+h.status}).join('|')+'#'+(host()?1:0);
+ if(list.getAttribute('data-sig')===hSig){handsBusy=false;return;}
+ list.setAttribute('data-sig',hSig);
  list.innerHTML=pend.length?pend.map(function(h){
    return '<div class="vc-hrow"><span style="flex:1"><b>'+esc(h.title)+'</b><br><small>'+esc(h.body)+'</small></span>'+
    (host()?'<button class="vc-ok" data-vch="approve" data-id="'+h.id+'">Approve</button><button class="vc-no" data-vch="decline" data-id="'+h.id+'">Decline</button>':'<small>waiting</small>')+'</div>'}).join('')
@@ -9810,7 +9865,7 @@ async function loadHands(){
    var st=btn.getAttribute('data-vch')==='approve'?'approved':'declined';
    var r=await sb.from('module_records').update({status:st}).eq('id',h.id);
    if(r.error){toast('Could not update — try again');return}
-   publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by});
+   publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by,identity:h.meta&&h.meta.identity});
    if(st==='approved')pinned=h.meta&&h.meta.identity;
    loadHands();};});
  handsBusy=false;
@@ -9873,29 +9928,33 @@ function tick(){
    return}
  var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
  var hostPart=parts.filter(function(p){return window.liveStream&&p.identity&&String(p.identity).indexOf(String(liveStream.created_by))>-1})[0];
- var stageId=pinned||(galleryView?null:(hostPart?hostPart.identity:(liveMode==='publish'&&window.liveStream&&liveStream.created_by===me.id?liveRoom.localParticipant.identity:(parts[1]?parts[1].identity:parts[0].identity))));
- var savedVids={};document.querySelectorAll('#liveStage video,#vcGallery video').forEach(function(v){savedVids[v.getAttribute('data-lk-participant')]=v});
+ var stageId=stageIdentity(); /* host or host-approved pinned member only */
+ var savedVids={};document.querySelectorAll('#liveStage video,#vcGallery video,#vcTrackHolder video').forEach(function(v){savedVids[v.getAttribute('data-lk-participant')]=v});
  var vc=$('viewerCount');if(vc)vc.textContent=liveRoom.numParticipants;syncHead(parts);
   var wide=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
   var shown=galleryView?parts:(wide?parts.slice(0,parts.length>6?5:6):parts.slice(0,parts.length>4?3:4));
   var extra=parts.length-shown.length;
+  var sig=shown.map(function(p){return p.identity+':'+(p.isMicrophoneEnabled?1:0)+(p.isCameraEnabled?1:0)+(hands.some(function(h){return h.status==='pending'&&h.meta&&h.meta.identity===p.identity})?'h':'')}).join('|')+'#'+extra+'#'+wide+'#'+galleryView;
+  if(sig!==galSig){galSig=sig;
   g.innerHTML=shown.map(function(p){
    var nm=p.name||p.identity||'Member';var you=p===liveRoom.localParticipant;if(you)nm=myName();
    var hand=hands.some(function(h){return h.status==='pending'&&h.meta&&h.meta.identity===p.identity});
    return '<div class="vc-tile'+(p.isSpeaking?' speaking':'')+'" data-vctile="'+esc(p.identity)+'"><span class="vc-av">'+esc(initials(nm))+'</span>'+
      (hand?'<span class="vc-hand">✋</span>':'')+
      '<span class="vc-nm">'+esc(nm)+(you?' (you)':'')+' '+(p.isMicrophoneEnabled?'🎤':'🔇')+(p.isCameraEnabled?' 🎥':'')+'</span></div>'}).join('')+(extra>0?'<button type="button" class="vc-tile" id="vcMoreTiles"><span style="text-align:center"><b style="font-size:20px">👥 +'+extra+'</b><br><small>Participants</small></span></button>':'');
-  var mt=$('vcMoreTiles');if(mt)mt.onclick=function(){galleryView=true;document.querySelector('#s-live .livewrap').classList.add('vc-galleryview');tick();};
+  var mt=$('vcMoreTiles');if(mt)mt.onclick=function(){galleryView=true;document.querySelector('#s-live .livewrap').classList.add('vc-galleryview');galSig='';tick();};
   if(!galleryView){var target=wide?6:4;g.innerHTML+=emptyTiles(Math.max(0,target-shown.length-(extra>0?1:0)));}
+  }
   /* move real video elements: stage participant stays on stage, others into tiles */
  Object.keys(savedVids).forEach(function(id){var v=savedVids[id];
    if(id&&id===stageId){var st=$('liveStage');if(st){st.hidden=false;if(v.parentNode!==st)st.appendChild(v);}}
    else{var tile=g.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');if(tile&&v.parentNode!==tile)tile.appendChild(v);}});
- document.querySelectorAll('#liveStage video, #vcGallery video').forEach(function(v){
+ document.querySelectorAll('#liveStage video, #vcGallery video, #vcTrackHolder video').forEach(function(v){
    var id=v.getAttribute('data-lk-participant');
    if(id&&id===stageId){var st=$('liveStage');if(v.parentNode!==st)st.appendChild(v);}
    else{var tile=g.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');if(tile&&v.parentNode!==tile)tile.appendChild(v);}
  });
+ parts.forEach(function(p){var t=g.querySelector('[data-vctile="'+CSS.escape(p.identity||'')+'"]');if(t)t.classList.toggle('speaking',!!p.isSpeaking);});
  var mic=document.querySelector('[data-vc="mic"] span'),cam=document.querySelector('[data-vc="cam"] span');
  if(mic)mic.textContent=liveRoom.localParticipant.isMicrophoneEnabled?'Mute':'Unmute';
  var wide2=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
@@ -9907,7 +9966,7 @@ function tick(){
  var hb=document.querySelector('[data-vc="hand"] span');
  if(hb)hb.textContent=myHand&&myHand.status==='pending'?'Lower Hand':'Raise Hand';
 }
-document.addEventListener('DOMContentLoaded',build);build();
+window.__vcTick=tick;document.addEventListener('DOMContentLoaded',build);build();
 })();
 </script>
 </body>

@@ -1596,7 +1596,7 @@ body{background:var(--forest);color:var(--ink)}
 #s-livefeed .frail button{width:48px;height:48px;padding:4px}
 #s-livefeed .frail button .ic{width:28px;height:28px}
 #s-livefeed .frail button span{font-size:10px}
-.bottomnav{bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+body.on-live .bottomnav{bottom:calc(4px + env(safe-area-inset-bottom,0px))}
 #s-livefeed .yt-slot iframe{top:42%}
 .feed-golive{display:none!important}.feed-golive{top:auto;bottom:calc(96px + 5*70px + 16px)}
 .feed-golive{bottom:calc(104px + 5*78px)}
@@ -3039,7 +3039,7 @@ body{background:var(--forest);color:var(--ink)}
     var el=document.getElementById('s-'+id);
     if(el)el.classList.add('active');
     var nav=document.getElementById('bottomNav');
-    nav.classList.toggle('show',!!navScreens[id]);
+    nav.classList.toggle('show',!!navScreens[id]);document.body.classList.toggle('on-live',id==='livefeed');
     var btns=nav.querySelectorAll('[data-nav]');
     for(var j=0;j<btns.length;j++){
       var n=btns[j].getAttribute('data-nav');
@@ -6443,7 +6443,7 @@ function ytSlotPlay(slot,auto){
   slot.dataset.auto=auto?'1':'';
   slot.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+
     encodeURIComponent(vid)+'?autoplay=1&rel=0'+(auto?'&mute=1':'')+
-    '&playsinline=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    '&playsinline=1&enablejsapi=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
 function ytSlotReset(slot){
   if(!slot||!slot.querySelector('iframe'))return;
@@ -6499,7 +6499,7 @@ document.addEventListener('click',function(e){
   if(pb){
     var card=pb.closest('.feedcard');
     var slot=card?card.querySelector('[data-yt-slot]'):null;
-    if(slot)ytSlotPlay(slot,false);
+    if(slot){ytSlotPlay(slot,false);var f=slot.querySelector('iframe');if(f){try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:'unMute',args:[]}),'*');f.contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:[]}),'*');}catch(e){}}toast('Sound on 🔊');}
     return;
   }
   var ys=e.target.closest('[data-feed-yt-share]');

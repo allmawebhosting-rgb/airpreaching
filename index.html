@@ -9826,6 +9826,59 @@ html:has(#s-live.active){background:#04180F!important}
 #s-live .yt-stage{z-index:1!important}
 #s-live .stageimg .shade{z-index:4}
 #vcStageName,#vcFullBtn{z-index:5}
+
+/* ===== VC fix10: side reaction rail, visible Send, header icons ===== */
+/* Header icons (people / raised hand / chat / more) visible on mobile AND desktop */
+#vcHeader .vc-desk{display:flex!important;gap:6px;align-items:center;flex:none}
+#vcHeader .vc-hbtn{width:38px;height:38px;font-size:16px;border:1px solid rgba(217,180,94,.35)}
+#vcHeader .vc-hbtn[data-vchd="people"]{width:auto;min-width:52px;padding:0 9px;border-radius:999px;font-size:14px;font-weight:900;gap:3px}
+#vcHeader .vc-back{border:1px solid rgba(255,255,255,.18);font-size:22px}
+@media(max-width:899px){
+ #vcHeader{gap:5px;padding-left:8px;padding-right:8px}
+ #vcHeader .vc-back{width:30px;height:30px;flex:none}
+ #vcHeader .vc-logo{width:30px;height:30px;font-size:14px;flex:none}
+ #vcHeader .vc-htitle{flex:1 1 54px;min-width:0}
+ #vcHeader .vc-htitle b{font-size:14px}
+ #vcHeader .vc-htitle small{display:none}
+ #vcHeader .vc-desk{gap:4px}
+ #vcHeader .vc-hbtn{width:30px;height:30px;font-size:13px}
+ #vcHeader .vc-hbtn[data-vchd="people"]{min-width:42px;padding:0 6px;font-size:12px}
+ #vcHeader .vc-livepill{padding:5px 7px;font-size:10.5px}
+}
+/* Side reaction rail: vertical, right of chat, icon + label + count */
+#vcChatRow{flex-direction:row!important;align-items:stretch}
+#s-live .livecontrols{flex:0 0 58px!important;width:58px!important;max-width:58px!important;height:auto!important;min-height:0!important;flex-direction:column!important;gap:6px!important;padding:0!important;overflow:visible!important;background:transparent!important}
+#s-live .livecontrols button{flex:1 1 0!important;min-height:0!important;height:auto!important;width:100%;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(0,0,0,.45)!important;color:#fff!important;border:1px solid rgba(217,180,94,.35)!important;border-radius:16px!important;padding:4px 2px!important;font-size:11px!important;font-weight:900;line-height:1.15;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+#s-live .livecontrols button .vc-ric{font-size:19px;line-height:1}
+#s-live .livecontrols button .vc-rlab{font-size:9.5px;font-weight:800;color:#F3D98B}
+#s-live .livecontrols button #heartCount,#s-live .livecontrols button #amenCount{font-size:11px;font-weight:900}
+#s-live .livecontrols button:nth-child(n+5){display:none!important}
+@media(min-width:900px){
+ #s-live .livewrap{grid-template-rows:auto auto auto auto minmax(172px,1fr) auto auto!important}
+ #s-live .stageimg{width:min(calc(100% - 14px),calc((100dvh - 462px)*1.7778))!important}
+ #vcChatRow{min-height:172px!important;gap:10px}
+ #s-live .livechat{flex:1 1 auto;min-height:0}
+ #s-live .livecontrols{flex:0 0 92px!important;width:92px!important;max-width:92px!important;gap:8px!important}
+ #s-live .livecontrols button{border-radius:18px!important;font-size:13px!important;padding:6px 4px!important}
+ #s-live .livecontrols button .vc-ric{font-size:24px}
+ #s-live .livecontrols button .vc-rlab{font-size:11.5px}
+ #s-live .livecontrols button #heartCount,#s-live .livecontrols button #amenCount{font-size:13px}
+}
+/* Live chat composer: Send button always visible, one tap sends */
+#s-live #liveForm{display:flex!important;align-items:center;gap:8px}
+#s-live #liveForm .field{flex:1 1 auto;min-width:0}
+#s-live #liveForm .sendbtn{display:flex!important;flex:0 0 auto;width:auto!important;height:48px;min-width:76px;padding:0 16px;border-radius:999px;background:#1E9E57!important;color:#fff!important;font-size:15px;font-weight:900;align-items:center;justify-content:center;gap:5px;box-shadow:0 6px 16px rgba(0,0,0,.35);touch-action:manipulation}
+#s-live #liveForm .sendbtn:active{transform:scale(.97)}
+@media(max-width:899px){#s-live #liveForm .sendbtn{min-width:68px;height:46px;padding:0 12px;font-size:14px}}
+
+@media(max-width:899px){
+ #vcChatRow{flex:1 1 140px!important;min-height:128px!important}
+ #s-live .livecontrols button .vc-rlab{display:none}
+ #s-live .livecontrols button .vc-ric{font-size:20px}
+}
+@media(min-width:900px){
+ #s-live .livecontrols button{flex-direction:row;flex-wrap:wrap;column-gap:5px}
+}
 </style>
 
 <script>
@@ -9881,6 +9934,12 @@ function build(){
    if(k==='back'&&window.AP)AP.show('churchchat');else if(k==='chat')act('chat');else if(k==='more')act('more');
    else if(k==='hands'){var h=$('vcHands');if(h){h.classList.add('vc-flash');setTimeout(function(){h.classList.remove('vc-flash')},900);var v=$('vcHandView');if(v)v.focus();}}
    else if(k==='people'){galleryView=!galleryView;wrap.classList.toggle('vc-galleryview',galleryView);galSig='';tick();toast(galleryView?'Gallery view — everyone attending':'Speaker view');}});
+ var _hc=$('heartCount'),_ac=$('amenCount');
+ if($('liveHeart'))$('liveHeart').innerHTML='<span class="vc-ric">❤️</span><span id="heartCount">'+(_hc?_hc.textContent:'0')+'</span>';
+ if($('liveAmen'))$('liveAmen').innerHTML='<span class="vc-ric">🙏</span><span class="vc-rlab">Amen</span><span id="amenCount">'+(_ac?_ac.textContent:'0')+'</span>';
+ if($('liveAudioOnly'))$('liveAudioOnly').innerHTML='<span class="vc-ric">🎧</span><span class="vc-rlab">Audio only</span>';
+ if($('liveFull'))$('liveFull').innerHTML='<span class="vc-ric">⛶</span><span class="vc-rlab">Full screen</span>';
+ var _sb=document.querySelector('#liveForm .sendbtn');if(_sb){_sb.innerHTML='➤ Send';_sb.setAttribute('aria-label','Send comment');}
  var row=document.createElement('div');row.id='vcChatRow';chat.parentNode.insertBefore(row,chat);row.appendChild(chat);
  var controls=wrap.querySelector('.livecontrols');if(controls)row.appendChild(controls);
  /* move chat+tabs into side on desktop via CSS order is complex; keep DOM */

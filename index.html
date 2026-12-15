@@ -1796,7 +1796,7 @@ body{background:var(--forest);color:var(--ink)}
     </button>
     <div class="ch-slimrow" id="chatSlimRow" role="group" aria-label="Chat actions">
       <button class="ch-slim ch-live-start" data-golive><span class="livedot" aria-hidden="true"></span>Go Live</button>
-      <button class="ch-slim ch-live-join" data-go="live"><svg class="ic"><use href="#i-video"/></svg>Join live</button>
+      <button class="ch-slim ch-live-join" data-join-latest-live><svg class="ic"><use href="#i-video"/></svg>Join live</button>
       <button class="ch-slim" data-call="audio"><svg class="ic"><use href="#i-phone"/></svg>Call</button>
       <button class="ch-slim" data-call="video"><svg class="ic"><use href="#i-video"/></svg>Video</button>
       <button class="ch-slim" data-go="groups"><svg class="ic"><use href="#i-users"/></svg>Members</button>
@@ -5837,7 +5837,8 @@ function feedRailHtml(o){
     esc(initials(o.name||'Church'))+'<span class="fplus" aria-hidden="true">+</span></button>'+
     '<button type="button" class="freact" data-feed-react aria-label="Amen — send love"><svg class="ic"><use href="#i-heart"/></svg><span data-react-count>0</span></button>'+
     (o.soundAttr?'<button type="button" '+o.soundAttr+' aria-label="Play with sound"><svg class="ic"><use href="#i-play"/></svg>Sound</button>':'')+
-    '<button type="button" data-go="churchchat" aria-label="Comment in church chat"><svg class="ic"><use href="#i-chat"/></svg>Chat</button>'+
+    '<button type="button" data-go="churchchat" aria-label="Comment"><svg class="ic"><use href="#i-chat"/></svg>Comment</button>'+
+    '<button type="button" data-module="giving" aria-label="Give offering"><svg class="ic"><use href="#i-heart"/></svg>Offer</button>'+
     '<button type="button" '+o.shareAttr+' aria-label="Share"><svg class="ic"><use href="#i-send"/></svg>Share</button>'+
     '</div>';
 }
@@ -8395,6 +8396,12 @@ document.addEventListener('click',function(e){
         if(!rows||!rows[0]){toast('That service has ended');return;}
         liveStream=rows[0];AP.show('live');await renderLive();joinLive();
       });
+    return;}
+  el=e.target.closest('[data-join-latest-live]');
+  if(el){stop();AP.show('livefeed');renderLiveFeed();
+    moduleRecords('livestream',function(query){return query.eq('status','live').order('created_at',{ascending:false}).limit(1);})
+      .then(async function(rows){if(!rows||!rows[0]){toast('No live service right now');return;}
+        liveStream=rows[0];await renderLive();joinLive();});
     return;}
   el=e.target.closest('[data-clb-start]');
   if(el){stop();

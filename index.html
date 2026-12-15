@@ -5405,8 +5405,7 @@ async function toggleVoiceRecord(btn){
     mediaRecorder.ondataavailable=function(e){if(e.data.size)recordChunks.push(e.data);};
     mediaRecorder.onstop=async function(){
       stream.getTracks().forEach(function(t){t.stop();});
-      btn.classList.remove('rec');
-      btn.setAttribute('aria-label','Record a voice message');
+      btn.classList.remove('rec');clearInterval(window.__recInt);btn.innerHTML='<svg class="ic"><use href="#i-mic"/></svg>';btn.setAttribute('aria-label','Record a voice message');
       var blob=new Blob(recordChunks,{type:mediaRecorder.mimeType||'audio/webm'});
       var file=new File([blob],'voice-message.webm',{type:blob.type});
       await sendAttachment(file,'voice');
@@ -5414,7 +5413,7 @@ async function toggleVoiceRecord(btn){
     mediaRecorder.start();
     btn.classList.add('rec');
     btn.setAttribute('aria-label','Stop recording and send voice message');
-    toast('Recording voice message… tap mic to send');
+    btn.innerHTML='● 0:00';var rs=0;window.__recInt=setInterval(function(){rs++;btn.innerHTML='● 0:'+(rs<10?'0':'')+rs;},1000);toast('Recording… tap again to send');
   }catch(e){var mm=micErrorMsg(e);if(mm)toast(mm);else fail(e,'Microphone');}
 }
 

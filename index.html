@@ -5610,7 +5610,8 @@ async function toggleVoiceRecord(btn){
     btn.classList.add('rec');
     btn.setAttribute('aria-label','Stop recording and send voice message');
     var rs=0,st2=$('recStatus');
-    function tick(){var mm=Math.floor(rs/60),ss=rs%60;if(st2){st2.style.display='flex';st2.textContent='● Recording '+mm+':'+(ss<10?'0':'')+ss;}}
+    function emptyTiles(n){var out='';for(var i=0;i<n;i++)out+='<div class="vc-tile vc-empty" aria-hidden="true"><span class="vc-av">👥</span><span class="vc-nm">Waiting to join</span></div>';return out}
+function tick(){var mm=Math.floor(rs/60),ss=rs%60;if(st2){st2.style.display='flex';st2.textContent='● Recording '+mm+':'+(ss<10?'0':'')+ss;}}
     tick();window.__recInt=setInterval(function(){rs++;tick();},1000);toast('Recording… tap mic again to send');
   }catch(e){var mm=micErrorMsg(e);if(mm)toast(mm);else fail(e,'Microphone');}
 }
@@ -9640,10 +9641,35 @@ html:has(#s-live.active){background:#04180F!important}
  #s-live .livecontrols button:nth-child(n+5){display:none!important}
 }
 
+/* ===== VC fix4: true 16:9 stage, no gap, readable reactions, tile grid ===== */
+.vc-tile.vc-empty{border-style:dashed;border-color:rgba(217,180,94,.28);background:rgba(255,255,255,.04);color:#BFE3CD}
+.vc-tile.vc-empty .vc-av{background:rgba(255,255,255,.10);color:#F3D98B}
+#s-live .livecontrols{flex:0 0 60px;width:60px;max-width:60px}
+#s-live .livecontrols button{flex:1 1 0;min-height:30px;font-size:10.5px;font-weight:800;padding:5px 2px}
+#vcChatRow{min-height:104px}
+@media(min-width:900px){
+ #s-live .livewrap{grid-template-rows:auto auto auto auto minmax(118px,1fr) auto auto!important}
+ #s-live .stageimg{aspect-ratio:16/9;width:calc(100% - 12px);height:auto!important;min-height:0!important;max-height:none!important;flex:none!important;align-self:start;justify-self:start}
+ #s-live .stageimg>img,#s-live .livestage,#s-live .yt-stage{position:absolute!important;inset:0;width:100%;height:100%}
+ #vcSide{align-self:start;overflow:visible}
+ #vcGallery{grid-template-columns:1fr 1fr;gap:8px}
+ .vc-tile{height:104px}
+ .vc-tile .vc-av{width:44px;height:44px;font-size:16px}
+ #vcHands{flex:0 1 auto!important;max-height:196px;overflow-y:auto}
+ #vcChatRow{min-height:126px;align-self:stretch}
+ #s-live .livecontrols{flex:0 0 68px;width:68px;max-width:68px;gap:6px}
+ #s-live .livecontrols button{min-height:30px;font-size:11px}
+}
+@media(max-width:899px){
+ #s-live .stageimg{aspect-ratio:16/9;flex:0 1 auto!important;width:calc(100% - 20px);height:auto!important;min-height:0!important;max-height:46dvh}
+ #vcChatRow{flex:1 1 118px;min-height:104px}
+}
+
 </style>
 <script>
 (function(){
-var hands=[],myHand=null,pinned=null,galleryView=false,approved=false,handsAt=0,handsBusy=false,galSig='';
+var hands=[],myHand=null,pinned=null,galleryView=false,approved=false,handsAt=0,handsBusy=false,galSig='',handStreamId=undefined;
+function resetHandForStream(){var sid=window.liveStream?liveStream.id:null;if(sid!==handStreamId){handStreamId=sid;myHand=null;approved=false;pinned=null;hands=[];handsAt=0;galSig='';var hb=document.querySelector('[data-vc="hand"] span');if(hb)hb.textContent='Raise Hand';var hbtn=document.querySelector('[data-vc="hand"]');if(hbtn)hbtn.classList.remove('on');}}
 function $(id){return document.getElementById(id)}
 function host(){return !!(window.liveStream&&window.me&&((window.isLiveHost&&isLiveHost())||(window.profile&&profile.is_admin&&liveJoinedId===liveStream.id)))}
 function build(){
@@ -9682,7 +9708,7 @@ function build(){
 function sheet(html){var s=$('vcSheet');s.innerHTML=html+'<button class="opt" data-vcs="close">Close</button>';s.hidden=false}
 function closeSheet(){$('vcSheet').hidden=true}
 async function act(k,btn){
- if(k==='leave'){closeSheet();myHand=null;approved=false;pinned=null;hands=[];galleryView=false;if(window.disconnectLive)await disconnectLive();if(window.AP)AP.show('churchchat');return}
+ if(k==='leave'){closeSheet();handStreamId=undefined;myHand=null;approved=false;pinned=null;hands=[];galleryView=false;if(window.disconnectLive)await disconnectLive();if(window.AP)AP.show('churchchat');return}
  if(k==='chat'){var i=$('liveInput');if(i){i.focus({preventScroll:true})}return}
  if(k==='mic'||k==='cam'){
    if(!window.liveStream||liveJoinedId!==liveStream.id){toast('Tap Join Live first');return}
@@ -9744,11 +9770,13 @@ window.__vcOnData=function(obj){
  if(obj.type==='vc-muteall'&&liveRoom&&!host()){liveRoom.localParticipant.setMicrophoneEnabled(false).catch(function(){});toast('Pastor asked everyone to mute 🔇')}
 };
 async function loadHands(){
- if(!window.liveStream||!window.me||handsBusy)return;handsBusy=true;handsAt=Date.now();
- try{hands=await moduleRecords('raise_hand',function(q){return q.eq('parent_id',liveStream.id).order('created_at',{ascending:true})});}catch(e){handsBusy=false;return}
+ resetHandForStream();
+ if(!window.liveStream||!window.me||handsBusy)return;handsBusy=true;handsAt=Date.now();var forId=liveStream.id;
+ try{var fetched=await moduleRecords('raise_hand',function(q){return q.eq('parent_id',forId).order('created_at',{ascending:true})});if(!window.liveStream||liveStream.id!==forId){handsBusy=false;return}hands=fetched;}catch(e){handsBusy=false;return}
  var pend=[];hands.filter(function(h){return h.status==='pending'}).forEach(function(h){var i=pend.findIndex(function(x){return String(x.created_by)===String(h.created_by)});if(i>-1)pend[i]=h;else pend.push(h);});
  var mine=hands.filter(function(h){return h.created_by===me.id}).pop();
- if(mine){myHand=mine;if(mine.status==='approved'&&!approved){approved=true;toast('✅ Pastor approved — you may unmute and speak');}}
+ myHand=mine||null;
+ if(mine){if(mine.status==='approved'&&!approved){approved=true;toast('✅ Pastor approved — you may unmute and speak');}}
  var c=$('vcHandCount');if(c)c.textContent='';
  var ht=$('vcHandTitle');if(ht)ht.textContent=pend.length?pend.length+(pend.length===1?' person has':' people have')+' raised hands':'Raised Hands';
  var hb2=$('vcHandBadge');if(hb2)hb2.textContent=pend.length?' '+pend.length:'';
@@ -9795,6 +9823,7 @@ function syncHead(parts){
  if(sr)sr.textContent=ls?(ls.subtitle||'Live service'):'Live service';
 }
 function tick(){
+ resetHandForStream();
  var g=$('vcGallery');if(!g)return;
  var barEl=$('vcBar');if(barEl){var wideBar=window.innerWidth>=900;barEl.style.gridTemplateColumns='repeat('+(wideBar?8:7)+',minmax(0,1fr))';var moreB=barEl.querySelector('[data-vc="more"]');if(moreB)moreB.style.display=wideBar?'block':'none';}
  var active=document.querySelector('#s-live.active');
@@ -9807,13 +9836,14 @@ function tick(){
    var wide0=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
    var shown0=galleryView?people:(wide0?people.slice(0,people.length>6?5:6):people.slice(0,people.length>4?3:4));
    var extra0=people.length-shown0.length;
-   var sig0=people.map(function(x){return x.id+':'+x.name}).join('|')+'#'+galleryView+'#'+(window.liveStream&&liveJoinedId===liveStream.id?1:0)+'#'+hands.filter(function(h){return h.status==='pending'}).map(function(h){return h.created_by}).join(',');
+   var sig0=people.map(function(x){return x.id+':'+x.name}).join('|')+'#'+wide0+'#'+galleryView+'#'+(window.liveStream&&liveJoinedId===liveStream.id?1:0)+'#'+hands.filter(function(h){return h.status==='pending'}).map(function(h){return h.created_by}).join(',');
    if(sig0!==galSig){galSig=sig0;
    g.innerHTML=people.length?shown0.map(function(x){
      var you=window.me&&String(x.id)===String(me.id);
      var hand=hands.some(function(h){return h.status==='pending'&&String(h.created_by)===String(x.id)});
      return '<div class="vc-tile" data-vctile="'+esc(x.id)+'"><span class="vc-av">'+esc(initials(x.name))+'</span>'+(hand?'<span class="vc-hand">✋</span>':'')+'<span class="vc-nm">'+esc(x.name)+(you?' (you)':'')+' 🔇</span></div>'}).join('')+(extra0>0?'<button type="button" class="vc-tile" id="vcMoreTiles"><span style="text-align:center"><b style="font-size:20px">👥 +'+extra0+'</b><br><small>Participants</small></span></button>':'')
     :'<small style="padding:4px">'+(window.liveStream&&liveJoinedId===liveStream.id?'You are in the congregation 🙏':'Tap Join Live to join the congregation here.')+'</small>';
+   if(!galleryView&&people.length){var target0=wide0?6:4;g.innerHTML+=emptyTiles(Math.max(0,target0-shown0.length-(extra0>0?1:0)));}
    var mt0=$('vcMoreTiles');if(mt0)mt0.onclick=function(){galleryView=true;document.querySelector('#s-live .livewrap').classList.add('vc-galleryview');galSig='';tick();};
    }
    var hb0=document.querySelector('[data-vc="hand"] span');
@@ -9836,6 +9866,7 @@ function tick(){
      (hand?'<span class="vc-hand">✋</span>':'')+
      '<span class="vc-nm">'+esc(nm)+(you?' (you)':'')+' '+(p.isMicrophoneEnabled?'🎤':'🔇')+(p.isCameraEnabled?' 🎥':'')+'</span></div>'}).join('')+(extra>0?'<button type="button" class="vc-tile" id="vcMoreTiles"><span style="text-align:center"><b style="font-size:20px">👥 +'+extra+'</b><br><small>Participants</small></span></button>':'');
   var mt=$('vcMoreTiles');if(mt)mt.onclick=function(){galleryView=true;document.querySelector('#s-live .livewrap').classList.add('vc-galleryview');tick();};
+  if(!galleryView){var target=wide?6:4;g.innerHTML+=emptyTiles(Math.max(0,target-shown.length-(extra>0?1:0)));}
   /* move real video elements: stage participant stays on stage, others into tiles */
  Object.keys(savedVids).forEach(function(id){var v=savedVids[id];
    if(id&&id===stageId){var st=$('liveStage');if(st){st.hidden=false;if(v.parentNode!==st)st.appendChild(v);}}

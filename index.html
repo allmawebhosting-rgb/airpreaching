@@ -5787,7 +5787,7 @@ async function fetchYouTubeData(){
     if(raw){var c=JSON.parse(raw);if(c&&now-c.t<15*60*1000){ytMemCache=c;return c.data;}}
   }catch(e){}
   try{
-    var liveQueries=['church+service+live','Uganda+church+service+live','worship+service+live'];
+    var liveQueries=['gospel+preaching+live','church+service+live+worldwide','worship+and+sermon+live'];
     var byId={},lives=[];
     for(var i=0;i<liveQueries.length;i++){
       var rows=await ytSearch('&eventType=live&q='+liveQueries[i]);
@@ -5808,7 +5808,7 @@ async function fetchYouTubeData(){
         }
       }catch(e){}
     }
-    var sermonRows=await ytSearch('&eventType=completed&order=date&q=church+sermon');
+    var sermonRows=await ytSearch('&eventType=completed&order=date&q=gospel+sermon+preaching');
     var sermons=sermonRows.filter(function(v){return !byId[v.id];}).slice(0,10);
     var data={ok:true,lives:lives,sermons:sermons};
     if(lives.length||sermons.length){ytMemCache={t:now,data:data};

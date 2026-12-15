@@ -1580,6 +1580,10 @@ body{background:var(--forest);color:var(--ink)}
 .feedcard.ytcard .fshade{justify-content:flex-start}
 .yt-slot{position:absolute;inset:0;pointer-events:auto;margin:0;border-radius:0;overflow:hidden;background:#000}
 .yt-slot iframe{width:177.8%;height:100%;left:50%;transform:translateX(-50%)}
+
+#s-livefeed .frail{gap:22px}
+#s-livefeed .frail button .ic{width:38px;height:38px}
+.feed-golive{bottom:calc(104px + 5*78px)}
 .feed-golive{position:absolute;right:10px;bottom:196px;z-index:6;width:56px;height:56px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:10.5px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 10px 24px rgba(0,0,0,.45);border:2px solid #fff}
 .feed-golive .ic{width:20px;height:20px}
 .yt-slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -5845,8 +5849,6 @@ async function fetchYouTubeData(){
 }
 function feedRailHtml(o){
   return '<div class="frail">'+
-    '<button type="button" class="favatar" '+o.joinAttr+' aria-label="Join / follow '+esc(o.name||'church')+'">'+
-    esc(initials(o.name||'Church'))+'<span class="fplus" aria-hidden="true">+</span></button>'+
     '<button type="button" class="freact" data-feed-react aria-label="Amen — send love"><svg class="ic"><use href="#i-heart"/></svg><span data-react-count>0</span></button>'+
     (o.soundAttr?'<button type="button" '+o.soundAttr+' aria-label="Play with sound"><svg class="ic"><use href="#i-play"/></svg>Sound</button>':'')+
     '<button type="button" data-feed-comment aria-label="Comment"><svg class="ic"><use href="#i-chat"/></svg>Comment</button>'+

@@ -9788,10 +9788,18 @@ html:has(#s-live.active){background:#04180F!important}
  #s-live .livecontrols button:nth-child(n+5){display:none!important}
 }
 @media(max-width:1023px){
- /* Menu reversed to exactly as before (floating transparent pill,
-    untouched look) — only the space below it is removed. */
- .bottomnav{bottom:0!important}
- body.on-live .bottomnav{bottom:0!important}
+ /* Floating pill unchanged — sits low like the dark/Telegram version,
+    tiny gap above the home indicator, no large blank below it. */
+ .bottomnav{bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 26px))!important}
+ body.on-live .bottomnav{bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 26px))!important}
+}
+@media(max-width:520px){
+ /* iPhone: 100dvh can stop short of the physical screen, leaving a
+    blank strip under the pill. Fill the full screen and pin the
+    (unchanged) pill to the real bottom edge. */
+ .stage{min-height:100lvh}
+ .phone{height:100lvh}
+ .bottomnav{position:fixed;left:10px;right:10px}
 }
 /* ===== VC fix9: approved testimony at the front, above YouTube ===== */
 #s-live .livestage{z-index:3!important;background:#04150F}

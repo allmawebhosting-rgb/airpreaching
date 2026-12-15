@@ -9469,6 +9469,19 @@ button.vc-tile{color:#fff;font:inherit}
  .vc-tile{height:58px}#vcHands{padding:6px 10px}.vc-havatars i{width:26px;height:26px}
  #vcChatRow{min-height:64px;flex-basis:80px}#s-live .stageimg{min-height:110px}
 }
+
+/* Bottom bar: all 7 mobile controls fully visible, none clipped */
+#vcBar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;box-sizing:border-box;padding-left:6px;padding-right:6px}
+#vcBar button{min-width:0;width:100%;box-sizing:border-box;padding:6px 0;font-size:15px;line-height:1.15;overflow:visible;white-space:normal}
+#vcBar button span{display:block;font-size:8.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+#vcBar button[data-vc="more"]{display:none}
+#vcBar button[data-vc="hand"].on{background:#1E9E57;color:#fff}
+#vcBar button.leave{background:#B42318;color:#fff}
+@media(min-width:900px),(orientation:landscape) and (min-width:700px){
+ #vcBar{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #vcBar button[data-vc="more"]{display:block}
+ #vcBar button span{font-size:10px}
+}
 </style>
 <script>
 (function(){

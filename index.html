@@ -5610,7 +5610,6 @@ async function toggleVoiceRecord(btn){
     btn.classList.add('rec');
     btn.setAttribute('aria-label','Stop recording and send voice message');
     var rs=0,st2=$('recStatus');
-    function emptyTiles(n){var out='';for(var i=0;i<n;i++)out+='<div class="vc-tile vc-empty" aria-hidden="true"><span class="vc-av">👥</span><span class="vc-nm">Waiting to join</span></div>';return out}
 function tick(){var mm=Math.floor(rs/60),ss=rs%60;if(st2){st2.style.display='flex';st2.textContent='● Recording '+mm+':'+(ss<10?'0':'')+ss;}}
     tick();window.__recInt=setInterval(function(){rs++;tick();},1000);toast('Recording… tap mic again to send');
   }catch(e){var mm=micErrorMsg(e);if(mm)toast(mm);else fail(e,'Microphone');}
@@ -9665,6 +9664,26 @@ html:has(#s-live.active){background:#04180F!important}
  #vcChatRow{flex:1 1 118px;min-height:104px}
 }
 
+
+/* ===== VC fix5: tile grid renders, reactions fit chat row, rail fills ===== */
+#vcGallery{display:grid!important;visibility:visible}
+#vcChatRow{min-height:0;overflow:hidden}
+#s-live .livecontrols{height:100%;min-height:0;overflow:hidden}
+#s-live .livecontrols button{flex:1 1 0!important;min-height:0!important;height:auto;padding:2px 1px!important;font-size:10px;line-height:1.1;overflow:hidden}
+@media(max-width:899px){
+ #vcGallery{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #vcChatRow{flex:1 1 104px;min-height:92px}
+ .vc-galleryview #vcGallery{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:900px){
+ #vcGallery{grid-template-columns:1fr 1fr!important}
+ #vcSide{align-self:stretch!important;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ #vcGallery{flex:0 0 auto}
+ #vcHands{flex:1 1 auto!important;min-height:0;max-height:none!important;overflow-y:auto}
+ #vcChatRow{min-height:118px}
+ .vc-galleryview #vcGallery{grid-template-columns:1fr 1fr!important;flex:1 1 auto;overflow-y:auto}
+ .vc-galleryview #vcHands{flex:0 1 auto!important;max-height:180px!important}
+}
 </style>
 <script>
 (function(){
@@ -9822,6 +9841,7 @@ function syncHead(parts){
    sp.textContent=hostName||(ls?'Pastor':'No live service');}
  if(sr)sr.textContent=ls?(ls.subtitle||'Live service'):'Live service';
 }
+function emptyTiles(n){var out='';for(var i=0;i<n;i++)out+='<div class="vc-tile vc-empty" aria-hidden="true"><span class="vc-av">👥</span><span class="vc-nm">Waiting to join</span></div>';return out}
 function tick(){
  resetHandForStream();
  var g=$('vcGallery');if(!g)return;
@@ -9842,8 +9862,8 @@ function tick(){
      var you=window.me&&String(x.id)===String(me.id);
      var hand=hands.some(function(h){return h.status==='pending'&&String(h.created_by)===String(x.id)});
      return '<div class="vc-tile" data-vctile="'+esc(x.id)+'"><span class="vc-av">'+esc(initials(x.name))+'</span>'+(hand?'<span class="vc-hand">✋</span>':'')+'<span class="vc-nm">'+esc(x.name)+(you?' (you)':'')+' 🔇</span></div>'}).join('')+(extra0>0?'<button type="button" class="vc-tile" id="vcMoreTiles"><span style="text-align:center"><b style="font-size:20px">👥 +'+extra0+'</b><br><small>Participants</small></span></button>':'')
-    :'<small style="padding:4px">'+(window.liveStream&&liveJoinedId===liveStream.id?'You are in the congregation 🙏':'Tap Join Live to join the congregation here.')+'</small>';
-   if(!galleryView&&people.length){var target0=wide0?6:4;g.innerHTML+=emptyTiles(Math.max(0,target0-shown0.length-(extra0>0?1:0)));}
+    :'<div class="vc-tile vc-empty"><span class="vc-av">🙏</span><span class="vc-nm">Tap Join Live</span></div>';
+   if(!galleryView){var target0=wide0?6:4;g.innerHTML+=emptyTiles(Math.max(0,target0-Math.max(shown0.length,1)-(extra0>0?1:0)));}
    var mt0=$('vcMoreTiles');if(mt0)mt0.onclick=function(){galleryView=true;document.querySelector('#s-live .livewrap').classList.add('vc-galleryview');galSig='';tick();};
    }
    var hb0=document.querySelector('[data-vc="hand"] span');

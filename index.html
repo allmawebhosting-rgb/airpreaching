@@ -6261,8 +6261,15 @@ function attachLiveTrack(track,participant){
      A member's camera goes to their own participant tile, never stage. */
   var stageId=window.__vcStageIdentity?window.__vcStageIdentity():null;
   var ytSvc=!!(liveStream&&streamYtId(liveStream));
-  if(!ytSvc&&!stageId&&liveStream&&id&&String(id).indexOf(String(liveStream.created_by))>-1)stageId=id;
+  /* Strict owner only: the participant whose identity carries the
+     service creator's id, or this device when it started the service
+     (isLiveHost already requires created_by===me.id). Admin status,
+     being first/only on camera, or joining first NEVER makes a
+     member the stage. On YouTube services only a currently
+     host-approved member (stageIdentity/pinned) may cover the stage. */
+  if(!ytSvc&&!stageId&&liveStream&&liveStream.created_by&&id&&String(id).indexOf(String(liveStream.created_by))>-1)stageId=id;
   if(!ytSvc&&!stageId&&participant&&liveRoom&&participant===liveRoom.localParticipant&&isLiveHost())stageId=id;
+  if(track.kind==='video'&&stageId&&id!==stageId){/* member: tile path below, never stage */}
   var el=track.attach();
   el.setAttribute('data-lk-participant',id);
   if(track.kind==='video'&&id!==stageId){
@@ -6273,6 +6280,11 @@ function attachLiveTrack(track,participant){
       holder.appendChild(el);}
     if(window.__vcTick)setTimeout(window.__vcTick,0);
     return;
+  }
+  if(track.kind!=='video'&&id!==stageId){
+    var holder2=$('vcTrackHolder');
+    if(!holder2){holder2=document.createElement('div');holder2.id='vcTrackHolder';holder2.style.display='none';document.body.appendChild(holder2);}
+    holder2.appendChild(el);return;
   }
   stage.appendChild(el);
   if(track.kind==='video'){
@@ -6380,7 +6392,7 @@ async function connectToRoom(t,mode){
     }
   });
   await room.connect(t.url||LIVEKIT_URL,t.token);
-  if(mode==='publish'&&window.__vcMutedJoin){window.__vcMutedJoin=false;setLiveStatus('You joined — microphone muted, camera off.');
+  if(mode==='publish'&&(window.__vcMutedJoin||!isLiveHost())){window.__vcMutedJoin=false;setLiveStatus(isLiveHost()?'You joined — microphone muted, camera off.':'You joined — microphone muted, camera off. Tap Turn On to show in your tile.');
   }else if(mode==='publish'){
 if(window.__lwAudioOnly){
       try{await room.localParticipant.setMicrophoneEnabled(true);
@@ -9818,22 +9830,38 @@ html:has(#s-live.active){background:#04180F!important}
 
 <script>
 (function(){
-var hands=[],myHand=null,pinned=null,galleryView=false,approved=false,handsAt=0,handsBusy=false,galSig='',handStreamId=undefined,frontBusy=false,frontFor=null;
-function resetHandForStream(){var sid=window.liveStream?liveStream.id:null;if(sid!==handStreamId){var firstSeen=handStreamId===undefined;handStreamId=sid;if(firstSeen)return;myHand=null;approved=false;frontFor=null;pinned=null;hands=[];handsAt=0;galSig='';var hb=document.querySelector('[data-vc="hand"] span');if(hb)hb.textContent='Raise Hand';var hbtn=document.querySelector('[data-vc="hand"]');if(hbtn)hbtn.classList.remove('on');}}
+var hands=[],myHand=null,pinned=null,pinnedStream=null,pinnedAt=0,galleryView=false,approved=false,handsAt=0,handsBusy=false,galSig='',handStreamId=undefined,frontBusy=false,frontFor=null;
+function resetHandForStream(){var sid=window.liveStream?liveStream.id:null;if(sid!==handStreamId){var firstSeen=handStreamId===undefined;handStreamId=sid;if(firstSeen)return;myHand=null;approved=false;frontFor=null;pinned=null;pinnedStream=null;pinnedAt=0;hands=[];handsAt=0;galSig='';var hb=document.querySelector('[data-vc="hand"] span');if(hb)hb.textContent='Raise Hand';var hbtn=document.querySelector('[data-vc="hand"]');if(hbtn)hbtn.classList.remove('on');}}
 function $(id){return document.getElementById(id)}
 function host(){return !!(window.liveStream&&window.me&&((window.isLiveHost&&isLiveHost())||(window.profile&&profile.is_admin&&liveJoinedId===liveStream.id)))}
-function stageIdentity(){
- if(pinned)return pinned;
- if(window.liveStream&&liveStream.meta&&(liveStream.meta.youtube_id||liveStream.meta.url))return null; /* YouTube stays on stage */
- if(!window.liveStream)return null;
+/* Stage ownership is stricter than host controls: an admin who merely
+   joined someone else's service is a MEMBER on stage-routing. Only the
+   service creator (or this device if it started the service) is stage. */
+function ownerIdentity(){
+ if(!window.liveStream||!liveStream.created_by)return null;
  if(window.liveRoom){
   var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
   var hp=parts.filter(function(p){return p.identity&&String(p.identity).indexOf(String(liveStream.created_by))>-1})[0];
   if(hp)return hp.identity;
-  if(host())return liveRoom.localParticipant.identity;
+  if(window.isLiveHost&&isLiveHost())return liveRoom.localParticipant.identity;
  }
- return null; /* never fall back to a member */
+ return null;
 }
+function pinnedValid(){
+ if(!pinned||!window.liveStream||pinnedStream!==liveStream.id)return false;
+ var rec=hands.some(function(h){return h.status==='approved'&&h.meta&&h.meta.identity===pinned});
+ if(rec)return true;
+ /* brief grace for the approve data-message arriving before its record */
+ return Date.now()-pinnedAt<30000;
+}
+function setPinned(id){pinned=id||null;pinnedStream=id&&window.liveStream?liveStream.id:null;pinnedAt=id?Date.now():0;}
+function stageIdentity(){
+ if(pinnedValid())return pinned;
+ if(pinned&&!pinnedValid()){pinned=null;pinnedStream=null;pinnedAt=0;if(approved){approved=false;frontFor=null;}}
+ if(window.liveStream&&liveStream.meta&&(liveStream.meta.youtube_id||liveStream.meta.url))return null; /* YouTube stays on stage */
+ return ownerIdentity(); /* never fall back to a member/admin */
+}
+window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
 function build(){
  var wrap=document.querySelector('#s-live .livewrap');if(!wrap||$('vcBar'))return;
@@ -9871,7 +9899,7 @@ function build(){
 function sheet(html){var s=$('vcSheet');s.innerHTML=html+'<button class="opt" data-vcs="close">Close</button>';s.hidden=false}
 function closeSheet(){$('vcSheet').hidden=true}
 async function act(k,btn){
- if(k==='leave'){closeSheet();handStreamId=null;myHand=null;approved=false;pinned=null;hands=[];galleryView=false;galSig='';if(window.AP)AP.show('churchchat');toast('You left the live service');if(window.disconnectLive)disconnectLive();return}
+ if(k==='leave'){closeSheet();handStreamId=null;myHand=null;approved=false;setPinned(null);hands=[];galleryView=false;galSig='';if(window.AP)AP.show('churchchat');toast('You left the live service');if(window.disconnectLive)disconnectLive();return}
  if(k==='chat'){var i=$('liveInput');if(i){i.focus({preventScroll:true})}return}
  if(k==='mic'||k==='cam'){
    if(!window.liveStream||liveJoinedId!==liveStream.id){toast('Tap Join Live first');return}
@@ -9882,7 +9910,7 @@ async function act(k,btn){
    var lp=liveRoom.localParticipant;
    try{
      if(k==='mic'){var on=!lp.isMicrophoneEnabled;await lp.setMicrophoneEnabled(on);toast(on?'Microphone on 🎤':'Muted');}
-     else{var con=!lp.isCameraEnabled;await lp.setCameraEnabled(con);if(con)lp.videoTrackPublications.forEach(function(pub){if(pub.track&&pub.source!=='screen_share')attachLiveTrack(pub.track,lp)});toast(con?'Camera on 🎥':'Camera off');}
+     else{var con=!lp.isCameraEnabled;if(con&&pinned===lp.identity&&!pinnedValid())setPinned(null);await lp.setCameraEnabled(con);if(con)lp.videoTrackPublications.forEach(function(pub){if(pub.track&&pub.source!=='screen_share')attachLiveTrack(pub.track,lp)});toast(con?'Camera on 🎥':'Camera off');}
    }catch(e){sheet('<h3>'+(k==='mic'?'🎤 Microphone blocked':'🎥 Camera blocked')+'</h3><p>Allow '+(k==='mic'?'microphone':'camera')+' for airpreaching.com: tap the lock / aA / site-settings icon in your browser, set '+(k==='mic'?'Microphone':'Camera')+' to Allow, come back and tap Retry.'+(k==='cam'?' You can keep using audio only without a camera.':'')+'</p><button class="opt" data-vcs="retry-'+k+'">Retry '+(k==='mic'?'microphone':'camera')+'</button>')}
    tick();return}
  if(k==='hand'){
@@ -9914,7 +9942,7 @@ async function sheetClick(e){
    var rows=await insertLivestreamRecord({kind:'raise_hand',parent_id:liveStream.id,title:myName(),body:b.getAttribute('data-t'),status:'pending',created_by:me.id,church_id:liveStream.church_id||null,meta:{identity:liveRoom?liveRoom.localParticipant.identity:String(me.id)}},'Raising hand');
    if(rows){myHand=rows[0];publishLiveData({type:'vc-hand',name:myName(),kind:b.getAttribute('data-t')});toast('✋ Hand raised — waiting for the pastor');loadHands();}
    closeSheet();return}
- if(k==='lower'&&myHand){var lr=await sb.from('module_records').update({status:'lowered'}).eq('id',myHand.id);if(lr.error){toast('Could not lower hand — try again');return}myHand=null;if(pinned&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)pinned=null;returnMeToTile();closeSheet();loadHands();return}
+ if(k==='lower'&&myHand){var lr=await sb.from('module_records').update({status:'lowered'}).eq('id',myHand.id);if(lr.error){toast('Could not lower hand — try again');return}myHand=null;if(pinned&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)setPinned(null);returnMeToTile();closeSheet();loadHands();return}
  if(k==='verse'){if(!window.liveStream||!window.me){toast('Join the live service first');closeSheet();return}var ok=window.__apPostLiveComment?await __apPostLiveComment('📖 '+b.getAttribute('data-t')):false;toast(ok?'Verse shared in live chat 📖':'Could not share verse — try again');closeSheet();return}
  if(k==='givetype'){document.querySelectorAll('.vc-givetype').forEach(function(x){x.classList.toggle('on',x===b)});return}
  if(k==='pledge'){var gt=(document.querySelector('.vc-givetype.on')||{}).getAttribute?document.querySelector('.vc-givetype.on').getAttribute('data-t'):'Offering';if(!window.me){toast('Please sign in first');closeSheet();return}var amt=($('vcPledgeAmt')||{}).value||'';if(!/^[0-9][0-9, ]*$/.test(amt.trim())){toast('Enter a pledge amount in UGX');return}var pr=await insertLivestreamRecord({kind:'giving_pledge',parent_id:liveStream?liveStream.id:null,title:myName(),body:gt+': UGX '+amt.trim(),status:'pledged',meta:{giving_type:gt,amount:amt.trim()},created_by:me.id,church_id:liveStream?liveStream.church_id:null},'Recording pledge');toast(pr?'Pledge recorded — church will follow up 🙏':'Could not record pledge — try again');if(pr)closeSheet();return}
@@ -9935,7 +9963,7 @@ async function bringMeToFront(){
    var ok=false;try{ok=window.__apEnsureLiveRoom?await __apEnsureLiveRoom():false;}catch(e){}
    if(!ok||!window.liveRoom){toast('✅ Pastor approved — tap Turn On / Unmute to come to the front');return}}
   var lp=liveRoom.localParticipant;
-  pinned=lp.identity;
+  setPinned(lp.identity);
   try{await lp.setMicrophoneEnabled(true);}catch(e){}
   try{await lp.setCameraEnabled(true);
    lp.videoTrackPublications.forEach(function(pub){if(pub.track&&pub.source!=='screen_share')attachLiveTrack(pub.track,lp)});}catch(e){}
@@ -9952,8 +9980,8 @@ function returnMeToTile(msg){
 window.__vcOnData=function(obj){
  if(obj.type==='vc-announce')showAnnounce(obj.text);
  if(obj.type==='vc-hand'){toast('✋ '+obj.name+' raised a hand — '+obj.kind);loadHands();}
- if(obj.type==='vc-approve'){if(obj.identity)pinned=obj.identity;if(window.me&&obj.for===me.id){approved=true;frontFor=obj.identity||'me';bringMeToFront();}tick();}
- if(obj.type==='vc-decline'){if(obj.identity&&pinned===obj.identity)pinned=null;if(window.me&&obj.for===me.id)returnMeToTile('Pastor could not take your request now 🙏');tick();}
+ if(obj.type==='vc-approve'){if(obj.identity)setPinned(obj.identity);if(window.me&&obj.for===me.id){approved=true;frontFor=obj.identity||'me';bringMeToFront();}tick();}
+ if(obj.type==='vc-decline'){if(obj.identity&&pinned===obj.identity)setPinned(null);if(window.me&&obj.for===me.id)returnMeToTile('Pastor could not take your request now 🙏');tick();}
  if(obj.type==='vc-muteall'&&liveRoom&&!host()){liveRoom.localParticipant.setMicrophoneEnabled(false).catch(function(){});toast('Pastor asked everyone to mute 🔇')}
 };
 async function loadHands(){
@@ -9966,9 +9994,9 @@ async function loadHands(){
  /* Never let a reload un-pin someone the pastor just approved (data
     message can arrive before the record is readable): only an
     approved record, a decline/lower, or leaving clears the front. */
- if(appr)pinned=appr.meta.identity;
- else if(mine&&mine.status==='approved')pinned=(mine.meta&&mine.meta.identity)||(window.liveRoom?liveRoom.localParticipant.identity:pinned);
- else if(!approved)pinned=null;
+ if(appr)setPinned(appr.meta.identity);
+ else if(mine&&mine.status==='approved')setPinned((mine.meta&&mine.meta.identity)||(window.liveRoom?liveRoom.localParticipant.identity:pinned));
+ else if(!pinnedValid()){setPinned(null);approved=false;frontFor=null;}
  myHand=mine||null;
  if(mine){if(mine.status==='approved'&&frontFor!==mine.id){approved=true;frontFor=mine.id;bringMeToFront();}
    else if((mine.status==='declined'||mine.status==='lowered')&&approved){returnMeToTile(mine.status==='declined'?'Pastor could not take your request now 🙏':null);}}
@@ -9991,8 +10019,8 @@ async function loadHands(){
    if(r.error){toast('Could not update — try again');return}
    h.status=st;
    publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by,identity:h.meta&&h.meta.identity});
-   if(st==='approved')pinned=h.meta&&h.meta.identity;
-   else if(pinned===(h.meta&&h.meta.identity))pinned=null;
+   if(st==='approved')setPinned(h.meta&&h.meta.identity);
+   else if(pinned===(h.meta&&h.meta.identity))setPinned(null);
    tick();loadHands();};});
  handsBusy=false;
 }
@@ -10016,7 +10044,7 @@ function syncHead(parts){
    tm.textContent=String(Math.floor(sec/3600)).padStart(2,'0')+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
   else tm.textContent='00:00:00';}
  var sp=$('vcStagePerson'),sr=$('vcStageRole');
- if(sp&&pinned){var pp=parts?parts.filter(function(p){return p.identity===pinned})[0]:null;
+ if(sp&&pinnedValid()){var pp=parts?parts.filter(function(p){return p.identity===pinned})[0]:null;
    var ph=hands.filter(function(h){return h.status==='approved'&&h.meta&&h.meta.identity===pinned}).pop();
    sp.textContent=(pp&&pp.name)||(ph&&ph.title)||'Member testifying';
    if(sr)sr.textContent=ph?('✋ '+ph.body+' — approved by the pastor'):'✋ Testifying — approved by the pastor';}
@@ -10024,7 +10052,7 @@ function syncHead(parts){
    if(parts&&ls){var hp=parts.filter(function(p){return p.identity&&String(p.identity).indexOf(String(ls.created_by))>-1})[0];
      if(hp&&hp.name)hostName=hp.name;}
    sp.textContent=hostName||(ls?'Pastor':'No live service');}
- if(sr&&!pinned)sr.textContent=ls?(ls.subtitle||'Live service'):'Live service';
+ if(sr&&!pinnedValid())sr.textContent=ls?(ls.subtitle||'Live service'):'Live service';
 }
 function emptyTiles(n){var out='';for(var i=0;i<n;i++)out+='<div class="vc-tile vc-empty" aria-hidden="true"><span class="vc-av">👥</span><span class="vc-nm">Waiting to join</span></div>';return out}
 function tick(){
@@ -10034,6 +10062,15 @@ function tick(){
  var active=document.querySelector('#s-live.active');
  if(!active)return;
  syncHead();if(Date.now()-handsAt>5000)loadHands();
+  /* Definitive stage guard every tick, even with no room: any video
+     sitting on the main stage that is not the strict stage identity
+     (creator, or currently host-approved) is moved to its tile/holder. */
+  (function(){var sid=stageIdentity();document.querySelectorAll('#liveStage video').forEach(function(v){
+    var vid=v.getAttribute('data-lk-participant');
+    if(!sid||vid!==sid){var tile=g.querySelector('[data-vctile="'+CSS.escape(vid||'')+'"]');
+      if(tile)tile.appendChild(v);
+      else{var holder=$('vcTrackHolder');if(!holder){holder=document.createElement('div');holder.id='vcTrackHolder';holder.style.display='none';document.body.appendChild(holder);}holder.appendChild(v);}}});
+   var stg=$('liveStage');if(stg)stg.hidden=!stg.querySelector('video');})();
   if(!window.liveRoom){
    var people=(window.livePresencePeople||[]).slice();
    if(window.liveStream&&(liveJoinedId===liveStream.id||host())&&window.me&&!people.some(function(x){return String(x.id)===String(me.id)}))
@@ -10062,7 +10099,10 @@ function tick(){
  var savedVids={};document.querySelectorAll('#liveStage video,#vcGallery video,#vcTrackHolder video').forEach(function(v){savedVids[v.getAttribute('data-lk-participant')]=v});
  var vc=$('viewerCount');if(vc)vc.textContent=liveRoom.numParticipants;syncHead(parts);
   var wide=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
-  var shown=galleryView?parts:(wide?parts.slice(0,parts.length>6?5:6):parts.slice(0,parts.length>4?3:4));
+  var ordered=parts.slice().sort(function(a,b){
+    var rank=function(p){return (p===liveRoom.localParticipant?0:p.identity===stageId?1:p.isCameraEnabled?2:3)};
+    return rank(a)-rank(b);});
+  var shown=galleryView?ordered:(wide?ordered.slice(0,ordered.length>6?5:6):ordered.slice(0,ordered.length>4?3:4));
   var extra=parts.length-shown.length;
   var sig=shown.map(function(p){return p.identity+':'+(p.isMicrophoneEnabled?1:0)+(p.isCameraEnabled?1:0)+(hands.some(function(h){return h.status==='pending'&&h.meta&&h.meta.identity===p.identity})?'h':'')}).join('|')+'#'+extra+'#'+wide+'#'+galleryView;
   if(sig!==galSig){galSig=sig;

@@ -1534,7 +1534,7 @@ body{background:var(--forest);color:var(--ink)}
 .lw-nav{display:flex;gap:11px;margin-top:22px;position:sticky;bottom:0;background:var(--bg);padding:11px 0 calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .lw-nav .btn{flex:1;min-height:54px}
 /* ===== Live feed (TikTok / Reels style vertical cards) ===== */
-.feedscroll{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;background:var(--bg)}
+.feedscroll{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;background:var(--bg)}#feedList{height:100%;min-height:100%}
 .feedscroll::-webkit-scrollbar{display:none}
 .feedcard{position:relative;scroll-snap-align:start;scroll-snap-stop:always;height:100%;min-height:0;margin:0;border-radius:0;overflow:hidden;background:#101418;color:#fff;box-shadow:none}
 .feedcard img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -5789,10 +5789,10 @@ async function fetchYouTubeData(){
   try{
     var liveQueries=['gospel+preaching+live','church+service+live+worldwide','worship+and+sermon+live'];
     var byId={},lives=[];
-    for(var i=0;i<liveQueries.length;i++){
-      var rows=await ytSearch('&eventType=live&q='+liveQueries[i]);
-      rows.forEach(function(v){if(!byId[v.id]){byId[v.id]=1;v.live=true;lives.push(v);}});
-    }
+    var allRows=await Promise.all(liveQueries.map(function(q){
+      return ytSearch('&eventType=live&q='+q).catch(function(){return [];});}));
+    allRows.forEach(function(rows){rows.forEach(function(v){
+      if(!byId[v.id]){byId[v.id]=1;v.live=true;lives.push(v);}});});
     if(lives.length){
       try{
         var ids=lives.map(function(v){return v.id;}).join(',');
@@ -6249,12 +6249,13 @@ async function renderLiveFeed(){
 }
 async function renderLiveFeedInner(list){
   var ytP=Promise.race([fetchYouTubeData(),new Promise(function(r){
-    setTimeout(function(){r({ok:false,reason:'timeout',lives:[],sermons:[]});},7000);})]);
+    setTimeout(function(){r({ok:false,reason:'timeout',lives:[],sermons:[]});},12000);})]);
   var timeout=function(p){return Promise.race([p,new Promise(function(r){setTimeout(function(){r([]);},4000);})]).catch(function(){return [];});};
-  var streams=me?await timeout(moduleRecords('livestream')):[];
+  var own=await Promise.all([me?timeout(moduleRecords('livestream')):Promise.resolve([]),
+    me?timeout(moduleRecords('sermon')):Promise.resolve([])]);
+  var streams=own[0],sermons=own[1];
   var lives=streams.filter(function(s){return s.status==='live';});
   var scheduled=streams.filter(function(s){return s.status==='scheduled';});
-  var sermons=me?await timeout(moduleRecords('sermon')):[];
   var yt=await ytP;
   var ownYtIds={};
   lives.forEach(function(s){var y=streamYtId(s);if(y)ownYtIds[y]=1;});

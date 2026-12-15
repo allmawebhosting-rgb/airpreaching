@@ -9879,6 +9879,24 @@ html:has(#s-live.active){background:#04180F!important}
 @media(min-width:900px){
  #s-live .livecontrols button{flex-direction:row;flex-wrap:wrap;column-gap:5px}
 }
+
+/* ===== VC fix11: +N participants full list ===== */
+#vcPeople{position:fixed;inset:0;z-index:95;background:linear-gradient(180deg,#0A3522,#04180F);color:#fff;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px))}
+#vcPeople[hidden]{display:none!important}
+#vcPeople .vcp-head{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(217,180,94,.35)}
+#vcPeople .vcp-head b{flex:1;font-size:20px}
+#vcPeople .vcp-head small{color:#F3D98B;font-weight:800}
+#vcPeopleClose{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);font-size:18px;font-weight:900;touch-action:manipulation}
+#vcPeopleList{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0}
+.vcp-row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.09)}
+.vcp-av{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#D9B45E,#14532D);display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.vcp-main{flex:1;min-width:0}.vcp-main b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcp-main small{color:#CDE8D6;font-weight:700}
+.vcp-icons{display:flex;gap:6px;flex:none}
+.vcp-icons span{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 9px;font-size:14px}
+.vcp-icons span.off{opacity:.45}
+#s-live .livewrap.vc-peopleopen #vcBar,#s-live .livewrap.vc-peopleopen .livecontrols,#s-live .livewrap.vc-peopleopen #liveForm{display:none!important}
+body.vc-peopleopen .bottomnav{display:none!important}
 </style>
 
 <script>
@@ -9916,6 +9934,50 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
+
+var peopleOpen=false,peopleSig='';
+function peopleData(){
+ var out=[],seen={};
+ function handFor(id,identity){var hh=hands.filter(function(x){return (x.status==='pending'||x.status==='approved')&&(String(x.created_by)===String(id)||(identity&&x.meta&&x.meta.identity===identity))}).pop();return hh||null}
+ if(window.liveRoom){
+  var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
+  parts.forEach(function(pt){var you=pt===liveRoom.localParticipant;var nm=you?myName():(pt.name||pt.identity||'Member');
+   var isHost=!!(window.liveStream&&pt.identity&&String(pt.identity).indexOf(String(liveStream.created_by))>-1);
+   out.push({id:pt.identity,name:nm,you:you,host:isHost,mic:!!pt.isMicrophoneEnabled,cam:!!pt.isCameraEnabled,hand:handFor(null,pt.identity)});seen[String(pt.identity)]=1;});
+ }
+ (window.livePresencePeople||[]).forEach(function(x){
+  var dup=out.some(function(o){return String(o.id).indexOf(String(x.id))>-1||String(x.id)===String(o.id)});
+  if(dup||seen[String(x.id)])return;seen[String(x.id)]=1;
+  var you=window.me&&String(x.id)===String(me.id);
+  out.push({id:x.id,name:x.name,you:you,host:!!(window.liveStream&&String(x.id)===String(liveStream.created_by)),mic:false,cam:false,hand:handFor(x.id,null)});});
+ if(!out.length&&window.liveStream&&(liveJoinedId===liveStream.id||host())&&window.me)
+  out.push({id:String(me.id),name:myName(),you:true,host:host(),mic:false,cam:false,hand:handFor(me.id,null)});
+ out.sort(function(a,b){return (b.host-a.host)||(b.you-a.you)||String(a.name).localeCompare(String(b.name))});
+ return out;
+}
+function renderPeople(){
+ var list=$('vcPeopleList');if(!list)return;
+ var people=peopleData();
+ var sig=people.map(function(x){return x.id+':'+x.name+':'+(x.mic?1:0)+(x.cam?1:0)+(x.hand?x.hand.status:'')}).join('|');
+ var cnt=$('vcPeopleTitle');if(cnt)cnt.textContent='Participants ('+people.length+')';
+ if(sig===peopleSig)return;peopleSig=sig;
+ list.innerHTML=people.length?people.map(function(x){
+  var sub=x.host?'Pastor / host':(x.hand?(x.hand.status==='approved'?'✋ Testifying':'✋ Hand raised — '+esc(x.hand.body||'')):'Member');
+  return '<div class="vcp-row"><span class="vcp-av">'+esc(initials(x.name))+'</span><span class="vcp-main"><b>'+esc(x.name)+(x.you?' (you)':'')+'</b><small>'+sub+'</small></span><span class="vcp-icons"><span class="'+(x.mic?'':'off')+'" title="Microphone">'+(x.mic?'🎤':'🔇')+'</span><span class="'+(x.cam?'':'off')+'" title="Camera">'+(x.cam?'🎥':'📷')+'</span>'+(x.hand?'<span title="Hand raised">✋</span>':'')+'</span></div>'}).join('')
+  :'<p style="text-align:center;color:#CDE8D6;padding:36px 10px">No one has joined yet.</p>';
+}
+function openPeople(){
+ var el=$('vcPeople');if(!el)return;peopleOpen=true;peopleSig='';
+ el.hidden=false;document.body.classList.add('vc-peopleopen');
+ var wrap=document.querySelector('#s-live .livewrap');if(wrap)wrap.classList.add('vc-peopleopen');
+ renderPeople();
+}
+function closePeople(){
+ var el=$('vcPeople');peopleOpen=false;if(el)el.hidden=true;
+ document.body.classList.remove('vc-peopleopen');
+ var wrap=document.querySelector('#s-live .livewrap');if(wrap)wrap.classList.remove('vc-peopleopen');
+}
+window.__vcOpenPeople=openPeople;window.__vcClosePeople=closePeople;
 function build(){
  var wrap=document.querySelector('#s-live .livewrap');if(!wrap||$('vcBar'))return;
  var side=document.createElement('div');side.id='vcSide';
@@ -9933,7 +9995,7 @@ function build(){
  header.addEventListener('click',function(e){var b=e.target.closest('[data-vchd]');if(!b)return;var k=b.getAttribute('data-vchd');
    if(k==='back'&&window.AP)AP.show('churchchat');else if(k==='chat')act('chat');else if(k==='more')act('more');
    else if(k==='hands'){var h=$('vcHands');if(h){h.classList.add('vc-flash');setTimeout(function(){h.classList.remove('vc-flash')},900);var v=$('vcHandView');if(v)v.focus();}}
-   else if(k==='people'){galleryView=!galleryView;wrap.classList.toggle('vc-galleryview',galleryView);galSig='';tick();toast(galleryView?'Gallery view — everyone attending':'Speaker view');}});
+   else if(k==='people'){openPeople();}});
  var _hc=$('heartCount'),_ac=$('amenCount');
  if($('liveHeart'))$('liveHeart').innerHTML='<span class="vc-ric">❤️</span><span id="heartCount">'+(_hc?_hc.textContent:'0')+'</span>';
  if($('liveAmen'))$('liveAmen').innerHTML='<span class="vc-ric">🙏</span><span class="vc-rlab">Amen</span><span id="amenCount">'+(_ac?_ac.textContent:'0')+'</span>';
@@ -9948,6 +10010,7 @@ function build(){
   .map(function(b){return '<button type="button" data-vc="'+b[0]+'" class="'+(b[0]==='leave'?'leave':'')+'">'+b[1]+'<br><span>'+b[2]+'</span></button>'}).join('');
  wrap.appendChild(bar);
  var sheet=document.createElement('div');sheet.id='vcSheet';sheet.hidden=true;document.body.appendChild(sheet);
+ var people=document.createElement('div');people.id='vcPeople';people.hidden=true;people.innerHTML='<div class="vcp-head"><b id="vcPeopleTitle">Participants</b><small>Everyone in this service</small><button type="button" id="vcPeopleClose" aria-label="Close participants">✕</button></div><div id="vcPeopleList"></div>';document.body.appendChild(people);people.querySelector('#vcPeopleClose').addEventListener('click',closePeople);
  bar.addEventListener('click',function(e){var b=e.target.closest('[data-vc]');if(b)act(b.getAttribute('data-vc'),b)});
  sheet.addEventListener('click',sheetClick);
  var hv=$('vcHandView');if(hv)hv.addEventListener('click',function(){var h=$('vcHands');if(h){var open=h.classList.toggle('vc-open');hv.textContent=open?'Hide ›':'View ›';}});
@@ -9958,7 +10021,7 @@ function build(){
 function sheet(html){var s=$('vcSheet');s.innerHTML=html+'<button class="opt" data-vcs="close">Close</button>';s.hidden=false}
 function closeSheet(){$('vcSheet').hidden=true}
 async function act(k,btn){
- if(k==='leave'){closeSheet();handStreamId=null;myHand=null;approved=false;setPinned(null);hands=[];galleryView=false;galSig='';if(window.AP)AP.show('churchchat');toast('You left the live service');if(window.disconnectLive)disconnectLive();return}
+ if(k==='leave'){closePeople();closeSheet();handStreamId=null;myHand=null;approved=false;setPinned(null);hands=[];galleryView=false;galSig='';if(window.AP)AP.show('churchchat');toast('You left the live service');if(window.disconnectLive)disconnectLive();return}
  if(k==='chat'){var i=$('liveInput');if(i){i.focus({preventScroll:true})}return}
  if(k==='mic'||k==='cam'){
    if(!window.liveStream||liveJoinedId!==liveStream.id){toast('Tap Join Live first');return}
@@ -10120,7 +10183,7 @@ function tick(){
  var barEl=$('vcBar');if(barEl){var wideBar=window.innerWidth>=900;barEl.style.gridTemplateColumns='repeat('+(wideBar?8:7)+',minmax(0,1fr))';var moreB=barEl.querySelector('[data-vc="more"]');if(moreB)moreB.style.display=wideBar?'block':'none';}
  var active=document.querySelector('#s-live.active');
  if(!active)return;
- syncHead();if(Date.now()-handsAt>5000)loadHands();
+ syncHead();if(Date.now()-handsAt>5000)loadHands(); if(peopleOpen)renderPeople();
   /* Definitive stage guard every tick, even with no room: any video
      sitting on the main stage that is not the strict stage identity
      (creator, or currently host-approved) is moved to its tile/holder. */
@@ -10145,7 +10208,7 @@ function tick(){
      return '<div class="vc-tile" data-vctile="'+esc(x.id)+'"><span class="vc-av">'+esc(initials(x.name))+'</span>'+(hand?'<span class="vc-hand">✋</span>':'')+'<span class="vc-nm">'+esc(x.name)+(you?' (you)':'')+' 🔇</span></div>'}).join('')+(extra0>0?'<button type="button" class="vc-tile" id="vcMoreTiles"><span style="text-align:center"><b style="font-size:20px">👥 +'+extra0+'</b><br><small>Participants</small></span></button>':'')
     :'<div class="vc-tile vc-empty"><span class="vc-av">🙏</span><span class="vc-nm">Tap Join Live</span></div>';
    if(!galleryView){var target0=wide0?6:4;g.innerHTML+=emptyTiles(Math.max(0,target0-Math.max(shown0.length,1)-(extra0>0?1:0)));}
-   var mt0=$('vcMoreTiles');if(mt0)mt0.onclick=function(){galleryView=true;document.querySelector('#s-live .livewrap').classList.add('vc-galleryview');galSig='';tick();};
+   var mt0=$('vcMoreTiles');if(mt0)mt0.onclick=function(){openPeople();};
    }
    var hb0=document.querySelector('[data-vc="hand"] span');
    if(hb0)hb0.textContent=myHand&&myHand.status==='pending'?'Lower Hand':'Raise Hand';
@@ -10171,7 +10234,7 @@ function tick(){
    return '<div class="vc-tile'+(p.isSpeaking?' speaking':'')+'" data-vctile="'+esc(p.identity)+'"><span class="vc-av">'+esc(initials(nm))+'</span>'+
      (hand?'<span class="vc-hand">✋</span>':'')+
      '<span class="vc-nm">'+esc(nm)+(you?' (you)':'')+' '+(p.isMicrophoneEnabled?'🎤':'🔇')+(p.isCameraEnabled?' 🎥':'')+'</span></div>'}).join('')+(extra>0?'<button type="button" class="vc-tile" id="vcMoreTiles"><span style="text-align:center"><b style="font-size:20px">👥 +'+extra+'</b><br><small>Participants</small></span></button>':'');
-  var mt=$('vcMoreTiles');if(mt)mt.onclick=function(){galleryView=true;document.querySelector('#s-live .livewrap').classList.add('vc-galleryview');galSig='';tick();};
+  var mt=$('vcMoreTiles');if(mt)mt.onclick=function(){openPeople();};
   if(!galleryView){var target=wide?6:4;g.innerHTML+=emptyTiles(Math.max(0,target-shown.length-(extra>0?1:0)));}
   }
   /* move real video elements: stage participant stays on stage, others into tiles */

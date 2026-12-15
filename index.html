@@ -6297,6 +6297,7 @@ function clearLiveStage(){
   var img=document.querySelector('#s-live .stageimg img');
   if(img)img.style.visibility='';
   var ao=$('liveAudioOnly');if(ao)ao.classList.remove('on');
+  var simg=document.querySelector('#s-live .stageimg');if(simg)simg.classList.remove('audioonly');
 }
 function renderLiveActionBar(){
   var bar=$('liveActionBar');if(!bar)return;
@@ -8668,8 +8669,15 @@ document.addEventListener('click',function(e){
     return;}
   if(e.target.closest('#liveAudioOnly')){stop();
     var stage=$('liveStage');
-    if(liveRoom&&stage){
+    /* Joined = LiveKit room OR YouTube join (liveJoinedId) OR host.
+       YouTube services have no liveRoom, so checking liveRoom alone
+       wrongly told the joined host to "join first". */
+    var joined=!!(liveRoom||(liveStream&&(liveJoinedId===liveStream.id||isLiveHost())));
+    if(joined&&stage){
+      if(liveStream&&liveJoinedId!==liveStream.id){liveJoinedId=liveStream.id;try{joinLivePresence();}catch(e){}renderLiveActionBar();}
       var on=stage.classList.toggle('audioonly');
+      var wrapEl=document.querySelector('#s-live .stageimg');
+      if(wrapEl)wrapEl.classList.toggle('audioonly',on);
       e.target.closest('#liveAudioOnly').classList.toggle('on',on);
       toast(on?'Audio only 🎧 — video hidden, sound continues':'Video on');
     }else toast('Join the live service first to switch audio only');
@@ -9721,6 +9729,17 @@ html:has(#s-live.active){background:#04180F!important}
  #vcBar{padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
  #vcBar button{min-height:56px;font-size:20px}
  #vcBar button span{font-size:11px}
+}
+
+/* ===== VC fix7: audio-only joined state + desktop reactions unclipped ===== */
+#s-live .stageimg.audioonly iframe,#s-live .stageimg.audioonly video,#s-live .stageimg.audioonly>img{visibility:hidden!important}
+#s-live .stageimg.audioonly{background:#04180F}
+@media(min-width:900px){
+ #s-live .livewrap{grid-template-rows:auto auto auto auto minmax(140px,1fr) auto auto!important}
+ #s-live .stageimg{width:min(calc(100% - 14px),calc((100dvh - 430px)*1.7778))!important}
+ #vcChatRow{min-height:140px;overflow:visible;align-items:stretch}
+ #s-live .livecontrols{flex:0 0 86px;width:86px;max-width:86px;height:auto;min-height:140px;overflow:visible;gap:6px}
+ #s-live .livecontrols button{flex:1 1 0!important;min-height:30px!important;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;overflow:visible;font-size:10.5px;line-height:1.15;padding:4px 3px!important;box-sizing:border-box}
 }
 </style>
 <script>

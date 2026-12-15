@@ -1626,7 +1626,12 @@ body{background:var(--forest);color:var(--ink)}
 #s-livefeed .feedcard{background:#000}
 #s-livefeed .feedcard.lightcard{background:#000;color:#fff;border:0}
 #s-livefeed .feedcard.lightcard p{color:rgba(255,255,255,.8)}
-.feed-golive{top:27%;bottom:auto;right:10px;width:56px;height:56px;min-height:56px;border-radius:50%;padding:0;flex-direction:column;gap:1px;font-size:10.5px}
+
+#s-livefeed .frail{top:calc(27% + 72px);right:8px;gap:20px}
+#s-livefeed .frail button{background:transparent;box-shadow:none;width:56px;min-height:56px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#s-livefeed .frail button .ic{width:34px;height:34px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+#s-livefeed .frail button.favatar{width:50px;height:50px;border:2px solid #fff;background:linear-gradient(145deg,#2E8B5E,#14532D)}
+.feed-golive{top:27%;right:8px;bottom:auto;right:10px;width:56px;height:56px;min-height:56px;border-radius:50%;padding:0;flex-direction:column;gap:1px;font-size:10.5px}
 </style>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">

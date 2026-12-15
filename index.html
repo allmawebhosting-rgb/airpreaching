@@ -6267,8 +6267,12 @@ function attachLiveTrack(track,participant){
      being first/only on camera, or joining first NEVER makes a
      member the stage. On YouTube services only a currently
      host-approved member (stageIdentity/pinned) may cover the stage. */
-  if(!ytSvc&&!stageId&&liveStream&&liveStream.created_by&&id&&String(id).indexOf(String(liveStream.created_by))>-1)stageId=id;
+  /* No creator-account fallback: a member signed in with the
+     creator/admin account on another device stays in their tile.
+     Only this device if it started the service (isLiveHost), a
+     remote host, or a host-approved pin (stageIdentity) is stage. */
   if(!ytSvc&&!stageId&&participant&&liveRoom&&participant===liveRoom.localParticipant&&isLiveHost())stageId=id;
+  if(!ytSvc&&!stageId&&participant&&liveRoom&&participant!==liveRoom.localParticipant&&liveStream&&liveStream.created_by&&id&&String(id).indexOf(String(liveStream.created_by))>-1)stageId=id;
   if(track.kind==='video'&&stageId&&id!==stageId){/* member: tile path below, never stage */}
   var el=track.attach();
   el.setAttribute('data-lk-participant',id);
@@ -9909,6 +9913,19 @@ body.vc-peopleopen .bottomnav{display:none!important}
 #vcSheet{z-index:120!important;pointer-events:auto!important;touch-action:manipulation}
 #vcSheet[hidden]{display:none!important}
 #vcSheet button.opt,#vcSheet .vc-input,#vcSheet .vc-givetype{pointer-events:auto!important;touch-action:manipulation;position:relative;z-index:121}
+/* ===== VC fix15: keyboard — stage + composer stay visible ===== */
+#s-live .livewrap{height:var(--vc-vvh,100dvh)!important;max-height:var(--vc-vvh,100dvh)!important}
+body.vc-kb #s-live .livewrap{transform:translateY(var(--vc-vvtop,0px))}
+body.vc-kb #vcBar{display:none!important}
+@media(max-width:899px){
+ body.vc-kb #vcBanner,body.vc-kb #s-live .liveactionbar,body.vc-kb #vcHands{display:none!important}
+ body.vc-kb #s-live .stageimg{flex:1 1 auto!important;min-height:88px!important}
+ body.vc-kb .vc-tile{height:40px}
+ body.vc-kb #vcGallery{padding-top:4px}
+ body.vc-kb #vcChatRow{flex:0 1 58px;min-height:44px}
+ body.vc-kb #s-live #liveForm{margin-bottom:6px}
+ body.vc-kb #vcHeader{padding-top:calc(2px + env(safe-area-inset-top,0px))}
+}
 </style>
 
 <script>
@@ -9920,15 +9937,21 @@ function host(){try{var ih=window.isLiveHost;var isH=(typeof ih==='function')?!!
 /* Stage ownership is stricter than host controls: an admin who merely
    joined someone else's service is a MEMBER on stage-routing. Only the
    service creator (or this device if it started the service) is stage. */
+function hostDevice(){try{var ih=window.isLiveHost;return (typeof ih==='function')?!!ih():!!ih}catch(e){return false}}
 function ownerIdentity(){
- if(!window.liveStream||!liveStream.created_by)return null;
- if(window.liveRoom){
-  var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
-  var hp=parts.filter(function(p){return p.identity&&String(p.identity).indexOf(String(liveStream.created_by))>-1})[0];
-  if(hp)return hp.identity;
-  var _ih=window.isLiveHost;if((typeof _ih==='function')?_ih():_ih)return liveRoom.localParticipant.identity;
- }
- return null;
+ if(!window.liveStream||!liveStream.created_by||!window.liveRoom)return null;
+ var local=liveRoom.localParticipant;
+ /* This device started the service (session host mark + creator
+    account): local camera is the stage. Merely being signed in with
+    the creator/admin account on ANOTHER device is a member: tile. */
+ if(hostDevice())return local.identity;
+ /* Remote host: earliest-joined remote participant carrying the
+    creator id (later same-account joiners are members, not stage).
+    Local participant is deliberately excluded here. */
+ var remotes=Array.from(liveRoom.remoteParticipants.values())
+  .filter(function(pt){return pt.identity&&String(pt.identity).indexOf(String(liveStream.created_by))>-1});
+ remotes.sort(function(a,b){return (a.joinedAt?new Date(a.joinedAt):0)-(b.joinedAt?new Date(b.joinedAt):0)});
+ return remotes.length?remotes[0].identity:null;
 }
 function pinnedValid(){
  if(!pinned||!window.liveStream||pinnedStream!==liveStream.id)return false;
@@ -10027,6 +10050,28 @@ function build(){
  sheet.addEventListener('click',sheetClick);
  var hv=$('vcHandView');if(hv)hv.addEventListener('click',function(){var h=$('vcHands');if(h){var open=h.classList.toggle('vc-open');hv.textContent=open?'Hide ›':'View ›';}});
  setInterval(tick,1200);setInterval(loadHands,6000);
+ /* Keyboard: size the room to the visual viewport so the stage
+    shrinks and stays on screen and the composer sits above the
+    keyboard instead of the page scrolling the stage away. */
+ (function(){var vv=window.visualViewport;
+  function applyVv(){
+   var h=vv?vv.height:window.innerHeight;
+   var top=vv?vv.offsetTop:0;
+   document.documentElement.style.setProperty('--vc-vvh',h+'px');
+   document.documentElement.style.setProperty('--vc-vvtop',top+'px');
+   var kb=window.innerHeight-h>80;
+   document.body.classList.toggle('vc-kb',kb);
+   if(kb){try{window.scrollTo(0,0)}catch(e){}}
+  }
+  window.__vcApplyVv=applyVv;
+  if(vv){vv.addEventListener('resize',applyVv);vv.addEventListener('scroll',applyVv);}
+  window.addEventListener('resize',applyVv);
+  document.addEventListener('focusin',function(e){
+   if(e.target&&e.target.id==='liveInput'){applyVv();setTimeout(applyVv,120);setTimeout(applyVv,350);}});
+  document.addEventListener('focusout',function(e){
+   if(e.target&&e.target.id==='liveInput')setTimeout(applyVv,120);});
+  applyVv();
+ })();
  if(window.MutationObserver&&chat){new MutationObserver(function(){requestAnimationFrame(function(){chat.scrollTop=chat.scrollHeight;});}).observe(chat,{childList:true,subtree:false});}
  requestAnimationFrame(function(){if(chat)chat.scrollTop=chat.scrollHeight;});
 }
@@ -10134,11 +10179,12 @@ async function loadHands(){
  /* Never let a reload un-pin someone the pastor just approved (data
     message can arrive before the record is readable): only an
     approved record, a decline/lower, or leaving clears the front. */
- if(appr)setPinned(appr.meta.identity);
- else if(mine&&mine.status==='approved')setPinned((mine.meta&&mine.meta.identity)||(window.liveRoom?liveRoom.localParticipant.identity:pinned));
+ var apprFresh=appr&&(!appr.created_at||Date.now()-new Date(appr.created_at)<30*60*1000);
+ if(appr&&(pinned===appr.meta.identity||apprFresh))setPinned(appr.meta.identity);
+ else if(mine&&mine.status==='approved'&&(!mine.created_at||Date.now()-new Date(mine.created_at)<30*60*1000))setPinned((mine.meta&&mine.meta.identity)||(window.liveRoom?liveRoom.localParticipant.identity:pinned));
  else if(!pinnedValid()){setPinned(null);approved=false;frontFor=null;}
  myHand=mine||null;
- if(mine){if(mine.status==='approved'&&frontFor!==mine.id){approved=true;frontFor=mine.id;bringMeToFront();}
+ if(mine){if(mine.status==='approved'&&frontFor!==mine.id&&(!mine.created_at||Date.now()-new Date(mine.created_at)<30*60*1000)){approved=true;frontFor=mine.id;bringMeToFront();}
    else if((mine.status==='declined'||mine.status==='lowered')&&approved){returnMeToTile(mine.status==='declined'?'Pastor could not take your request now 🙏':null);}}
  var c=$('vcHandCount');if(c)c.textContent='';
  var ht=$('vcHandTitle');if(ht)ht.textContent=pend.length?pend.length+(pend.length===1?' person has':' people have')+' raised hands':'Raised Hands';

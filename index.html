@@ -9984,7 +9984,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v16';
+window.__AP_VERSION='v17';
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
 var peopleOpen=false,peopleSig='';
@@ -10036,7 +10036,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v16</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v17</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10373,6 +10373,55 @@ function tick(){
  if(hb)hb.textContent=myHand&&myHand.status==='pending'?'Lower Hand':'Raise Hand';
 }
 window.__vcTick=tick;document.addEventListener('DOMContentLoaded',build);build();
+})();
+</script>
+
+<style id="vcPolish17">
+/* v17 polish: square member tiles, one-tap buttons, light/smooth */
+#vcGallery{display:flex!important;flex-wrap:nowrap;gap:7px}
+#vcGallery .vc-tile{flex:1 1 0!important;min-width:0;height:auto!important;aspect-ratio:1/1;border-radius:14px;contain:layout paint}
+#vcGallery .vc-tile video{object-fit:cover}
+#vcGallery .vc-tile .vc-av{width:42%;height:42%;font-size:15px}
+#s-live .livewrap.vc-galleryview #vcGallery{display:grid!important;grid-template-columns:repeat(3,1fr)!important;overflow-y:auto}
+@media(min-width:900px),(orientation:landscape) and (min-width:700px){
+ #vcGallery{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px}
+ #vcGallery .vc-tile{height:auto!important;aspect-ratio:1/1}
+ #s-live .livewrap.vc-galleryview #vcGallery{grid-template-columns:repeat(4,1fr)!important}
+}
+#vcPeople .vc-prow .vc-pav,#vcPeopleList .vc-pav{border-radius:12px!important}
+#s-live button,#vcSheet button,.bottomnav button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#vcBar button{min-height:52px}
+#vcHeader .vc-back,#vcHeader .vc-hbtn{min-width:40px;min-height:40px}
+#s-live button:active,#vcSheet button:active{transform:scale(.96)}
+#s-live button,#vcSheet button{transition:transform .08s ease,background-color .12s ease,opacity .12s ease}
+#s-live button.vc-pressed,#vcSheet button.vc-pressed{transform:scale(.94);filter:brightness(1.18)}
+#s-live button:focus-visible,#vcSheet button:focus-visible{outline:2px solid #D9B45E;outline-offset:2px}
+#s-live .livemsg{content-visibility:auto;contain-intrinsic-size:auto 44px}
+body.vc-hidden #s-live *,body.vc-hidden .bottomnav *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){#s-live *,#vcSheet *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<script>
+(function(){
+ /* Instant press feedback + swallow accidental double-taps on live
+    controls (one tap = one action). Send/reactions excluded. */
+ var last={};
+ document.addEventListener('pointerdown',function(e){
+  var b=e.target.closest&&e.target.closest('#s-live button,#vcSheet button');
+  if(!b)return;b.classList.add('vc-pressed');
+  setTimeout(function(){b.classList.remove('vc-pressed')},180);
+ },{passive:true});
+ document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('#vcBar button[data-vc],#vcHeader button[data-vchd]');
+  if(!b)return;
+  var k=b.getAttribute('data-vc')||b.getAttribute('data-vchd');
+  if(k==='leave')return; /* Leave always responds */
+  var now=Date.now();
+  if(last[k]&&now-last[k]<400){e.stopPropagation();e.preventDefault();return;}
+  last[k]=now;
+ },true);
+ document.addEventListener('visibilitychange',function(){
+  document.body.classList.toggle('vc-hidden',document.hidden);
+ });
 })();
 </script>
 </body>

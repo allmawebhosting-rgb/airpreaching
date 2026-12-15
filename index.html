@@ -6273,6 +6273,10 @@ function attachLiveTrack(track,participant){
      remote host, or a host-approved pin (stageIdentity) is stage. */
   if(!ytSvc&&!stageId&&participant&&liveRoom&&participant===liveRoom.localParticipant&&isLiveHost())stageId=id;
   if(!ytSvc&&!stageId&&participant&&liveRoom&&participant!==liveRoom.localParticipant&&liveStream&&liveStream.created_by&&id&&String(id).indexOf(String(liveStream.created_by))>-1)stageId=id;
+  /* HARD RULE (fix16): my own camera NEVER goes to stage unless this
+     device started the service or pastor approved me this session. */
+  var isLocal=!!(participant&&liveRoom&&participant===liveRoom.localParticipant);
+  if(track.kind==='video'&&isLocal&&!isLiveHost()&&!(window.__vcApprovedFront&&window.__vcApprovedFront()))stageId='__tile_only__';
   if(track.kind==='video'&&stageId&&id!==stageId){/* member: tile path below, never stage */}
   var el=track.attach();
   el.setAttribute('data-lk-participant',id);
@@ -9926,6 +9930,17 @@ body.vc-kb #vcBar{display:none!important}
  body.vc-kb #s-live #liveForm{margin-bottom:6px}
  body.vc-kb #vcHeader{padding-top:calc(2px + env(safe-area-inset-top,0px))}
 }
+/* ===== VC fix16: iPhone keyboard + version marker ===== */
+#vcVer{font-size:9px;font-weight:800;color:#D9B45E;opacity:.85;margin-left:4px;vertical-align:super}
+@media(max-width:899px){
+ #s-live .livewrap{height:100dvh!important;max-height:100dvh!important}
+ body.vc-kb #s-live .livewrap{position:fixed!important;left:0!important;right:0!important;top:var(--vc-vvtop,0px)!important;height:var(--vc-vvh,100dvh)!important;max-height:var(--vc-vvh,100dvh)!important;transform:none!important;z-index:60;overflow:hidden!important}
+ body.vc-kb #vcSide,body.vc-kb #vcBanner,body.vc-kb #s-live .liveactionbar,body.vc-kb #vcBar,body.vc-kb .bottomnav{display:none!important}
+ body.vc-kb #s-live .stageimg{flex:1 1 0!important;min-height:64px!important;max-height:none!important;height:auto!important;aspect-ratio:auto!important}
+ body.vc-kb #vcChatRow{flex:0 0 52px!important;min-height:44px!important}
+ body.vc-kb #s-live #liveForm{flex:0 0 auto!important;margin-bottom:4px!important;position:relative;z-index:2}
+ body.vc-kb #vcHeader{flex:0 0 auto!important}
+}
 </style>
 
 <script>
@@ -9969,6 +9984,8 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
+window.__AP_VERSION='v16';
+window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
 var peopleOpen=false,peopleSig='';
 function peopleData(){
@@ -10019,7 +10036,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v16</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10053,24 +10070,53 @@ function build(){
  /* Keyboard: size the room to the visual viewport so the stage
     shrinks and stays on screen and the composer sits above the
     keyboard instead of the page scrolling the stage away. */
- (function(){var vv=window.visualViewport;
+ (function(){var vv=window.visualViewport;var baseH=0,focused=false;
   function applyVv(){
    var h=vv?vv.height:window.innerHeight;
    var top=vv?vv.offsetTop:0;
+   if(!focused&&h>baseH)baseH=h;
+   if(!baseH)baseH=h;
    document.documentElement.style.setProperty('--vc-vvh',h+'px');
    document.documentElement.style.setProperty('--vc-vvtop',top+'px');
-   var kb=window.innerHeight-h>80;
+   /* iOS: innerHeight shrinks WITH visualViewport, so compare to the
+      tallest height seen before focus, not innerHeight. */
+   var kb=baseH-h>80||(focused&&baseH-h>40);
    document.body.classList.toggle('vc-kb',kb);
-   if(kb){try{window.scrollTo(0,0)}catch(e){}}
   }
   window.__vcApplyVv=applyVv;
   if(vv){vv.addEventListener('resize',applyVv);vv.addEventListener('scroll',applyVv);}
   window.addEventListener('resize',applyVv);
+  window.addEventListener('orientationchange',function(){baseH=0;setTimeout(applyVv,300);});
   document.addEventListener('focusin',function(e){
-   if(e.target&&e.target.id==='liveInput'){applyVv();setTimeout(applyVv,120);setTimeout(applyVv,350);}});
+   if(e.target&&e.target.id==='liveInput'){focused=true;
+    if(window.innerWidth<900)document.body.classList.add('vc-kb');
+    applyVv();setTimeout(applyVv,120);setTimeout(applyVv,350);setTimeout(applyVv,700);}});
   document.addEventListener('focusout',function(e){
-   if(e.target&&e.target.id==='liveInput')setTimeout(applyVv,120);});
+   if(e.target&&e.target.id==='liveInput'){focused=false;
+    setTimeout(function(){applyVv();if(!document.body.classList.contains('vc-kb'))baseH=0;applyVv();},150);}});
   applyVv();
+ })();
+ /* Stage guard: evict any non-stage video from stage within 300ms,
+    and instantly via MutationObserver when one is inserted. */
+ (function(){
+  function guard(){
+   var st=$('liveStage');if(!st)return;
+   var sid=stageIdentity();
+   var localId=window.liveRoom?liveRoom.localParticipant.identity:null;
+   st.querySelectorAll('video').forEach(function(v){
+    var vid=v.getAttribute('data-lk-participant');
+    var localBad=vid&&localId&&vid===localId&&!hostDevice()&&!window.__vcApprovedFront();
+    if(localBad||!sid||vid!==sid){
+     var tile=document.querySelector('#vcGallery [data-vctile="'+CSS.escape(vid||'')+'"]');
+     if(tile)tile.appendChild(v);
+     else{var holder=$('vcTrackHolder');if(!holder){holder=document.createElement('div');holder.id='vcTrackHolder';holder.style.display='none';document.body.appendChild(holder);}holder.appendChild(v);}
+    }});
+   st.hidden=!st.querySelector('video');
+  }
+  window.__vcStageGuard=guard;
+  setInterval(guard,300);
+  var st0=$('liveStage');
+  if(st0&&window.MutationObserver)new MutationObserver(function(){guard();}).observe(st0,{childList:true});
  })();
  if(window.MutationObserver&&chat){new MutationObserver(function(){requestAnimationFrame(function(){chat.scrollTop=chat.scrollHeight;});}).observe(chat,{childList:true,subtree:false});}
  requestAnimationFrame(function(){if(chat)chat.scrollTop=chat.scrollHeight;});
@@ -10089,7 +10135,7 @@ async function act(k,btn){
    var lp=liveRoom.localParticipant;
    try{
      if(k==='mic'){var on=!lp.isMicrophoneEnabled;await lp.setMicrophoneEnabled(on);toast(on?'Microphone on 🎤':'Muted');}
-     else{var con=!lp.isCameraEnabled;if(con&&pinned===lp.identity&&!pinnedValid())setPinned(null);await lp.setCameraEnabled(con);if(con)lp.videoTrackPublications.forEach(function(pub){if(pub.track&&pub.source!=='screen_share')attachLiveTrack(pub.track,lp)});toast(con?'Camera on 🎥':'Camera off');}
+     else{var con=!lp.isCameraEnabled;if(con&&pinned===lp.identity&&!approved)setPinned(null);await lp.setCameraEnabled(con);if(con)lp.videoTrackPublications.forEach(function(pub){if(pub.track&&pub.source!=='screen_share')attachLiveTrack(pub.track,lp)});toast(con?'Camera on 🎥':'Camera off');}
    }catch(e){sheet('<h3>'+(k==='mic'?'🎤 Microphone blocked':'🎥 Camera blocked')+'</h3><p>Allow '+(k==='mic'?'microphone':'camera')+' for airpreaching.com: tap the lock / aA / site-settings icon in your browser, set '+(k==='mic'?'Microphone':'Camera')+' to Allow, come back and tap Retry.'+(k==='cam'?' You can keep using audio only without a camera.':'')+'</p><button class="opt" data-vcs="retry-'+k+'">Retry '+(k==='mic'?'microphone':'camera')+'</button>')}
    tick();return}
  if(k==='hand'){
@@ -10148,7 +10194,7 @@ async function bringMeToFront(){
    var ok=false;try{ok=window.__apEnsureLiveRoom?await __apEnsureLiveRoom():false;}catch(e){}
    if(!ok||!window.liveRoom){toast('✅ Pastor approved — tap Turn On / Unmute to come to the front');return}}
   var lp=liveRoom.localParticipant;
-  setPinned(lp.identity);
+  approved=true;setPinned(lp.identity);
   try{await lp.setMicrophoneEnabled(true);}catch(e){}
   try{await lp.setCameraEnabled(true);
    lp.videoTrackPublications.forEach(function(pub){if(pub.track&&pub.source!=='screen_share')attachLiveTrack(pub.track,lp)});}catch(e){}
@@ -10179,9 +10225,9 @@ async function loadHands(){
  /* Never let a reload un-pin someone the pastor just approved (data
     message can arrive before the record is readable): only an
     approved record, a decline/lower, or leaving clears the front. */
- var apprFresh=appr&&(!appr.created_at||Date.now()-new Date(appr.created_at)<30*60*1000);
+ var apprTs=appr&&appr.meta&&appr.meta.approved_at?appr.meta.approved_at:(appr?appr.created_at:null);var apprFresh=appr&&apprTs&&Date.now()-new Date(apprTs)<5*60*1000;
  if(appr&&(pinned===appr.meta.identity||apprFresh))setPinned(appr.meta.identity);
- else if(mine&&mine.status==='approved'&&(!mine.created_at||Date.now()-new Date(mine.created_at)<30*60*1000))setPinned((mine.meta&&mine.meta.identity)||(window.liveRoom?liveRoom.localParticipant.identity:pinned));
+ else if(mine&&mine.status==='approved'&&((mine.meta&&mine.meta.approved_at)?Date.now()-new Date(mine.meta.approved_at)<5*60*1000:(mine.created_at&&Date.now()-new Date(mine.created_at)<5*60*1000)))setPinned((mine.meta&&mine.meta.identity)||(window.liveRoom?liveRoom.localParticipant.identity:pinned));
  else if(!pinnedValid()){setPinned(null);approved=false;frontFor=null;}
  myHand=mine||null;
  if(mine){if(mine.status==='approved'&&frontFor!==mine.id&&(!mine.created_at||Date.now()-new Date(mine.created_at)<30*60*1000)){approved=true;frontFor=mine.id;bringMeToFront();}
@@ -10201,7 +10247,7 @@ async function loadHands(){
  list.querySelectorAll('[data-vch]').forEach(function(btn){btn.onclick=async function(){
    var h=hands.find(function(x){return String(x.id)===btn.getAttribute('data-id')});if(!h)return;
    var st=btn.getAttribute('data-vch')==='approve'?'approved':'declined';
-   var r=await sb.from('module_records').update({status:st}).eq('id',h.id);
+   var r=await sb.from('module_records').update({status:st,meta:Object.assign({},h.meta||{},{approved_at:st==='approved'?new Date().toISOString():null})}).eq('id',h.id);
    if(r.error){toast('Could not update — try again');return}
    h.status=st;
    publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by,identity:h.meta&&h.meta.identity});
@@ -10251,7 +10297,7 @@ function tick(){
   /* Definitive stage guard every tick, even with no room: any video
      sitting on the main stage that is not the strict stage identity
      (creator, or currently host-approved) is moved to its tile/holder. */
-  (function(){var sid=stageIdentity();document.querySelectorAll('#liveStage video').forEach(function(v){
+  (function(){var sid=stageIdentity();if(sid&&window.liveRoom&&sid===liveRoom.localParticipant.identity&&!hostDevice()&&!window.__vcApprovedFront())sid=null;document.querySelectorAll('#liveStage video').forEach(function(v){
     var vid=v.getAttribute('data-lk-participant');
     if(!sid||vid!==sid){var tile=g.querySelector('[data-vctile="'+CSS.escape(vid||'')+'"]');
       if(tile)tile.appendChild(v);
@@ -10282,6 +10328,7 @@ function tick(){
  var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
  var hostPart=parts.filter(function(p){return window.liveStream&&p.identity&&String(p.identity).indexOf(String(liveStream.created_by))>-1})[0];
  var stageId=stageIdentity(); /* host or host-approved pinned member only */
+ if(stageId&&stageId===liveRoom.localParticipant.identity&&!hostDevice()&&!window.__vcApprovedFront())stageId=null; /* my camera: tile unless owner device / approved this session */
  var savedVids={};document.querySelectorAll('#liveStage video,#vcGallery video,#vcTrackHolder video').forEach(function(v){savedVids[v.getAttribute('data-lk-participant')]=v});
  var vc=$('viewerCount');if(vc)vc.textContent=liveRoom.numParticipants;syncHead(parts);
   var wide=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);

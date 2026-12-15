@@ -9897,6 +9897,18 @@ html:has(#s-live.active){background:#04180F!important}
 .vcp-icons span.off{opacity:.45}
 #s-live .livewrap.vc-peopleopen #vcBar,#s-live .livewrap.vc-peopleopen .livecontrols,#s-live .livewrap.vc-peopleopen #liveForm{display:none!important}
 body.vc-peopleopen .bottomnav{display:none!important}
+
+/* ===== VC fix12: header icons actually work ===== */
+#vcHeader{position:relative;z-index:40}
+#vcHeader .vc-back,#vcHeader .vc-hbtn{pointer-events:auto!important;touch-action:manipulation;cursor:pointer;position:relative;z-index:41}
+#vcHands.vc-open #vcHandList{display:block!important;max-height:160px;overflow-y:auto}
+@media(min-width:900px){#vcHands.vc-open #vcHandList{max-height:none}}
+.vc-flash{outline:3px solid #D9B45E!important;outline-offset:2px;box-shadow:0 0 0 4px rgba(217,180,94,.35)!important}
+#s-live #liveChat.vc-flash,#s-live #liveForm.vc-flash{border-radius:18px}
+/* More sheet above bottom menu / vcBar / people layer, always tappable */
+#vcSheet{z-index:120!important;pointer-events:auto!important;touch-action:manipulation}
+#vcSheet[hidden]{display:none!important}
+#vcSheet button.opt,#vcSheet .vc-input,#vcSheet .vc-givetype{pointer-events:auto!important;touch-action:manipulation;position:relative;z-index:121}
 </style>
 
 <script>
@@ -9994,7 +10006,7 @@ function build(){
  fb.addEventListener('click',function(){act('full')});
  header.addEventListener('click',function(e){var b=e.target.closest('[data-vchd]');if(!b)return;var k=b.getAttribute('data-vchd');
    if(k==='back'&&window.AP)AP.show('churchchat');else if(k==='chat')act('chat');else if(k==='more')act('more');
-   else if(k==='hands'){var h=$('vcHands');if(h){h.classList.add('vc-flash');setTimeout(function(){h.classList.remove('vc-flash')},900);var v=$('vcHandView');if(v)v.focus();}}
+   else if(k==='hands'){var h=$('vcHands');if(h){h.classList.add('vc-open','vc-flash');var v=$('vcHandView');if(v)v.textContent='Hide ›';try{h.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){h.scrollIntoView()}setTimeout(function(){h.classList.remove('vc-flash')},1400);}if(window.loadHands)loadHands();else if(typeof loadHands==='function')loadHands();}
    else if(k==='people'){openPeople();}});
  var _hc=$('heartCount'),_ac=$('amenCount');
  if($('liveHeart'))$('liveHeart').innerHTML='<span class="vc-ric">❤️</span><span id="heartCount">'+(_hc?_hc.textContent:'0')+'</span>';
@@ -10018,11 +10030,11 @@ function build(){
  if(window.MutationObserver&&chat){new MutationObserver(function(){requestAnimationFrame(function(){chat.scrollTop=chat.scrollHeight;});}).observe(chat,{childList:true,subtree:false});}
  requestAnimationFrame(function(){if(chat)chat.scrollTop=chat.scrollHeight;});
 }
-function sheet(html){var s=$('vcSheet');s.innerHTML=html+'<button class="opt" data-vcs="close">Close</button>';s.hidden=false}
+function sheet(html){var s=$('vcSheet');if(!s){s=document.createElement('div');s.id='vcSheet';document.body.appendChild(s);s.addEventListener('click',sheetClick)}if(s.parentNode!==document.body)document.body.appendChild(s);s.innerHTML=html+'<button class="opt" data-vcs="close">Close</button>';s.style.zIndex='120';s.style.pointerEvents='auto';s.hidden=false;var first=s.querySelector('button.opt,input,textarea,select');if(first)setTimeout(function(){try{first.focus({preventScroll:true})}catch(e){}},60)}
 function closeSheet(){$('vcSheet').hidden=true}
 async function act(k,btn){
  if(k==='leave'){closePeople();closeSheet();handStreamId=null;myHand=null;approved=false;setPinned(null);hands=[];galleryView=false;galSig='';if(window.AP)AP.show('churchchat');toast('You left the live service');if(window.disconnectLive)disconnectLive();return}
- if(k==='chat'){var i=$('liveInput');if(i){i.focus({preventScroll:true})}return}
+ if(k==='chat'){var c=$('liveChat'),row=$('vcChatRow'),f=$('liveForm'),i=$('liveInput');try{(row||c||f).scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}if(c){c.scrollTop=c.scrollHeight;c.classList.add('vc-flash');setTimeout(function(){c.classList.remove('vc-flash')},1400)}if(f){f.classList.add('vc-flash');setTimeout(function(){f.classList.remove('vc-flash')},1400)}if(i)setTimeout(function(){try{i.focus({preventScroll:true})}catch(e){i.focus()}},80);return}
  if(k==='mic'||k==='cam'){
    if(!window.liveStream||liveJoinedId!==liveStream.id){toast('Tap Join Live first');return}
    if(!window.liveRoom||(liveRoom.localParticipant.permissions&&liveRoom.localParticipant.permissions.canPublish===false)){

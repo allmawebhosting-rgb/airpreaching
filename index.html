@@ -10106,7 +10106,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v37';
+window.__AP_VERSION='v38';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -14728,7 +14728,7 @@ function render(){
  var head='<div class="pa-head"><button class="pa-back" data-ps="back">‹</button>'+
   '<div><h2>👤 Personal Account</h2>'+
   '<p>People • churches • groups • prayer • live</p></div>'+
-  '<span class="pa-ver">v37</span></div>';
+  '<span class="pa-ver">v38</span></div>';
  if(!D.loaded){w.innerHTML=head+
   '<div class="pa-card pa-empty">Loading your account…</div>';return}
  var body='';
@@ -16257,7 +16257,7 @@ function injectEntries(){
 setInterval(function(){
  injectEntries();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v37')v.textContent='v37';
+ if(v&&v.textContent!=='v38')v.textContent='v38';
  if(window.me&&!D.loaded)loadData(false);
 },1200);
 ensureScreen();injectEntries();
@@ -16265,6 +16265,1658 @@ window.__apPersonal37=true;
 window.__apPersonal={open:openPersonal,loadData:loadData,state:D,
  messagePerson:messagePerson,pendingRequests:pendingRequests,
  canSeeProfile:canSeeProfile,discoverable:discoverable};
+})();
+</script>
+
+<style id="apGroups38">
+#s-groups{background:linear-gradient(180deg,#F7F3E8,#FAF8F2 220px);overflow-y:auto}
+.gr-ann{background:linear-gradient(140deg,#FFFBEF,#FBF3DC);border:1px solid #E7CF8F;border-radius:18px;padding:14px;margin:10px 0}
+.gr-pin{background:#EAF4EC;border:1px solid rgba(20,83,45,.2);border-radius:14px;padding:9px 12px;margin:8px 0;font-size:13.5px}
+.gr-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gr-gallery img,.gr-gallery video{width:100%;height:110px;object-fit:cover;border-radius:14px;background:#0B3D24}
+.gr-qr{width:150px;height:150px;border-radius:14px;border:1px solid #E7CF8F;background:#fff}
+.gr-link{word-break:break-all;font-size:12.5px;color:#14532D;font-weight:800}
+.gr-unread{background:#B42318;color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;padding:0 6px}
+</style>
+<script id="apGroups38">
+/* v38 Complete Groups. Church Groups (under Church Accounts, incl.
+   legacy church_group records) + Independent Groups (Personal
+   Account owners), one experience, no fourth account type.
+   Reuses profiles/churches/church_memberships/conversations/
+   conversation_members/messages/module_records/notifications/
+   message-attachments + existing LiveKit live for group calls.
+   Records: group, group_member, group_invite, group_announcement,
+   group_ann_reply, group_event, group_event_rsvp, group_report,
+   group_audit, group_notif_pref, personal_block. */
+(function(){
+'use strict';
+var CATS=['Prayer','Bible Study','Fellowship','Youth','Worship','Choir',
+ 'Women','Men','Counselling','Leadership','Welfare','Events','Finance','Other'];
+var KINDS=['group','church_group','group_member','group_invite',
+ 'group_announcement','group_ann_reply','group_event','group_event_rsvp',
+ 'group_report','group_audit','group_notif_pref','personal_block',
+ 'church_admin'];
+var D={loaded:false,loading:false,profiles:{},churches:[],memberships:[],
+ records:[],convs:[],latest:{},tab:'my',search:'',cat:'all',typeFilter:'all',
+ openId:null,view:'chat',thread:[],msgSearch:'',replyTo:null,editMsg:null,
+ rec:null,typing:{},rt:false,inviteToken:null,memberSearch:'',fwdMsg:null};
+function $(id){return document.getElementById(id)}
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){if(window.AP&&AP.toast)AP.toast(m)}
+function meId(){return window.me?String(me.id):null}
+function myName(){return window.myName?window.myName():'Member'}
+function initials(n){var p=String(n||'?').trim().split(/\s+/);
+ return((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()}
+function av(name,photo,sm){return '<span class="pa-av'+(sm?' sm':'')+'">'+
+ (photo?'<img loading="lazy" src="'+esc(photo)+'" alt="" onerror="this.remove()">':'')+
+ esc(initials(name))+'</span>'}
+function fmt(ts){if(!ts)return'';var d=new Date(ts);
+ return d.toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})+' '+
+ d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function fmtTime(ts){if(!ts)return'';var d=new Date(ts),now=new Date();
+ if(d.toDateString()===now.toDateString())
+  return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ return d.toLocaleDateString([],{day:'numeric',month:'short'})}
+function meta(r){return (r&&r.meta)||{}}
+function prof(id){return D.profiles[String(id)]||null}
+function nameOf(id,fb){var p=prof(id);
+ return (p&&(p.full_name||p.display_name))||fb||'Member'}
+function churchById(id){return D.churches.filter(function(c){
+ return String(c.id)===String(id)})[0]||null}
+function val(id){var e=$(id);return e?e.value.trim():''}
+function checked(id){var e=$(id);return !!(e&&e.checked)}
+function field(id,label,v,type){return '<label class="pa-label">'+label+'</label>'+
+ '<input class="pa-input" id="'+id+'" type="'+(type||'text')+'" value="'+esc(v||'')+'">'}
+function area(id,label,v){return '<label class="pa-label">'+label+'</label>'+
+ '<textarea class="pa-area" id="'+id+'">'+esc(v||'')+'</textarea>'}
+function sel(id,label,opts,v){return '<label class="pa-label">'+label+'</label>'+
+ '<select class="pa-select" id="'+id+'">'+opts.map(function(o){
+  var val2=Array.isArray(o)?o[0]:o,lab=Array.isArray(o)?o[1]:o;
+  return '<option value="'+esc(val2)+'"'+(String(v)===String(val2)?' selected':'')+
+  '>'+esc(lab)+'</option>'}).join('')+'</select>'}
+async function notify(ids,title,body,kind){
+ ids=(ids||[]).filter(function(id,i,a){
+  return id&&String(id)!==meId()&&a.indexOf(id)===i});
+ if(!ids.length)return;
+ if(window.__apNotifyMany){
+  try{await __apNotifyMany(ids,title,body,kind||'group','/');return}catch(e){}}
+ try{await sb.from('notifications').insert(ids.map(function(id){
+  return{profile_id:id,title:title,body:body,kind:kind||'group'}}))}catch(e){}
+}
+async function insertRec(kind,fields){
+ var row=Object.assign({kind:kind,created_by:me.id,status:'active',meta:{}},
+  fields||{});
+ var r=await sb.from('module_records').insert(row).select().limit(1);
+ if(r.error)throw r.error;D.records.unshift(r.data[0]);return r.data[0]}
+async function updateRec(r,fields){
+ var up=await sb.from('module_records').update(fields).eq('id',r.id)
+  .select().limit(1);
+ if(up.error)throw up.error;
+ var i=D.records.findIndex(function(x){return String(x.id)===String(r.id)});
+ if(i>-1&&up.data&&up.data[0])D.records[i]=up.data[0];
+ return up.data&&up.data[0]}
+function childRecs(kind,gid){return D.records.filter(function(r){
+ return r.kind===kind&&String(r.parent_id)===String(gid)})}
+/* ---- group model (unified; legacy church_group normalized) ---- */
+function allGroups(){return D.records.filter(function(r){
+ return (r.kind==='group'||r.kind==='church_group')&&
+ r.status!=='removed'&&r.status!=='deleted'})}
+function groupById(id){return allGroups().filter(function(g){
+ return String(g.id)===String(id)})[0]||null}
+function gType(g){var m=meta(g);
+ if(g.kind==='church_group')return 'church';
+ return m.type==='church'?'church':'independent'}
+function gChurchId(g){return g.church_id||meta(g).church_id||null}
+function gOwner(g){var m=meta(g);
+ return String(m.owner||m.leader||g.created_by||'')}
+function gPrivacy(g){return meta(g).privacy||'private'}
+function gCategory(g){return meta(g).category||'Other'}
+function gPhoto(g){var m=meta(g);return m.photo||m.image||''}
+function memberRecs(g){return childRecs('group_member',g.id)}
+function members(g){
+ var recs=memberRecs(g),out={},m=meta(g);
+ (m.members||[]).forEach(function(id){
+  out[String(id)]={id:String(id),status:'active',
+   role:String(id)===gOwner(g)?'owner':'member',
+   joined:g.created_at,rec:null}});
+ recs.forEach(function(r){var mm=meta(r),pid=String(mm.profile_id||'');
+  if(!pid)return;
+  out[pid]={id:pid,status:r.status||'active',
+   role:mm.role||(pid===gOwner(g)?'owner':'member'),
+   joined:mm.joined||r.created_at,rec:r}});
+ if(gOwner(g)&&!out[gOwner(g)])
+  out[gOwner(g)]={id:gOwner(g),status:'active',role:'owner',
+   joined:g.created_at,rec:null};
+ return Object.keys(out).map(function(k){return out[k]});
+}
+function myMember(g){return members(g).filter(function(x){
+ return x.id===meId()})[0]||null}
+function isActive(g,pid){var m=members(g).filter(function(x){
+ return x.id===String(pid||meId())})[0];
+ return !!(m&&m.status==='active')}
+function myRole(g){var m=myMember(g);
+ if(gOwner(g)===meId())return 'owner';
+ return m&&m.status==='active'?m.role:null}
+function churchAdminOf(cid){
+ if(!cid)return false;
+ var c=churchById(cid);
+ if(c&&String(c.owner_profile_id)===meId())return true;
+ if(window.profile&&profile.is_admin)return true;
+ var mm=D.memberships.filter(function(x){
+  return String(x.church_id)===String(cid)&&String(x.profile_id)===meId()&&
+  x.status==='approved'})[0];
+ if(mm&&/pastor|admin|leader|moderator|owner/i.test(mm.role||''))return true;
+ return D.records.some(function(r){return r.kind==='church_admin'&&
+  String(r.church_id)===String(cid)&&r.status==='active'&&
+  String(meta(r).profile_id)===meId()});
+}
+function canManage(g){var r=myRole(g);
+ return r==='owner'||r==='admin'||
+ (gType(g)==='church'&&churchAdminOf(gChurchId(g)))}
+function canModerate(g){var r=myRole(g);
+ return canManage(g)||r==='moderator'}
+function canSeeGroup(g){
+ if(isActive(g)||canManage(g))return true;
+ var p=gPrivacy(g);
+ if(p==='public')return true;
+ if(p==='private')return meta(g).discoverable!==false;
+ return false; /* invite-only hidden */
+}
+function canSeeContent(g){return isActive(g)||canManage(g)}
+function activeIds(g){return members(g).filter(function(x){
+ return x.status==='active'}).map(function(x){return x.id})}
+function blockedByMe(pid){return D.records.some(function(r){
+ return r.kind==='personal_block'&&String(meta(r).blocker)===meId()&&
+ String(meta(r).blocked)===String(pid)})}
+function myPref(g){var r=childRecs('group_notif_pref',g.id).filter(function(x){
+ return String(meta(x).profile_id)===meId()})[0];
+ return r?meta(r):{muted:false,cats:{}}}
+function prefAllows(g,cat){var p=myPref(g);
+ if(p.muted)return false;
+ return !(p.cats&&p.cats[cat]===false)}
+async function audit(g,action,detail){
+ try{await insertRec('group_audit',{parent_id:+g.id,
+  church_id:gChurchId(g)?+gChurchId(g):null,title:action,
+  body:detail||'',meta:{actor:myName(),actor_id:meId()}})}catch(e){}
+}
+async function loadData(force){
+ if(!window.sb||!window.me||D.loading)return false;
+ if(D.loaded&&!force)return true;D.loading=true;
+ try{
+  var res=await Promise.all([
+   sb.from('profiles').select('id,full_name,display_name,photo_url,last_seen_at,deactivated').limit(1000),
+   sb.from('churches').select('*').order('member_count',{ascending:false}).limit(200),
+   sb.from('church_memberships').select('*').limit(5000),
+   sb.from('module_records').select('*').in('kind',KINDS)
+    .order('created_at',{ascending:false}).limit(5000)
+  ]);
+  D.profiles={};(res[0].data||[]).forEach(function(p){
+   D.profiles[String(p.id)]=p});
+  D.churches=res[1].data||[];D.memberships=res[2].data||[];
+  D.records=res[3].data||[];
+  var convIds=allGroups().map(function(g){return g.conversation_id})
+   .filter(Boolean);
+  D.latest={};
+  if(convIds.length){
+   var mr=await sb.from('messages')
+    .select('id,conversation_id,sender_profile_id,body,kind,created_at,read_at,deleted')
+    .in('conversation_id',convIds)
+    .order('created_at',{ascending:false}).limit(3000);
+   (mr.data||[]).forEach(function(m){
+    var k=String(m.conversation_id);
+    if(!D.latest[k])D.latest[k]={msg:m,unread:0};
+    var seen=0;try{seen=+localStorage.getItem('apGrpRead-'+k)||0}catch(e){}
+    if(String(m.sender_profile_id)!==meId()&&
+     new Date(m.created_at).getTime()>seen)D.latest[k].unread++;
+   });
+  }
+  D.loaded=true;subscribe();checkInviteLink();
+  return true;
+ }catch(e){toast('Could not load Groups');return false}
+ finally{D.loading=false}
+}
+function ensureScreen(){
+ if($('s-groups'))return;
+ var s=document.createElement('section');
+ s.id='s-groups';s.className='screen';
+ s.innerHTML='<div class="pa-wrap" id="grWrap"></div>';
+ var main=document.querySelector('main')||document.body;
+ main.appendChild(s);
+ s.addEventListener('click',onClick);
+ s.addEventListener('change',onChange);
+ s.addEventListener('input',onInput);
+}
+async function openGroups(tab){
+ if(!window.me){toast('Sign in first');if(window.AP)AP.show('account');return}
+ ensureScreen();if(tab)D.tab=tab;
+ D.openId=null;D.fwdMsg=null;
+ if(window.AP)AP.show('groups');
+ render();await loadData(true);render();
+}
+function tabs(){
+ var inv=myInvitations().length;
+ return[['my','👥 My Groups'],['church','⛪ Church Groups'],
+  ['independent','🕊️ Independent'],['discover','🧭 Discover'],
+  ['invitations','✉️ Invitations'+(inv?' ('+inv+')':'')],
+  ['create','➕ Create Group']];
+}
+function render(){
+ var w=$('grWrap');if(!w)return;
+ var head='<div class="pa-head"><button class="pa-back" data-grp="back">‹</button>'+
+  '<div><h2>👥 Groups</h2>'+
+  '<p>Church groups • independent groups • one community</p></div>'+
+  '<span class="pa-ver">v38</span></div>';
+ if(!D.loaded){w.innerHTML=head+
+  '<div class="pa-card pa-empty">Loading groups…</div>';return}
+ var g=D.openId?groupById(D.openId):null;
+ var body;
+ if(g)body=groupPageHtml(g);
+ else body=({my:listHtml,church:listHtml,independent:listHtml,
+  discover:discoverHtml,invitations:invitationsHtml,
+  create:createHtml}[D.tab]||listHtml)();
+ w.innerHTML=head+'<div class="pa-tabs">'+tabs().map(function(t){
+  return '<button class="pa-tab'+(D.tab===t[0]&&!g?' on':'')+
+  '" data-grp="tab" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('')+
+  '</div>'+body;
+ bindThread();
+}
+function latestOf(g){
+ if(!g.conversation_id)return null;
+ return D.latest[String(g.conversation_id)]||null}
+function groupRow(g){
+ var m=meta(g),ch=churchById(gChurchId(g)),lat=latestOf(g);
+ var pinned=!!m.pinnedList;
+ var unread=lat?lat.unread:0;
+ var last=lat&&lat.msg?(lat.msg.deleted?'Message deleted':
+  (lat.msg.body||(lat.msg.kind==='voice'?'🎤 Voice note':'📎 Attachment'))):'';
+ return '<div class="pa-row">'+av(g.title,gPhoto(g),1)+
+  '<div class="pa-grow"><b>'+esc(g.title)+'</b> '+
+  '<span class="pa-badge '+(gType(g)==='church'?'gold':'blue')+'">'+
+  (gType(g)==='church'?'⛪ Church':'🕊️ Independent')+'</span> '+
+  '<span class="pa-badge grey">'+esc(gPrivacy(g))+'</span>'+
+  (pinned?' <span class="pa-badge">📌</span>':'')+
+  '<p class="pa-sub pa-ellipsis">'+
+  esc(last||g.body||m.description||'')+'</p>'+
+  '<p class="pa-sub">'+esc(gCategory(g))+
+  (ch?' • '+esc(ch.name):'')+' • '+activeIds(g).length+' members'+
+  (lat&&lat.msg?' • '+esc(fmtTime(lat.msg.created_at)):'')+'</p></div>'+
+  (unread?'<span class="gr-unread">'+unread+'</span>':'')+
+  '<div class="pa-btns" style="margin:0">'+
+  '<button class="pa-btn small" data-grp="open" data-id="'+g.id+'">Open</button>'+
+  '</div></div>';
+}
+function listHtml(){
+ var q=D.search.toLowerCase();
+ var groups=allGroups().filter(function(g){
+  if(D.tab==='my'&&!(isActive(g)||canManage(g)))return false;
+  if(D.tab==='church'&&gType(g)!=='church')return false;
+  if(D.tab==='independent'&&gType(g)!=='independent')return false;
+  if(D.tab!=='my'&&!canSeeGroup(g))return false;
+  return !q||g.title.toLowerCase().indexOf(q)>-1});
+ groups.sort(function(a,b){
+  var pa=meta(a).pinnedList?0:1,pb=meta(b).pinnedList?0:1;
+  if(pa!==pb)return pa-pb;
+  var la=latestOf(a),lb=latestOf(b);
+  return new Date(lb&&lb.msg?lb.msg.created_at:b.created_at)-
+   new Date(la&&la.msg?la.msg.created_at:a.created_at)});
+ var title={my:'My Groups',church:'Church Groups',
+  independent:'Independent Groups'}[D.tab];
+ return '<div class="pa-card"><h3>'+esc(title)+'</h3>'+
+  '<input class="pa-input" id="grSearch" placeholder="Search groups…" value="'+
+  esc(D.search)+'">'+
+  (groups.length?groups.map(groupRow).join(''):
+   '<p class="pa-sub pa-empty">No groups here yet. '+
+   '<button class="pa-btn ghost small" data-grp="tab" data-tab="create">Create a group</button></p>')+
+  '</div>';
+}
+function discoverHtml(){
+ var q=D.search.toLowerCase();
+ var groups=allGroups().filter(function(g){
+  if(!canSeeGroup(g))return false;
+  if(D.typeFilter!=='all'&&gType(g)!==D.typeFilter)return false;
+  if(D.cat!=='all'&&gCategory(g)!==D.cat)return false;
+  return !q||g.title.toLowerCase().indexOf(q)>-1||
+   String(g.body||'').toLowerCase().indexOf(q)>-1});
+ return '<div class="pa-card"><h3>🧭 Discover Groups</h3>'+
+  '<input class="pa-input" id="grSearch" placeholder="Search groups…" value="'+
+  esc(D.search)+'">'+
+  '<div class="pa-filter">'+
+  [['all','All'],['church','⛪ Church Groups'],['independent','🕊️ Independent']]
+  .map(function(t){return '<button class="pa-choice'+
+   (D.typeFilter===t[0]?' on':'')+'" data-grp="type-filter" data-v="'+t[0]+
+   '">'+t[1]+'</button>'}).join('')+'</div>'+
+  '<div class="pa-filter">'+['all'].concat(CATS).map(function(c){
+   return '<button class="pa-choice'+(D.cat===c?' on':'')+
+   '" data-grp="cat-filter" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+
+  '</div>'+
+  (groups.length?groups.map(groupRow).join(''):
+   '<p class="pa-sub pa-empty">No public or discoverable groups match.</p>')+
+  '</div>';
+}
+function myChurches(){
+ return D.churches.filter(function(c){
+  return String(c.owner_profile_id)===meId()||
+  D.memberships.some(function(m){
+   return String(m.church_id)===String(c.id)&&
+   String(m.profile_id)===meId()&&m.status==='approved'})});
+}
+function createHtml(){
+ var mine=myChurches();
+ return '<div class="pa-card"><h3>➕ Create Group</h3>'+
+  '<p class="pa-sub">Church groups belong to a Church Account. '+
+  'Independent groups belong to you — no church approval needed.</p>'+
+  field('grName','Group name *','')+
+  sel('grType','Group type *',[['independent','🕊️ Independent Group'],
+   ['church','⛪ Church Group']],'independent')+
+  sel('grChurch','Church (for Church Groups)',
+   mine.length?mine.map(function(c){return [c.id,c.name]}):
+   [['','No church yet — join or create a church first']],'')+
+  sel('grCat','Category *',CATS,'Prayer')+
+  sel('grPrivacy','Privacy *',[['public','Public — discoverable, join/request'],
+   ['private','Private — members only, approval or invitation'],
+   ['invite','Invitation-only — hidden, invited members only']],'private')+
+  sel('grJoin','Joining',[['request','Request to join (leader approves)'],
+   ['direct','Join directly']],'request')+
+  '<label class="pa-check"><input type="checkbox" id="grDiscoverable" checked>'+
+  '<span>Discoverable in Discover (private groups)</span></label>'+
+  area('grDesc','Description *','')+
+  field('grPhoto','Group photo URL','')+
+  '<label class="pa-label">Or upload group photo</label>'+
+  '<input class="pa-input" type="file" id="grPhotoFile" accept="image/*">'+
+  field('grLocation','Location (optional)','')+
+  area('grRules','Group rules (optional)','Be kind and respectful. No spam. Protect privacy.')+
+  area('grWelcome','Welcome message (optional)','Welcome to the group 🙏')+
+  area('grPurpose','Purpose (optional)','')+
+  field('grLink','Website / external link (optional)','')+
+  '<div id="grRecBox-create"></div>'+
+  '<button class="pa-btn" data-grp="create">Create group & open chat</button></div>';
+}
+function joinActions(g){
+ var m=myMember(g);
+ if(m&&m.status==='active')return '';
+ if(m&&m.status==='pending')
+  return '<span class="pa-badge gold">Membership pending</span>';
+ if(m&&(m.status==='banned'||m.status==='suspended'))
+  return '<span class="pa-badge red">'+esc(m.status)+'</span>';
+ if(gPrivacy(g)==='invite')
+  return '<p class="pa-sub">Invitation-only group. Ask a leader for an invitation link.</p>';
+ if(meta(g).joinMode==='direct'&&gPrivacy(g)==='public')
+  return '<button class="pa-btn" data-grp="join-direct" data-id="'+g.id+'">Join group</button>';
+ return '<button class="pa-btn" data-grp="join-request" data-id="'+g.id+'">Request to join</button>';
+}
+function groupPageHtml(g){
+ var m=meta(g),ch=churchById(gChurchId(g));
+ var views=[['chat','💬 Chat'],['info','ℹ️ Info'],
+  ['announcements','📣 Announcements'],['events','📅 Events'],
+  ['members','👥 Members'],['media','🖼️ Media']];
+ if(canModerate(g))views.push(['manage','🛡️ Manage']);
+ var head='<button class="pa-btn ghost small" data-grp="close">‹ All groups</button>'+
+  '<div class="pa-card" style="margin-top:12px"><div class="pa-person">'+
+  av(g.title,gPhoto(g))+'<div class="pa-grow"><h3>'+esc(g.title)+'</h3>'+
+  '<p class="pa-sub">'+(gType(g)==='church'?'⛪ Church Group':'🕊️ Independent Group')+
+  (ch?' • '+esc(ch.name):'')+' • '+esc(gCategory(g))+' • '+esc(gPrivacy(g))+
+  ' • '+activeIds(g).length+' members</p>'+
+  '<p class="pa-sub">'+esc(g.body||m.description||'')+'</p>'+
+  '<div class="pa-btns">'+joinActions(g)+
+  (canSeeContent(g)?
+   '<button class="pa-btn ghost small" data-grp="call" data-kind="Audio">📞 Group audio call</button>'+
+   '<button class="pa-btn ghost small" data-grp="call" data-kind="Video">🎥 Group video call</button>'+
+   '<button class="pa-btn ghost small" data-grp="mute">'+
+   (myPref(g).muted?'🔔 Unmute':'🔇 Mute')+'</button>':'')+
+  '</div></div></div></div>';
+ if(!canSeeContent(g)){
+  if(gPrivacy(g)==='public')
+   return head+'<div class="pa-card" style="margin-top:12px">'+
+    infoHtml(g,true)+'</div>';
+  return head+'<div class="pa-card pa-empty" style="margin-top:12px">'+
+   '🔒 Private group. Members only can see conversations and content.</div>';
+ }
+ var body=({chat:chatHtml,info:function(){return infoHtml(g)},
+  announcements:annHtml,events:eventsHtml,members:membersHtml,
+  media:mediaHtml,manage:manageHtml}[D.view]||chatHtml)(g);
+ return head+'<div class="pa-tabs" style="margin-top:12px">'+views.map(function(t){
+  return '<button class="pa-tab'+(D.view===t[0]?' on':'')+
+  '" data-grp="view" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+
+  '</div>'+body;
+}
+function infoHtml(g,pub){
+ var m=meta(g),ch=churchById(gChurchId(g));
+ var mem=members(g).filter(function(x){return x.status==='active'});
+ function byRole(r){return mem.filter(function(x){return x.role===r})
+  .map(function(x){return nameOf(x.id)}).join(', ')||'—'}
+ var evs=childRecs('group_event',g.id).filter(function(e){
+  return e.status!=='removed'&&new Date(meta(e).when||0)>new Date()});
+ var anns=childRecs('group_announcement',g.id)
+  .filter(function(a){return a.status!=='removed'});
+ var html='<div class="pa-card"><h3>ℹ️ Group information</h3><dl class="pa-kv">'+
+  '<dt>Type</dt><dd>'+(gType(g)==='church'?'Church Group':'Independent Group')+'</dd>'+
+  (ch?'<dt>Church</dt><dd>'+esc(ch.name)+'</dd>':'')+
+  '<dt>Category</dt><dd>'+esc(gCategory(g))+'</dd>'+
+  '<dt>Privacy</dt><dd>'+esc(gPrivacy(g))+'</dd>'+
+  '<dt>Owner</dt><dd>'+esc(nameOf(gOwner(g)))+'</dd>'+
+  '<dt>Administrators</dt><dd>'+esc(byRole('admin'))+'</dd>'+
+  '<dt>Moderators</dt><dd>'+esc(byRole('moderator'))+'</dd>'+
+  '<dt>Members</dt><dd>'+mem.length+'</dd>'+
+  (m.location?'<dt>Location</dt><dd>'+esc(m.location)+'</dd>':'')+
+  (m.purpose?'<dt>Purpose</dt><dd>'+esc(m.purpose)+'</dd>':'')+
+  (m.link?'<dt>Link</dt><dd><a target="_blank" rel="noopener" href="'+
+   esc(m.link)+'">'+esc(m.link)+'</a></dd>':'')+
+  '</dl>'+
+  (m.welcome?'<div class="pa-note">'+esc(m.welcome)+'</div>':'')+
+  '<h4>Group rules</h4><p class="pa-sub">'+
+  esc(m.rules||'Be kind and respectful. No spam. Protect privacy.')+'</p>'+
+  '<p class="pa-sub">Upcoming events: '+evs.length+
+  ' • Announcements: '+anns.length+'</p>';
+ if(!pub){
+  html+='<div class="pa-btns">'+
+   (canManage(g)?'<button class="pa-btn ghost small" data-grp="view" data-v="manage">Edit group</button>'+
+    '<button class="pa-btn ghost small" data-grp="invite-create">Invite members</button>':'')+
+   '<button class="pa-btn ghost small" data-grp="report-group">Report group</button>'+
+   (isActive(g)&&myRole(g)!=='owner'?
+    '<button class="pa-btn danger small" data-grp="leave">Leave group</button>':'')+
+   '</div>'+notifPrefsHtml(g);
+ }
+ return html+'</div>';
+}
+function notifPrefsHtml(g){
+ var p=myPref(g),cats=p.cats||{};
+ var list=[['messages','New messages'],['mentions','Mentions & replies'],
+  ['announcements','Announcements'],['events','Events'],
+  ['members','New members & leadership']];
+ return '<h4 style="margin-top:16px">🔔 Group notifications</h4>'+
+  '<label class="pa-check"><input type="checkbox" id="grPrefMuted"'+
+  (p.muted?' checked':'')+'><span>Mute this group</span></label>'+
+  list.map(function(c){
+   return '<label class="pa-check"><input type="checkbox" data-grp-pref="'+c[0]+'"'+
+   (cats[c[0]]===false?'':' checked')+'><span>'+c[1]+'</span></label>'}).join('')+
+  '<button class="pa-btn ghost small" data-grp="pref-save">Save preferences</button>';
+}
+function pinnedHtml(g){
+ var pins=meta(g).pinned||[];
+ var msgs=D.thread.filter(function(m){return pins.map(String).indexOf(String(m.id))>-1});
+ if(!msgs.length)return '';
+ return msgs.map(function(m){
+  return '<div class="gr-pin">📌 <b>'+esc(m.author||nameOf(m.sender_profile_id))+
+  '</b>: '+esc(String(m.body||'Attachment').slice(0,140))+'</div>'}).join('');
+}
+function msgHtml(g,m){
+ var mine=String(m.sender_profile_id)===meId();
+ if(m.deleted)return '<div class="pa-msg '+(mine?'me':'them')+
+  '"><i>Message deleted</i><small>'+esc(fmt(m.created_at))+'</small></div>';
+ var parent=D.thread.filter(function(x){
+  return String(x.id)===String(m.reply_to_id)})[0];
+ var media='';
+ if(m.attachment_path){
+  if(/^video\//.test(m.attachment_mime||''))
+   media='<div data-grp-media="'+esc(m.attachment_path)+'" data-mime="video">🎥 Video — loading…</div>';
+  else if(/^audio\//.test(m.attachment_mime||'')||m.kind==='voice')
+   media='<div data-grp-media="'+esc(m.attachment_path)+'" data-mime="audio">🎤 Voice note — loading…</div>';
+  else if(/^image\//.test(m.attachment_mime||''))
+   media='<div data-grp-media="'+esc(m.attachment_path)+'" data-mime="image">🖼️ Photo — loading…</div>';
+  else media='<button class="pa-btn ghost small" data-grp="download" data-path="'+
+   esc(m.attachment_path)+'">📎 '+esc(m.attachment_name||'Document')+'</button>';
+ }
+ var reactions=m.reactions||{};
+ var rhtml=Object.keys(reactions).filter(function(k){
+  return reactions[k]&&reactions[k].length}).map(function(k){
+  return '<span class="pa-badge">'+esc(k)+' '+reactions[k].length+'</span>'}).join(' ');
+ var ticks=mine?(m.read_at?' ✓✓ Read':' ✓ Delivered'):'';
+ var pinned=(meta(g).pinned||[]).map(String).indexOf(String(m.id))>-1;
+ return '<div class="pa-msg '+(mine?'me':'them')+'">'+
+  (parent?'<div class="ps-quote">'+esc(parent.author||'')+': '+
+   esc(String(parent.body||'Attachment').slice(0,90))+'</div>':'')+
+  (!mine?'<b>'+esc(m.author||nameOf(m.sender_profile_id))+'</b><br>':'')+
+  esc(m.body||'')+media+(rhtml?'<div class="ps-react">'+rhtml+'</div>':'')+
+  '<div class="ps-react">'+['🙏','❤️','👍','😊'].map(function(e){
+   return '<button data-grp="react" data-id="'+m.id+'" data-e="'+e+'">'+e+'</button>'}).join('')+'</div>'+
+  '<div class="ps-msgtools">'+
+  '<button data-grp="reply" data-id="'+m.id+'">↩ Reply</button>'+
+  '<button data-grp="forward" data-id="'+m.id+'">↪ Forward</button>'+
+  (canModerate(g)?'<button data-grp="pin" data-id="'+m.id+'">'+
+   (pinned?'📌 Unpin':'📌 Pin')+'</button>':'')+
+  (mine?'<button data-grp="edit-msg" data-id="'+m.id+'">Edit</button>'+
+   '<button data-grp="delete-msg" data-id="'+m.id+'">Delete</button>':
+   '<button data-grp="report-msg" data-id="'+m.id+'">Report</button>')+
+  (!mine&&canModerate(g)?
+   '<button data-grp="mod-remove-msg" data-id="'+m.id+'">Remove</button>':'')+
+  '</div><small>'+esc(fmt(m.created_at))+(m.edited?' • edited':'')+ticks+
+  '</small></div>';
+}
+function chatHtml(g){
+ var q=D.msgSearch.toLowerCase();
+ var msgs=D.thread.filter(function(m){
+  return !q||String(m.body||'').toLowerCase().indexOf(q)>-1});
+ var typing=g.conversation_id&&D.typing[g.conversation_id];
+ var fwd='';
+ if(D.fwdMsg){
+  var targets=allGroups().filter(function(x){
+   return canSeeContent(x)&&String(x.id)!==String(g.id)});
+  fwd='<div class="pa-note"><b>Forward message to:</b><div class="pa-btns">'+
+   targets.map(function(t){
+    return '<button class="pa-btn ghost small" data-grp="forward-to" data-id="'+
+    t.id+'">'+esc(t.title)+'</button>'}).join('')+
+   '<button class="pa-btn danger small" data-grp="forward-cancel">Cancel</button>'+
+   '</div></div>';
+ }
+ return '<div class="pa-card">'+pinnedHtml(g)+
+  '<input class="pa-input" id="grMsgSearch" placeholder="Search messages…" value="'+
+  esc(D.msgSearch)+'">'+
+  '<div class="pa-thread">'+(msgs.length?msgs.map(function(m){
+   return msgHtml(g,m)}).join(''):
+   '<p class="pa-sub pa-empty">No messages yet. Start the conversation 🙏</p>')+
+  '</div>'+
+  (typing?'<div class="ps-typing">'+esc(typing)+' is typing…</div>':'')+
+  (D.replyTo?'<div class="pa-note">Replying to: '+
+   esc(D.replyTo.body||'Attachment')+
+   ' <button class="pa-btn ghost small" data-grp="reply-cancel">Cancel</button></div>':'')+
+  (D.editMsg?'<div class="pa-note">Editing message '+
+   '<button class="pa-btn ghost small" data-grp="edit-cancel">Cancel</button></div>':'')+
+  fwd+mediaToolsHtml()+
+  '<div class="pa-composer"><textarea id="grText" rows="1" '+
+  'placeholder="Message… use @name to mention">'+
+  esc(D.editMsg?D.editMsg.body||'':'')+'</textarea>'+
+  '<button class="pa-btn" data-grp="send-text">'+
+  (D.editMsg?'Save':'Send')+'</button></div></div>';
+}
+function mediaToolsHtml(){
+ return '<div class="pa-btns" style="margin-top:6px">'+
+  '<button class="pa-btn ghost small" data-grp="rec-voice">🎤 Voice note</button>'+
+  '<button class="pa-btn ghost small" data-grp="rec-video">🎥 Video note</button>'+
+  '<label class="pa-btn ghost small" style="display:inline-flex;align-items:center;cursor:pointer">📎 Photo / video / document'+
+  '<input type="file" hidden id="grFile" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt"></label></div>'+
+  '<div id="grRecBox"></div>';
+}
+function mediaHtml(g){
+ var items=D.thread.filter(function(m){return m.attachment_path&&!m.deleted});
+ var visual=items.filter(function(m){
+  return /^(image|video)\//.test(m.attachment_mime||'')});
+ var docs=items.filter(function(m){
+  return !/^(image|video)\//.test(m.attachment_mime||'')});
+ return '<div class="pa-card"><h3>🖼️ Media & documents</h3>'+
+  (visual.length?'<div class="gr-gallery">'+visual.map(function(m){
+   var isV=/^video\//.test(m.attachment_mime||'');
+   return '<div data-grp-media="'+esc(m.attachment_path)+'" data-mime="'+
+    (isV?'video':'image')+'">Loading…</div>'}).join('')+'</div>':
+   '<p class="pa-sub">No photos or videos yet.</p>')+
+  (docs.length?'<h4 style="margin-top:14px">Documents & audio</h4>'+
+   docs.map(function(m){
+    return '<div class="pa-row"><div class="pa-grow"><b>'+
+     esc(m.attachment_name||'Attachment')+'</b><p class="pa-sub">'+
+     esc(m.author||'')+' • '+esc(fmt(m.created_at))+'</p></div>'+
+     '<button class="pa-btn ghost small" data-grp="download" data-path="'+
+     esc(m.attachment_path)+'">Open</button></div>'}).join(''):'')+
+  '</div>';
+}
+function annHtml(g){
+ var anns=childRecs('group_announcement',g.id)
+  .filter(function(a){return a.status!=='removed'});
+ var html='<div class="pa-card"><h3>📣 Announcements</h3>'+
+  (anns.length?anns.map(function(a){var m=meta(a);
+   var reactions=m.reactions||{};
+   var replies=childRecs('group_ann_reply',a.id)
+    .filter(function(r){return r.status!=='removed'});
+   return '<div class="gr-ann"><b>'+esc(a.title)+'</b>'+
+    '<p class="pa-sub">'+esc(a.body||'')+'</p>'+
+    (m.attachment_path?'<div data-grp-media="'+esc(m.attachment_path)+
+     '" data-mime="'+esc(m.attachment_mime||'')+'">Attachment — loading…</div>':'')+
+    '<p class="pa-sub">'+esc(nameOf(a.created_by))+' • '+esc(fmt(a.created_at))+'</p>'+
+    '<div class="ps-react">'+['🙏','❤️','👍'].map(function(e){
+     return '<button data-grp="ann-react" data-id="'+a.id+'" data-e="'+e+'">'+e+
+      ' '+((reactions[e]||[]).length||'')+'</button>'}).join('')+
+    (canManage(g)?'<button class="pa-btn danger small" data-grp="ann-delete" data-id="'+
+     a.id+'">Delete</button>':'')+'</div>'+
+    (replies.length?replies.map(function(r){
+     return '<p class="pa-sub"><b>'+esc(nameOf(r.created_by))+':</b> '+
+      esc(r.body||'')+'</p>'}).join(''):'')+
+    (m.repliesEnabled!==false?
+     '<div class="pa-composer"><textarea id="grAnnReply-'+a.id+
+     '" rows="1" placeholder="Reply…"></textarea>'+
+     '<button class="pa-btn small" data-grp="ann-reply" data-id="'+a.id+
+     '">Reply</button></div>':'<p class="pa-sub">Replies are off.</p>')+
+    '</div>'}).join(''):
+   '<p class="pa-sub pa-empty">No announcements yet.</p>')+'</div>';
+ if(canManage(g))html+='<div class="pa-card" style="margin-top:12px">'+
+  '<h3>Publish announcement</h3>'+
+  field('grAnnTitle','Title','')+area('grAnnBody','Announcement','')+
+  '<label class="pa-label">Attachment (optional)</label>'+
+  '<input class="pa-input" type="file" id="grAnnFile" accept="image/*,video/*,audio/*,.pdf,.doc,.docx">'+
+  '<label class="pa-check"><input type="checkbox" id="grAnnReplies" checked>'+
+  '<span>Allow replies</span></label>'+
+  '<div id="grRecBox-ann"></div>'+
+  '<button class="pa-btn" data-grp="ann-publish">Publish & notify members</button></div>';
+ return html;
+}
+function eventsHtml(g){
+ var evs=childRecs('group_event',g.id)
+  .filter(function(e){return e.status!=='removed'})
+  .sort(function(a,b){
+   return new Date(meta(a).when||a.created_at)-new Date(meta(b).when||b.created_at)});
+ var html='<div class="pa-card"><h3>📅 Group events</h3>'+
+  (evs.length?evs.map(function(e){var m=meta(e);
+   var rsvps=childRecs('group_event_rsvp',e.id);
+   var mine=rsvps.filter(function(r){
+    return String(meta(r).profile_id)===meId()})[0];
+   return '<div class="pa-row"><div class="pa-grow"><b>'+esc(e.title)+'</b>'+
+    (m.cover?'<img src="'+esc(m.cover)+'" style="width:100%;border-radius:14px;margin:8px 0" alt="">':'')+
+    '<p class="pa-sub">'+esc(e.body||'')+'<br>📅 '+esc(fmt(m.when))+
+    (m.end?' – '+esc(fmt(m.end)):'')+' • 📍 '+esc(m.location||'—')+
+    (m.online?' • <a target="_blank" rel="noopener" href="'+esc(m.online)+
+     '">Online link</a>':'')+'<br>'+esc(m.category||'')+
+    ' • Going: '+rsvps.filter(function(r){return r.status==='going'}).length+
+    ' • Declined: '+rsvps.filter(function(r){return r.status==='declined'}).length+
+    '</p><div class="pa-btns">'+
+    '<button class="pa-btn small" data-grp="event-rsvp" data-id="'+e.id+
+    '" data-v="going">'+(mine&&mine.status==='going'?'Going ✓':'Confirm attendance')+'</button>'+
+    '<button class="pa-btn ghost small" data-grp="event-rsvp" data-id="'+e.id+
+    '" data-v="declined">Decline</button>'+
+    '<button class="pa-btn ghost small" data-grp="event-remind" data-id="'+e.id+
+    '">🔔 Reminder</button>'+
+    (canManage(g)?'<button class="pa-btn danger small" data-grp="event-delete" data-id="'+
+     e.id+'">Delete</button>':'')+
+    '</div></div></div>'}).join(''):
+   '<p class="pa-sub pa-empty">No events yet.</p>')+'</div>';
+ if(canManage(g))html+='<div class="pa-card" style="margin-top:12px">'+
+  '<h3>Create event</h3>'+
+  field('grEvTitle','Event title','')+area('grEvDesc','Description','')+
+  sel('grEvCat','Category',CATS,'Prayer')+
+  field('grEvWhen','Start','','datetime-local')+
+  field('grEvEnd','End','','datetime-local')+
+  field('grEvLoc','Location','')+field('grEvOnline','Online meeting link','')+
+  field('grEvCover','Cover image URL','')+
+  '<button class="pa-btn" data-grp="event-create">Create & notify members</button></div>';
+ return html;
+}
+function memberRow(g,x,manage){
+ var p=prof(x.id);
+ var online=p&&p.last_seen_at&&
+  Date.now()-new Date(p.last_seen_at).getTime()<150000;
+ var actions='';
+ if(manage&&x.id!==meId()&&x.role!=='owner'){
+  if(x.status==='pending')
+   actions='<button class="pa-btn small" data-grp="member-approve" data-id="'+x.id+'">Approve</button>'+
+    '<button class="pa-btn ghost small" data-grp="member-decline" data-id="'+x.id+'">Decline</button>';
+  else if(x.status==='active')
+   actions=sel('grRole-'+x.id,'Role',
+    [['member','Member'],['moderator','Moderator'],['admin','Administrator']],
+    x.role)+
+    '<button class="pa-btn ghost small" data-grp="member-role" data-id="'+x.id+'">Set role</button>'+
+    '<button class="pa-btn ghost small" data-grp="member-warn" data-id="'+x.id+'">Warn</button>'+
+    '<button class="pa-btn ghost small" data-grp="member-suspend" data-id="'+x.id+'">Suspend</button>'+
+    '<button class="pa-btn ghost small" data-grp="member-remove" data-id="'+x.id+'">Remove</button>'+
+    '<button class="pa-btn danger small" data-grp="member-ban" data-id="'+x.id+'">Ban</button>';
+  else if(x.status==='suspended')
+   actions='<button class="pa-btn small" data-grp="member-restore" data-id="'+x.id+'">Restore</button>'+
+    '<button class="pa-btn ghost small" data-grp="member-remove" data-id="'+x.id+'">Remove</button>';
+  else if(x.status==='banned'||x.status==='removed')
+   actions='<button class="pa-btn ghost small" data-grp="member-restore" data-id="'+x.id+'">Restore</button>';
+ }
+ return '<div class="pa-row">'+av(nameOf(x.id),p&&p.photo_url,1)+
+  '<div class="pa-grow"><b>'+esc(nameOf(x.id))+'</b> '+
+  '<span class="pa-badge '+(x.role==='owner'?'gold':'')+'">'+esc(x.role)+'</span> '+
+  '<span class="pa-badge '+(x.status==='active'?'':'red')+'">'+esc(x.status)+'</span>'+
+  '<p class="pa-sub">'+(online?'🟢 Online now':'')+
+  ' Joined '+esc(fmt(x.joined))+'</p>'+
+  (x.id!==meId()?'<div class="pa-btns" style="margin:0">'+
+   '<button class="pa-btn ghost small" data-grp="report-member" data-id="'+x.id+'">Report</button>'+
+   '<button class="pa-btn ghost small" data-grp="block-member" data-id="'+x.id+'">'+
+   (blockedByMe(x.id)?'Unblock':'Block')+'</button></div>':'')+
+  (actions?'<div class="pa-btns">'+actions+'</div>':'')+
+  '</div></div>';
+}
+function membersHtml(g){
+ var q=D.memberSearch.toLowerCase();
+ var mem=members(g).filter(function(x){
+  return x.status==='active'&&
+  (!q||nameOf(x.id).toLowerCase().indexOf(q)>-1)});
+ return '<div class="pa-card"><h3>👥 Members ('+mem.length+')</h3>'+
+  '<input class="pa-input" id="grMemberSearch" placeholder="Search members…" value="'+
+  esc(D.memberSearch)+'">'+
+  (mem.length?mem.map(function(x){return memberRow(g,x,false)}).join(''):
+   '<p class="pa-sub">No members found.</p>')+'</div>';
+}
+function inviteLink(inv){
+ return location.origin+location.pathname+'?groupInvite='+
+  encodeURIComponent(meta(inv).token);}
+function invitesHtml(g){
+ var invs=childRecs('group_invite',g.id)
+  .filter(function(i){return i.status!=='removed'});
+ return '<h4 style="margin-top:16px">✉️ Invitation links</h4>'+
+  (invs.length?invs.map(function(inv){var m=meta(inv);
+   var expired=m.expires&&new Date(m.expires)<new Date();
+   var full=m.maxUses&&(m.uses||0)>=m.maxUses;
+   var state=inv.status!=='active'?'revoked':expired?'expired':full?'used up':'active';
+   var link=inviteLink(inv);
+   return '<div class="pa-row"><div class="pa-grow">'+
+    '<span class="pa-badge '+(state==='active'?'':'red')+'">'+state+'</span>'+
+    '<p class="gr-link">'+esc(link)+'</p>'+
+    '<p class="pa-sub">Expires '+esc(m.expires?fmt(m.expires):'never')+
+    ' • Uses '+(m.uses||0)+(m.maxUses?' / '+m.maxUses:'')+
+    ' • Role '+esc(m.role||'member')+'</p>'+
+    (state==='active'?'<img class="gr-qr" alt="Invitation QR code" src="'+
+     'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+
+     encodeURIComponent(link)+'">':'')+
+    '<div class="pa-btns">'+
+    '<button class="pa-btn ghost small" data-grp="invite-copy" data-link="'+esc(link)+'">Copy link</button>'+
+    '<button class="pa-btn ghost small" data-grp="invite-whatsapp" data-link="'+esc(link)+'">WhatsApp</button>'+
+    (inv.status==='active'?'<button class="pa-btn danger small" data-grp="invite-revoke" data-id="'+inv.id+'">Revoke</button>':'')+
+    '</div></div></div>'}).join(''):
+   '<p class="pa-sub">No invitation links yet.</p>')+
+  sel('grInvDays','Link expiry (days)',[['1','1 day'],['7','7 days'],
+   ['30','30 days'],['0','Never']],'7')+
+  field('grInvMax','Usage limit (0 = unlimited)','0','number')+
+  sel('grInvRole','Join as',[['member','Member'],
+   ['moderator','Moderator'],['admin','Administrator']],'member')+
+  '<button class="pa-btn" data-grp="invite-create">Generate invitation link & QR</button>'+
+  '<h4 style="margin-top:16px">Invite a person</h4>'+
+  '<input class="pa-input" id="grInviteSearch" placeholder="Search AirPreaching users…">'+
+  '<div id="grInviteResults"></div>'+
+  '<div class="pa-btns"><button class="pa-btn ghost small" data-grp="invite-whatsapp-new">'+
+  'Invite someone new via WhatsApp</button></div>';
+}
+function manageHtml(g){
+ if(!canModerate(g))
+  return '<div class="pa-card pa-empty">Leaders only.</div>';
+ var m=meta(g),mem=members(g);
+ var pending=mem.filter(function(x){return x.status==='pending'});
+ var others=mem.filter(function(x){return x.status!=='pending'});
+ var reports=childRecs('group_report',g.id)
+  .filter(function(r){return r.status==='open'});
+ var audits=childRecs('group_audit',g.id).slice(0,20);
+ var html='<div class="pa-card"><h3>🛡️ Manage group</h3>';
+ if(canManage(g)){
+  html+=field('grEditName','Group name',g.title)+
+   area('grEditDesc','Description',g.body||'')+
+   sel('grEditCat','Category',CATS,gCategory(g))+
+   sel('grEditPrivacy','Privacy',[['public','Public'],['private','Private'],
+    ['invite','Invitation-only']],gPrivacy(g))+
+   sel('grEditJoin','Joining',[['request','Request to join'],
+    ['direct','Join directly']],m.joinMode||'request')+
+   '<label class="pa-check"><input type="checkbox" id="grEditDiscoverable"'+
+   (m.discoverable!==false?' checked':'')+
+   '><span>Discoverable (private groups)</span></label>'+
+   field('grEditPhoto','Group photo URL',gPhoto(g))+
+   field('grEditLocation','Location',m.location||'')+
+   area('grEditRules','Group rules',m.rules||'')+
+   area('grEditWelcome','Welcome message',m.welcome||'')+
+   area('grEditPurpose','Purpose',m.purpose||'')+
+   field('grEditLink','Website / external link',m.link||'')+
+   '<p class="pa-sub">Changing privacy never exposes earlier private '+
+   'conversations: chat stays members-only in the database.</p>'+
+   '<div class="pa-btns"><button class="pa-btn" data-grp="edit-save">Save settings</button>'+
+   '<button class="pa-btn ghost" data-grp="pin-list">'+
+   (m.pinnedList?'📌 Unpin from my list':'📌 Pin in my list')+'</button></div>';
+  if(myRole(g)==='owner'){
+   html+='<h4 style="margin-top:16px">Transfer ownership</h4>'+
+    '<input class="pa-input" id="grTransferSearch" placeholder="Search members…">'+
+    '<div id="grTransferResults"></div>'+
+    '<div class="pa-btns">'+
+    '<button class="pa-btn ghost" data-grp="archive">'+
+    (g.status==='archived'?'Unarchive group':'Archive group')+'</button>'+
+    '<button class="pa-btn danger" data-grp="delete-group">Delete group</button></div>';
+  }
+ }
+ html+='</div>';
+ html+='<div class="pa-card" style="margin-top:12px"><h3>Member management</h3>'+
+  '<input class="pa-input" id="grMemberSearch" placeholder="Search members…" value="'+
+  esc(D.memberSearch)+'">'+
+  (pending.length?'<h4>Pending requests ('+pending.length+')</h4>'+
+   pending.map(function(x){return memberRow(g,x,true)}).join(''):'')+
+  others.filter(function(x){
+   return !D.memberSearch||
+   nameOf(x.id).toLowerCase().indexOf(D.memberSearch.toLowerCase())>-1})
+  .map(function(x){return memberRow(g,x,canManage(g))}).join('')+'</div>';
+ if(canManage(g))
+  html+='<div class="pa-card" style="margin-top:12px">'+invitesHtml(g)+'</div>';
+ html+='<div class="pa-card" style="margin-top:12px"><h3>🚩 Reports ('+
+  reports.length+')</h3>'+
+  (reports.length?reports.map(function(r){var rm=meta(r);
+   return '<div class="pa-row"><div class="pa-grow"><b>'+
+    esc(rm.targetType||'report')+'</b><p class="pa-sub">'+esc(r.body||'')+
+    '<br>By '+esc(nameOf(r.created_by))+' • '+esc(fmt(r.created_at))+'</p></div>'+
+    '<button class="pa-btn ghost small" data-grp="report-resolve" data-id="'+r.id+
+    '">Resolve</button></div>'}).join(''):
+   '<p class="pa-sub">No open reports.</p>')+
+  '<h4 style="margin-top:14px">Moderation & activity history</h4>'+
+  (audits.length?audits.map(function(a){
+   return '<p class="pa-sub">• <b>'+esc(a.title)+'</b> '+esc(a.body||'')+
+    ' — '+esc(meta(a).actor||'')+' • '+esc(fmt(a.created_at))+'</p>'}).join(''):
+   '<p class="pa-sub">No activity recorded yet.</p>')+'</div>';
+ return html;
+}
+function myInvitations(){
+ var out=[];
+ D.records.filter(function(r){return r.kind==='group_member'&&
+  String(meta(r).profile_id)===meId()&&r.status==='invited'})
+ .forEach(function(r){
+  var g=groupById(r.parent_id);if(g)out.push({g:g,rec:r})});
+ return out;
+}
+function invitationsHtml(){
+ var invs=myInvitations();
+ var html='<div class="pa-card"><h3>✉️ Group invitations</h3>'+
+  (invs.length?invs.map(function(x){
+   return '<div class="pa-row">'+av(x.g.title,gPhoto(x.g),1)+
+    '<div class="pa-grow"><b>'+esc(x.g.title)+'</b>'+
+    '<p class="pa-sub">'+esc(x.g.body||'')+'</p></div>'+
+    '<div class="pa-btns" style="margin:0">'+
+    '<button class="pa-btn small" data-grp="invite-accept" data-id="'+x.g.id+'">Accept</button>'+
+    '<button class="pa-btn ghost small" data-grp="invite-decline" data-id="'+x.g.id+'">Decline</button>'+
+    '</div></div>'}).join(''):
+   '<p class="pa-sub pa-empty">No invitations waiting.</p>')+'</div>';
+ if(D.inviteToken){
+  var inv=D.records.filter(function(r){return r.kind==='group_invite'&&
+   meta(r).token===D.inviteToken})[0];
+  var g=inv?groupById(inv.parent_id):null;
+  html+='<div class="pa-card" style="margin-top:12px"><h3>Invitation link</h3>'+
+   (g?'<p class="pa-sub">You were invited to <b>'+esc(g.title)+'</b>.</p>'+
+    '<button class="pa-btn" data-grp="invite-link-accept">Accept invitation</button>':
+    '<p class="pa-sub">This invitation link is not valid anymore.</p>')+'</div>';
+ }
+ return html;
+}
+async function ensureConv(g){
+ if(g.conversation_id)return g.conversation_id;
+ var ch=churchById(gChurchId(g));
+ var ins=await sb.from('conversations').insert({
+  title:g.title,
+  subtitle:(gType(g)==='church'?'Church Group':'Independent Group')+
+   (ch?' • '+ch.name:''),
+  kind:'group',church_id:gChurchId(g)?+gChurchId(g):null,
+  privacy:'members',color:'#14532D',online:true}).select().limit(1);
+ if(ins.error)throw ins.error;
+ var conv=ins.data[0];
+ await updateRec(g,{conversation_id:conv.id});
+ await syncConvMembers(g);
+ return conv.id;
+}
+async function syncConvMembers(g){
+ if(!g.conversation_id)return;
+ var ids=activeIds(g);
+ try{
+  var cur=await sb.from('conversation_members').select('*')
+   .eq('conversation_id',g.conversation_id).limit(2000);
+  var have={};(cur.data||[]).forEach(function(c){
+   have[String(c.profile_id)]=c});
+  var add=ids.filter(function(id){return !have[id]});
+  if(add.length)await sb.from('conversation_members').insert(
+   add.map(function(id){return{conversation_id:g.conversation_id,
+    profile_id:id,member_name:nameOf(id),role:'member',status:'joined'}}));
+  for(var i=0;i<ids.length;i++){
+   var c=have[ids[i]];
+   if(c&&c.status!=='joined')
+    await sb.from('conversation_members').update({status:'joined'})
+     .eq('id',c.id);
+  }
+  var gone=(cur.data||[]).filter(function(c){
+   return ids.indexOf(String(c.profile_id))<0&&c.status==='joined'});
+  for(var j=0;j<gone.length;j++)
+   await sb.from('conversation_members').update({status:'removed'})
+    .eq('id',gone[j].id);
+ }catch(e){}
+}
+async function setMember(g,pid,status,role,extra){
+ var existing=memberRecs(g).filter(function(r){
+  return String(meta(r).profile_id)===String(pid)})[0];
+ var m=Object.assign({},existing?meta(existing):{},
+  {profile_id:String(pid),role:role||(existing?meta(existing).role:'member'),
+   joined:(existing&&meta(existing).joined)||new Date().toISOString()},
+  extra||{});
+ var rec;
+ if(existing)rec=await updateRec(existing,{status:status,meta:m});
+ else rec=await insertRec('group_member',{parent_id:+g.id,
+  church_id:gChurchId(g)?+gChurchId(g):null,status:status,
+  title:nameOf(pid),meta:m});
+ /* keep legacy church_group meta.members in sync for v36 */
+ var gm=Object.assign({},meta(g));
+ gm.members=activeIds(g);
+ try{await updateRec(g,{meta:gm})}catch(e){}
+ await syncConvMembers(g);
+ return rec;
+}
+async function openGroup(id,view){
+ var g=groupById(id);if(!g)return;
+ D.openId=g.id;D.view=view||'chat';D.replyTo=null;D.editMsg=null;
+ D.thread=[];render();
+ if(canSeeContent(g)){
+  try{
+   await ensureConv(g);
+   await syncConvMembers(g);
+   await loadThread(g);
+  }catch(e){toast('Could not open group chat')}
+ }
+ render();
+}
+async function loadThread(g){
+ g=g||groupById(D.openId);if(!g||!g.conversation_id)return;
+ var res=await sb.from('messages').select('*')
+  .eq('conversation_id',g.conversation_id)
+  .order('created_at',{ascending:true}).limit(500);
+ D.thread=res.data||[];
+ try{localStorage.setItem('apGrpRead-'+g.conversation_id,
+  String(Date.now()))}catch(e){}
+ if(D.latest[String(g.conversation_id)])
+  D.latest[String(g.conversation_id)].unread=0;
+ try{await sb.from('messages')
+  .update({read_at:new Date().toISOString()})
+  .eq('conversation_id',g.conversation_id)
+  .neq('sender_profile_id',me.id).is('read_at',null)}catch(e){}
+}
+async function insertMessage(g,fields){
+ var convId=await ensureConv(g);
+ var row=Object.assign({conversation_id:convId,
+  sender_profile_id:me.id,author:myName(),role:myRole(g)||'member',
+  kind:'text',body:'',delivered_at:new Date().toISOString()},fields||{});
+ var r=await sb.from('messages').insert(row).select().limit(1);
+ if(r.error)throw r.error;
+ try{await sb.from('conversations')
+  .update({last_message_at:new Date().toISOString()}).eq('id',convId)}catch(e){}
+ return r.data&&r.data[0];
+}
+function mentionedIds(g,text){
+ var ids=[];
+ members(g).forEach(function(x){
+  if(x.status!=='active'||x.id===meId())return;
+  var first=nameOf(x.id).split(/\s+/)[0];
+  if(first&&new RegExp('@'+first.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i')
+   .test(text))ids.push(x.id)});
+ return ids;
+}
+async function notifyMembers(g,title,body,cat,onlyIds){
+ var ids=(onlyIds||activeIds(g)).filter(function(id){
+  return prefAllows(g,cat||'messages')||onlyIds});
+ await notify(ids,title,body,'group');
+}
+var SUPA_URL='https://hykgbqlgcsqedknmikus.supabase.co';
+var SUPA_KEY='sb_publishable_fViNupy05B0KUJt5gBuXkQ_IB_x1vr1';
+function uploadWithProgress(file,boxId){
+ return new Promise(async function(resolve,reject){
+  var sess=await sb.auth.getSession();
+  var tok=sess&&sess.data&&sess.data.session?sess.data.session.access_token:null;
+  if(!tok){reject(new Error('Sign in again to upload'));return}
+  var safe=file.name.replace(/[^\w.\-]+/g,'_');
+  var path=me.id+'/'+Date.now()+'-'+safe;
+  var box=$(boxId);
+  if(box)box.innerHTML='<p class="pa-sub">Uploading '+esc(file.name)+'…</p>'+
+   '<div class="pa-progress"><i id="grUpBar"></i></div>';
+  var xhr=new XMLHttpRequest();
+  xhr.open('POST',SUPA_URL+'/storage/v1/object/message-attachments/'+
+   path.split('/').map(encodeURIComponent).join('/'));
+  xhr.setRequestHeader('Authorization','Bearer '+tok);
+  xhr.setRequestHeader('apikey',SUPA_KEY);
+  xhr.setRequestHeader('Content-Type',file.type||'application/octet-stream');
+  xhr.setRequestHeader('x-upsert','false');
+  xhr.upload.onprogress=function(e){
+   if(e.lengthComputable){var bar=$('grUpBar');
+    if(bar)bar.style.width=Math.round(e.loaded/e.total*100)+'%'}};
+  xhr.onload=function(){
+   if(xhr.status>=200&&xhr.status<300)resolve(path);
+   else reject(new Error('Upload failed ('+xhr.status+')'))};
+  xhr.onerror=function(){reject(new Error('Upload failed — check connection'))};
+  xhr.send(file);
+ });
+}
+async function handleMediaFile(g,file,kind,duration,attempt){
+ if(!file)return;
+ try{
+  var path=await uploadWithProgress(file,'grRecBox');
+  var mk=kind||(file.type.indexOf('video/')===0?'video':
+   file.type.indexOf('audio/')===0?'voice':'file');
+  await insertMessage(g,{
+   kind:mk==='voice'?'voice':'text',
+   body:mk==='video'?'🎥 Video note':'',
+   reply_to_id:D.replyTo?D.replyTo.id:null,
+   attachment_bucket:'message-attachments',attachment_path:path,
+   attachment_mime:file.type||'',attachment_name:file.name});
+  D.replyTo=null;
+  await notifyMembers(g,'👥 '+g.title,
+   myName()+' sent a '+(mk==='file'?'file':mk+' note')+'.','messages');
+  await loadThread(g);render();toast('Sent ✓');
+ }catch(e){
+  if(!attempt&&confirm('Upload failed. Retry?'))
+   return handleMediaFile(g,file,kind,duration,1);
+  toast((e&&e.message)||'Upload failed');
+ }
+}
+function fmtDur(sec){sec=Math.max(0,Math.round(sec));
+ return Math.floor(sec/60)+':'+(sec%60<10?'0':'')+(sec%60)}
+function stopRecTracks(){if(D.rec&&D.rec.stream)
+ D.rec.stream.getTracks().forEach(function(t){t.stop()})}
+async function startRecord(kind){
+ var box=$('grRecBox');if(!box)return;
+ if(!window.isSecureContext||!navigator.mediaDevices||!window.MediaRecorder){
+  toast('Recording needs the secure https://airpreaching.com address');return}
+ try{
+  var facing=(D.rec&&D.rec.facing)||'user';
+  var stream=await navigator.mediaDevices.getUserMedia(
+   kind==='video'?{audio:true,video:{facingMode:facing}}:{audio:true});
+  var mimes=kind==='video'?
+   ['video/mp4','video/webm;codecs=vp9,opus','video/webm']:
+   ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+  var mime=mimes.filter(function(t){
+   return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)})[0]||'';
+  var rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+  D.rec={kind:kind,stream:stream,rec:rec,chunks:[],facing:facing,
+   started:Date.now(),pausedMs:0,pauseAt:0,timer:null,blob:null,url:null};
+  rec.ondataavailable=function(e){if(e.data.size)D.rec.chunks.push(e.data)};
+  rec.onstop=function(){
+   stopRecTracks();clearInterval(D.rec.timer);
+   var type=(rec.mimeType||mime||(kind==='video'?'video/webm':'audio/webm')).split(';')[0];
+   D.rec.blob=new Blob(D.rec.chunks,{type:type});
+   D.rec.url=URL.createObjectURL(D.rec.blob);
+   D.rec.duration=fmtDur((Date.now()-D.rec.started-D.rec.pausedMs)/1000);
+   var b=$('grRecBox');if(!b)return;
+   b.innerHTML='<div class="pa-note"><b>Preview — '+D.rec.duration+'</b><br>'+
+    (kind==='video'?
+     '<video controls playsinline src="'+D.rec.url+'" style="width:100%;border-radius:14px"></video>':
+     '<audio controls src="'+D.rec.url+'" style="width:100%"></audio>')+
+    '<div class="pa-btns"><button class="pa-btn small" data-grp="rec-send">Send '+
+    kind+' note</button>'+
+    '<button class="pa-btn ghost small" data-grp="rec-again">Re-record</button>'+
+    '<button class="pa-btn danger small" data-grp="rec-cancel">Delete</button></div></div>';
+  };
+  rec.start(250);
+  box.innerHTML='<div class="pa-note">'+(kind==='video'?
+    '<video id="grRecLive" autoplay muted playsinline style="width:100%;border-radius:14px;background:#04150F"></video>':'')+
+   '<b style="color:#B42318">● Recording <span id="grRecTime">0:00</span></b>'+
+   '<div class="pa-btns"><button class="pa-btn ghost small" data-grp="rec-pause">⏸ Pause</button>'+
+   '<button class="pa-btn small" data-grp="rec-stop">⏹ Stop & preview</button>'+
+   (kind==='video'?'<button class="pa-btn ghost small" data-grp="rec-switch">🔄 Switch camera</button>':'')+
+   '<button class="pa-btn danger small" data-grp="rec-cancel">Cancel</button></div></div>';
+  if(kind==='video'){var v=$('grRecLive');if(v)v.srcObject=stream}
+  D.rec.timer=setInterval(function(){
+   var el=$('grRecTime');if(!el)return;
+   var secs=(Date.now()-D.rec.started-D.rec.pausedMs-
+    (D.rec.pauseAt?Date.now()-D.rec.pauseAt:0))/1000;
+   el.textContent=fmtDur(secs)},500);
+ }catch(e){
+  toast(e&&e.name==='NotAllowedError'?
+   'Microphone/camera blocked — allow access for airpreaching.com':
+   'Could not start recording: '+((e&&e.message)||e));
+ }
+}
+function bindThread(){
+ document.querySelectorAll('[data-grp-media]').forEach(async function(el){
+  var path=el.getAttribute('data-grp-media'),mime=el.getAttribute('data-mime')||'';
+  try{
+   var r=await sb.storage.from('message-attachments')
+    .createSignedUrl(path,3600);
+   var url=r.data&&r.data.signedUrl;if(!url)throw new Error('no url');
+   el.innerHTML=/^video/.test(mime)?
+    '<video controls playsinline src="'+url+'"></video>':
+    /^audio/.test(mime)?'<audio controls src="'+url+'"></audio>':
+    '<img src="'+url+'" alt="Photo">';
+  }catch(e){el.innerHTML='Attachment unavailable.'}
+ });
+ var ta=$('grText');
+ if(ta)ta.addEventListener('input',function(){sendTyping()});
+}
+var typingChan=null,lastTyping=0;
+function sendTyping(){
+ var g=groupById(D.openId);
+ if(!g||!g.conversation_id||Date.now()-lastTyping<2500)return;
+ lastTyping=Date.now();
+ try{
+  if(!typingChan)typingChan=sb.channel('grp-typing',{config:{broadcast:{self:false}}});
+  typingChan.send({type:'broadcast',event:'typing',
+   payload:{conv:String(g.conversation_id),from:meId(),name:myName()}});
+ }catch(e){}
+}
+function subscribe(){
+ if(D.rt||!window.sb||!window.me)return;D.rt=true;
+ try{
+  sb.channel('ap-groups-'+me.id)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},
+    function(p){var m=p.new;if(!m)return;
+     var g=groupById(D.openId);
+     if(g&&String(m.conversation_id)===String(g.conversation_id)&&
+      String(m.sender_profile_id)!==meId())loadThread(g).then(render);
+     else if(D.loaded&&$('s-groups')&&$('s-groups').classList.contains('active'))
+      loadData(true).then(render);
+    })
+   .on('broadcast',{event:'typing'},function(p){
+    var d=p.payload;if(!d||String(d.from)===meId())return;
+    D.typing[d.conv]=d.name||'Someone';
+    var g=groupById(D.openId);
+    if(g&&String(g.conversation_id)===String(d.conv))render();
+    setTimeout(function(){delete D.typing[d.conv];
+     var g2=groupById(D.openId);
+     if(g2&&String(g2.conversation_id)===String(d.conv))render()},3500);
+   })
+   .subscribe();
+ }catch(e){}
+}
+function checkInviteLink(){
+ try{
+  var t=new URLSearchParams(location.search).get('groupInvite');
+  if(t&&D.inviteToken!==t){
+   D.inviteToken=t;
+   if(window.me){ensureScreen();D.tab='invitations';
+    if(window.AP)AP.show('groups');render()}
+  }
+ }catch(e){}
+}
+function onInput(e){
+ var id=e.target.id;
+ if(id==='grSearch'){D.search=e.target.value;
+  var pos=e.target.selectionStart;render();
+  var n=$('grSearch');if(n){n.focus();n.setSelectionRange(pos,pos)}}
+ if(id==='grMsgSearch'){D.msgSearch=e.target.value;
+  var p2=e.target.selectionStart;render();
+  var n2=$('grMsgSearch');if(n2){n2.focus();n2.setSelectionRange(p2,p2)}}
+ if(id==='grMemberSearch'){D.memberSearch=e.target.value;
+  var p3=e.target.selectionStart;render();
+  var n3=$('grMemberSearch');if(n3){n3.focus();n3.setSelectionRange(p3,p3)}}
+ if(id==='grInviteSearch'||id==='grTransferSearch'){
+  var box=$(id==='grInviteSearch'?'grInviteResults':'grTransferResults');
+  var q=e.target.value.toLowerCase();if(!box)return;
+  var g=groupById(D.openId);
+  var pool=id==='grTransferSearch'&&g?
+   members(g).filter(function(x){return x.status==='active'})
+    .map(function(x){return x.id}):
+   Object.keys(D.profiles);
+  box.innerHTML=pool.filter(function(pid){
+   return pid!==meId()&&nameOf(pid).toLowerCase().indexOf(q)>-1})
+  .slice(0,8).map(function(pid){
+   return '<div class="pa-row">'+av(nameOf(pid),prof(pid)&&prof(pid).photo_url,1)+
+    '<div class="pa-grow"><b>'+esc(nameOf(pid))+'</b></div>'+
+    '<button class="pa-btn small" data-grp="'+
+    (id==='grInviteSearch'?'invite-person':'transfer-to')+
+    '" data-id="'+pid+'">'+
+    (id==='grInviteSearch'?'Invite':'Transfer')+'</button></div>'}).join('');
+ }
+}
+function onChange(e){
+ var g=groupById(D.openId);
+ if(e.target.id==='grFile'&&g&&e.target.files[0])
+  handleMediaFile(g,e.target.files[0]);
+}
+async function createGroup(){
+ var name=val('grName'),desc=val('grDesc'),type=val('grType');
+ if(!name){toast('Add a group name');return}
+ if(!desc){toast('Add a group description');return}
+ var churchId=null;
+ if(type==='church'){
+  churchId=val('grChurch');
+  if(!churchId){toast('Select your church first');return}
+  if(!churchAdminOf(churchId)){
+   toast('Only church administrators can create Church Groups');return}
+ }
+ var photo=val('grPhoto');
+ var pf=$('grPhotoFile');
+ if(pf&&pf.files&&pf.files[0]){
+  try{var path=await uploadWithProgress(pf.files[0],'grRecBox-create');
+   var signed=await sb.storage.from('message-attachments')
+    .createSignedUrl(path,31536000);
+   photo=(signed.data&&signed.data.signedUrl)||photo;
+  }catch(e){toast('Photo upload failed — group will use initials')}
+ }
+ var g=await insertRec('group',{
+  title:name,body:desc,church_id:churchId?+churchId:null,
+  meta:{type:type,church_id:churchId?+churchId:null,owner:meId(),
+   category:val('grCat'),privacy:val('grPrivacy'),
+   joinMode:val('grJoin'),discoverable:checked('grDiscoverable'),
+   photo:photo,location:val('grLocation'),rules:val('grRules'),
+   welcome:val('grWelcome'),purpose:val('grPurpose'),link:val('grLink'),
+   members:[meId()],pinned:[]}});
+ await setMember(g,meId(),'active','owner');
+ await ensureConv(g);
+ if(val('grWelcome'))
+  await insertMessage(g,{kind:'text',body:'🙏 '+val('grWelcome')});
+ await audit(g,'Group created',name);
+ toast('Group created ✓');
+ D.tab='my';await openGroup(g.id,'chat');
+}
+async function acceptInviteLink(){
+ var inv=D.records.filter(function(r){return r.kind==='group_invite'&&
+  meta(r).token===D.inviteToken})[0];
+ if(!inv){toast('Invitation link is not valid');return}
+ var g=groupById(inv.parent_id),m=meta(inv);
+ if(!g||inv.status!=='active'){toast('Invitation was revoked');return}
+ if(m.expires&&new Date(m.expires)<new Date()){
+  toast('Invitation link expired');return}
+ if(m.maxUses&&(m.uses||0)>=m.maxUses){
+  toast('Invitation link has reached its usage limit');return}
+ var existing=myMember(g);
+ if(existing&&existing.status==='banned'){
+  toast('You cannot join this group');return}
+ await setMember(g,meId(),'active',m.role||'member');
+ await updateRec(inv,{meta:Object.assign({},m,{uses:(m.uses||0)+1})});
+ await audit(g,'Joined via invitation',myName());
+ await notifyMembers(g,'👥 '+g.title,myName()+' joined the group.','members');
+ D.inviteToken=null;
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ toast('Welcome to '+g.title+' 🙏');
+ await openGroup(g.id,'chat');
+}
+async function onClick(e){
+ var el=e.target.closest('[data-grp]');if(!el)return;
+ var act=el.getAttribute('data-grp'),id=el.getAttribute('data-id');
+ var g=groupById(D.openId);
+ try{
+ if(act==='back'){if(window.AP)AP.show('chats');return}
+ if(act==='tab'){D.tab=el.getAttribute('data-tab');D.openId=null;render();return}
+ if(act==='type-filter'){D.typeFilter=el.getAttribute('data-v');render();return}
+ if(act==='cat-filter'){D.cat=el.getAttribute('data-v');render();return}
+ if(act==='open'){await openGroup(id,'chat');return}
+ if(act==='close'){D.openId=null;D.thread=[];await loadData(true);render();return}
+ if(act==='view'){D.view=el.getAttribute('data-v');
+  if(D.view==='chat'&&g)await loadThread(g);render();return}
+ if(act==='create'){await createGroup();return}
+ if(act==='invite-link-accept'){await acceptInviteLink();return}
+ if(!g)return;
+ if(act==='join-direct'){
+  await setMember(g,meId(),'active','member');
+  await audit(g,'Member joined',myName());
+  await notifyMembers(g,'👥 '+g.title,myName()+' joined the group.','members');
+  toast('Welcome to '+g.title+' 🙏');await openGroup(g.id,'chat');return}
+ if(act==='join-request'){
+  await setMember(g,meId(),'pending','member');
+  var leaders=members(g).filter(function(x){
+   return x.status==='active'&&['owner','admin'].indexOf(x.role)>-1})
+   .map(function(x){return x.id});
+  await notify(leaders,'👥 Group join request',
+   myName()+' requested to join '+g.title+'.','group');
+  toast('Request sent — a leader will review it 🙏');render();return}
+ if(act==='leave'){
+  if(!confirm('Leave '+g.title+'?'))return;
+  await setMember(g,meId(),'left','member');
+  await audit(g,'Member left',myName());
+  D.openId=null;toast('You left '+g.title);render();return}
+ if(act==='call'){
+  var kind=el.getAttribute('data-kind');
+  if(!window.__apStartLive){toast('Live calling is not available');return}
+  await notifyMembers(g,'📞 '+g.title,
+   myName()+' started a group '+kind.toLowerCase()+
+   ' call. Open Live to join.','messages');
+  await audit(g,'Group call started',kind);
+  await __apStartLive(g.title+' — group '+kind.toLowerCase()+' call',
+   {audioOnly:kind==='Audio'});
+  return}
+ if(act==='mute'){
+  var pr=myPref(g);
+  await savePref(g,Object.assign({},pr,{muted:!pr.muted}));
+  toast(pr.muted?'Group unmuted 🔔':'Group muted 🔇');render();return}
+ if(act==='pref-save'){
+  var cats={};
+  document.querySelectorAll('[data-grp-pref]').forEach(function(c){
+   cats[c.getAttribute('data-grp-pref')]=c.checked});
+  await savePref(g,{muted:checked('grPrefMuted'),cats:cats});
+  toast('Notification preferences saved ✓');render();return}
+ if(act==='send-text'){
+  var text=val('grText');
+  if(D.editMsg){
+   var up=await sb.from('messages')
+    .update({body:text,edited:true}).eq('id',D.editMsg.id);
+   if(up.error)throw up.error;D.editMsg=null;
+  }else{
+   if(!text)return;
+   await insertMessage(g,{kind:'text',body:text,
+    reply_to_id:D.replyTo?D.replyTo.id:null});
+   var mentions=mentionedIds(g,text);
+   if(mentions.length)
+    await notify(mentions,'👥 Mentioned in '+g.title,
+     myName()+': '+text.slice(0,120),'group');
+   if(D.replyTo&&String(D.replyTo.sender_profile_id)!==meId())
+    await notify([D.replyTo.sender_profile_id],'↩ Reply in '+g.title,
+     myName()+': '+text.slice(0,120),'group');
+   D.replyTo=null;
+   await notifyMembers(g,'👥 '+g.title,myName()+': '+text.slice(0,120),
+    'messages');
+  }
+  await loadThread(g);render();return}
+ if(act==='reply'){D.replyTo=D.thread.filter(function(m){
+  return String(m.id)===String(id)})[0];render();return}
+ if(act==='reply-cancel'){D.replyTo=null;render();return}
+ if(act==='edit-msg'){D.editMsg=D.thread.filter(function(m){
+  return String(m.id)===String(id)})[0];render();return}
+ if(act==='edit-cancel'){D.editMsg=null;render();return}
+ if(act==='delete-msg'||act==='mod-remove-msg'){
+  if(!confirm('Delete this message?'))return;
+  var del=await sb.from('messages').update({deleted:true,body:''})
+   .eq('id',id);
+  if(del.error)throw del.error;
+  if(act==='mod-remove-msg')await audit(g,'Message removed',myName());
+  await loadThread(g);render();return}
+ if(act==='react'){
+  var msg=D.thread.filter(function(m){return String(m.id)===String(id)})[0];
+  var reactions=Object.assign({},msg.reactions||{});
+  var em=el.getAttribute('data-e');
+  var list=(reactions[em]||[]).map(String);
+  var ix=list.indexOf(meId());
+  if(ix>-1)list.splice(ix,1);else list.push(meId());
+  reactions[em]=list;
+  var ru=await sb.from('messages').update({reactions:reactions}).eq('id',id);
+  if(ru.error)throw ru.error;
+  if(ix<0&&String(msg.sender_profile_id)!==meId())
+   await notify([msg.sender_profile_id],'👥 '+g.title,
+    myName()+' reacted '+em+' to your message.','group');
+  await loadThread(g);render();return}
+ if(act==='pin'){
+  var gm=Object.assign({},meta(g));
+  gm.pinned=(gm.pinned||[]).map(String);
+  var pi=gm.pinned.indexOf(String(id));
+  if(pi>-1)gm.pinned.splice(pi,1);else gm.pinned.push(String(id));
+  await updateRec(g,{meta:gm});render();return}
+ if(act==='forward'){D.fwdMsg=D.thread.filter(function(m){
+  return String(m.id)===String(id)})[0];render();return}
+ if(act==='forward-cancel'){D.fwdMsg=null;render();return}
+ if(act==='forward-to'){
+  var target=groupById(id),src=D.fwdMsg;
+  await insertMessage(target,{kind:src.kind,body:src.body||'',
+   attachment_bucket:src.attachment_bucket,
+   attachment_path:src.attachment_path,
+   attachment_mime:src.attachment_mime,
+   attachment_name:src.attachment_name});
+  D.fwdMsg=null;toast('Forwarded to '+target.title+' ✓');render();return}
+ if(act==='download'){
+  var sr=await sb.storage.from('message-attachments')
+   .createSignedUrl(el.getAttribute('data-path'),3600);
+  if(sr.data&&sr.data.signedUrl)window.open(sr.data.signedUrl,'_blank');
+  else toast('Attachment unavailable');return}
+ if(act==='rec-voice'){await startRecord('voice');return}
+ if(act==='rec-video'){await startRecord('video');return}
+ if(act==='rec-pause'){
+  if(D.rec&&D.rec.rec.state==='recording'){
+   D.rec.rec.pause();D.rec.pauseAt=Date.now();el.textContent='▶ Resume'}
+  else if(D.rec&&D.rec.rec.state==='paused'){
+   D.rec.rec.resume();D.rec.pausedMs+=Date.now()-D.rec.pauseAt;
+   D.rec.pauseAt=0;el.textContent='⏸ Pause'}
+  return}
+ if(act==='rec-stop'){if(D.rec)D.rec.rec.stop();return}
+ if(act==='rec-switch'){
+  var facing=D.rec&&D.rec.facing==='user'?'environment':'user';
+  if(D.rec){stopRecTracks();clearInterval(D.rec.timer);
+   D.rec={facing:facing}}
+  await startRecord('video');return}
+ if(act==='rec-again'){await startRecord(D.rec.kind);return}
+ if(act==='rec-cancel'){
+  if(D.rec){try{D.rec.rec.stop()}catch(e){}stopRecTracks();
+   clearInterval(D.rec.timer);D.rec=null}
+  var box=$('grRecBox');if(box)box.innerHTML='';return}
+ if(act==='rec-send'){
+  var ext=D.rec.blob.type.indexOf('mp4')>-1?'mp4':
+   D.rec.blob.type.indexOf('ogg')>-1?'ogg':'webm';
+  var file=new File([D.rec.blob],
+   (D.rec.kind==='video'?'video-note.':'voice-note.')+ext,
+   {type:D.rec.blob.type});
+  await handleMediaFile(g,file,D.rec.kind,D.rec.duration);return}
+ if(act==='ann-publish'){
+  if(!val('grAnnTitle')){toast('Add an announcement title');return}
+  var att={};
+  var af=$('grAnnFile');
+  if(af&&af.files&&af.files[0]){
+   var ap=await uploadWithProgress(af.files[0],'grRecBox-ann');
+   att={attachment_path:ap,attachment_mime:af.files[0].type,
+    attachment_name:af.files[0].name};
+  }
+  await insertRec('group_announcement',{parent_id:+g.id,
+   church_id:gChurchId(g)?+gChurchId(g):null,
+   title:val('grAnnTitle'),body:val('grAnnBody'),
+   meta:Object.assign({repliesEnabled:checked('grAnnReplies'),
+    reactions:{}},att)});
+  await audit(g,'Announcement published',val('grAnnTitle'));
+  await notifyMembers(g,'📣 '+g.title,val('grAnnTitle'),'announcements');
+  toast('Announcement published ✓');render();return}
+ if(act==='ann-delete'){
+  var ann=childRecs('group_announcement',g.id)
+   .filter(function(a){return String(a.id)===String(id)})[0];
+  await updateRec(ann,{status:'removed'});render();return}
+ if(act==='ann-react'){
+  var ann2=childRecs('group_announcement',g.id)
+   .filter(function(a){return String(a.id)===String(id)})[0];
+  var am=Object.assign({},meta(ann2));
+  am.reactions=Object.assign({},am.reactions||{});
+  var ae=el.getAttribute('data-e');
+  var al=(am.reactions[ae]||[]).map(String);
+  var ai=al.indexOf(meId());
+  if(ai>-1)al.splice(ai,1);else al.push(meId());
+  am.reactions[ae]=al;
+  await updateRec(ann2,{meta:am});render();return}
+ if(act==='ann-reply'){
+  var rt=val('grAnnReply-'+id);if(!rt)return;
+  await insertRec('group_ann_reply',{parent_id:+id,body:rt,
+   church_id:gChurchId(g)?+gChurchId(g):null,meta:{group_id:String(g.id)}});
+  render();return}
+ if(act==='event-create'){
+  if(!val('grEvTitle')||!val('grEvWhen')){
+   toast('Add event title and start time');return}
+  await insertRec('group_event',{parent_id:+g.id,
+   church_id:gChurchId(g)?+gChurchId(g):null,
+   title:val('grEvTitle'),body:val('grEvDesc'),
+   meta:{category:val('grEvCat'),
+    when:new Date(val('grEvWhen')).toISOString(),
+    end:val('grEvEnd')?new Date(val('grEvEnd')).toISOString():'',
+    location:val('grEvLoc'),online:val('grEvOnline'),
+    cover:val('grEvCover')}});
+  await audit(g,'Event created',val('grEvTitle'));
+  await notifyMembers(g,'📅 '+g.title,'New event: '+val('grEvTitle'),'events');
+  toast('Event created ✓');render();return}
+ if(act==='event-rsvp'){
+  var old=childRecs('group_event_rsvp',id).filter(function(r){
+   return String(meta(r).profile_id)===meId()})[0];
+  var st=el.getAttribute('data-v');
+  if(old)await updateRec(old,{status:st});
+  else await insertRec('group_event_rsvp',{parent_id:+id,status:st,
+   title:'RSVP',meta:{profile_id:meId(),name:myName(),
+    group_id:String(g.id)}});
+  toast(st==='going'?'Attendance confirmed ✓':'Declined');render();return}
+ if(act==='event-remind'){
+  var ev=childRecs('group_event',g.id)
+   .filter(function(x){return String(x.id)===String(id)})[0];
+  await insertRec('group_notif_pref',{parent_id:+g.id,
+   title:'Event reminder',meta:{profile_id:meId(),event_id:String(id),
+    remindAt:meta(ev).when}});
+  toast('Reminder set 🔔 '+fmt(meta(ev).when));return}
+ if(act==='event-delete'){
+  var ev2=childRecs('group_event',g.id)
+   .filter(function(x){return String(x.id)===String(id)})[0];
+  await updateRec(ev2,{status:'removed'});
+  await notifyMembers(g,'📅 '+g.title,'Event cancelled: '+ev2.title,'events');
+  render();return}
+ }catch(err){toast('Something went wrong: '+((err&&err.message)||err))}
+}
+async function savePref(g,pref){
+ var existing=childRecs('group_notif_pref',g.id).filter(function(r){
+  return String(meta(r).profile_id)===meId()&&!meta(r).event_id})[0];
+ var m=Object.assign({},pref,{profile_id:meId()});
+ if(existing)await updateRec(existing,{meta:m});
+ else await insertRec('group_notif_pref',{parent_id:+g.id,
+  title:'Notification preferences',meta:m});
+}
+async function onClick2(e){
+ var el=e.target.closest('[data-grp]');if(!el)return;
+ var act=el.getAttribute('data-grp'),id=el.getAttribute('data-id');
+ var g=groupById(D.openId);
+ try{
+ if(act==='invite-accept'||act==='invite-decline'){
+  var gg=groupById(id);if(!gg)return;
+  if(act==='invite-accept'){
+   await setMember(gg,meId(),'active','member');
+   await audit(gg,'Invitation accepted',myName());
+   toast('Welcome to '+gg.title+' 🙏');await openGroup(gg.id,'chat');
+  }else{
+   await setMember(gg,meId(),'declined','member');
+   toast('Invitation declined');render();
+  }
+  return}
+ if(!g)return;
+ if(act==='edit-save'){
+  var gm=Object.assign({},meta(g),{
+   category:val('grEditCat'),privacy:val('grEditPrivacy'),
+   joinMode:val('grEditJoin'),discoverable:checked('grEditDiscoverable'),
+   photo:val('grEditPhoto'),location:val('grEditLocation'),
+   rules:val('grEditRules'),welcome:val('grEditWelcome'),
+   purpose:val('grEditPurpose'),link:val('grEditLink')});
+  await updateRec(g,{title:val('grEditName')||g.title,
+   body:val('grEditDesc'),meta:gm});
+  await audit(g,'Group settings updated',g.title);
+  toast('Group settings saved ✓');render();return}
+ if(act==='pin-list'){
+  var pm=Object.assign({},meta(g));pm.pinnedList=!pm.pinnedList;
+  await updateRec(g,{meta:pm});render();return}
+ if(act==='archive'){
+  await updateRec(g,{status:g.status==='archived'?'active':'archived'});
+  await audit(g,g.status==='archived'?'Group archived':'Group unarchived',g.title);
+  toast(g.status==='archived'?'Group archived':'Group active again');
+  render();return}
+ if(act==='delete-group'){
+  if(!confirm('Delete '+g.title+'? Members will lose access.'))return;
+  await audit(g,'Group deleted',g.title);
+  await updateRec(g,{status:'deleted'});
+  D.openId=null;D.tab='my';toast('Group deleted');render();return}
+ if(act==='transfer-to'){
+  if(!confirm('Transfer ownership of '+g.title+' to '+nameOf(id)+'?'))return;
+  var tm=Object.assign({},meta(g),{owner:String(id),leader:String(id),
+   leader_name:nameOf(id)});
+  await updateRec(g,{meta:tm});
+  await setMember(g,id,'active','owner');
+  await setMember(g,meId(),'active','admin');
+  await audit(g,'Ownership transferred',nameOf(id));
+  await notify([id],'👥 '+g.title,
+   'You are now the owner of '+g.title+'.','group');
+  toast('Ownership transferred ✓');render();return}
+ if(act==='invite-create'){
+  if(D.view!=='manage'){D.view='manage';render();return}
+  var days=+val('grInvDays')||0;
+  var token=Math.random().toString(36).slice(2)+
+   Math.random().toString(36).slice(2);
+  await insertRec('group_invite',{parent_id:+g.id,
+   church_id:gChurchId(g)?+gChurchId(g):null,title:'Invitation',
+   meta:{token:token,
+    expires:days?new Date(Date.now()+days*86400000).toISOString():'',
+    maxUses:+val('grInvMax')||0,uses:0,role:val('grInvRole')||'member'}});
+  await audit(g,'Invitation link created','');
+  toast('Invitation link created ✓');render();return}
+ if(act==='invite-revoke'){
+  var inv=childRecs('group_invite',g.id)
+   .filter(function(i){return String(i.id)===String(id)})[0];
+  await updateRec(inv,{status:'revoked'});
+  await audit(g,'Invitation revoked','');render();return}
+ if(act==='invite-copy'){
+  var link=el.getAttribute('data-link');
+  if(navigator.clipboard)await navigator.clipboard.writeText(link);
+  toast('Invitation link copied ✓');return}
+ if(act==='invite-whatsapp'){
+  window.open('https://wa.me/?text='+encodeURIComponent(
+   'Join '+g.title+' on AirPreaching: '+el.getAttribute('data-link')),'_blank');
+  return}
+ if(act==='invite-whatsapp-new'){
+  window.open('https://wa.me/?text='+encodeURIComponent(
+   'Join '+g.title+' on AirPreaching. Create your free Personal Account, '+
+   'then open Groups and accept the invitation: '+location.origin),'_blank');
+  return}
+ if(act==='invite-person'){
+  var ex=myMember(g);
+  var target=members(g).filter(function(x){return x.id===String(id)})[0];
+  if(target&&target.status==='active'){toast('Already a member');return}
+  if(target&&target.status==='banned'){toast('This person is banned');return}
+  await setMember(g,id,'invited','member');
+  await notify([id],'✉️ Group invitation',
+   myName()+' invited you to join '+g.title+'.','group');
+  await audit(g,'Member invited',nameOf(id));
+  toast('Invitation sent to '+nameOf(id)+' ✓');render();return}
+ if(act.indexOf('member-')===0){
+  var target2=members(g).filter(function(x){return x.id===String(id)})[0];
+  if(!target2)return;
+  var map={'member-approve':['active',target2.role,'Membership approved'],
+   'member-decline':['declined','member','Membership declined'],
+   'member-suspend':['suspended',target2.role,'Membership suspended'],
+   'member-remove':['removed','member','Member removed'],
+   'member-ban':['banned','member','Member banned'],
+   'member-restore':['active','member','Membership restored']};
+  if(act==='member-role'){
+   var role=val('grRole-'+id)||'member';
+   await setMember(g,id,'active',role);
+   await audit(g,'Role changed',nameOf(id)+' → '+role);
+   await notify([id],'👥 '+g.title,
+    'Your role in '+g.title+' is now '+role+'.','group');
+   toast('Role updated ✓');render();return}
+  if(act==='member-warn'){
+   var reason=prompt('Warning message for '+nameOf(id)+':',
+    'Please follow the group rules.');
+   if(!reason)return;
+   await audit(g,'Member warned',nameOf(id)+': '+reason);
+   await notify([id],'⚠️ '+g.title,reason,'group');
+   toast('Warning sent');return}
+  var cfg=map[act];if(!cfg)return;
+  if((act==='member-remove'||act==='member-ban')&&
+   !confirm(cfg[2]+': '+nameOf(id)+'?'))return;
+  await setMember(g,id,cfg[0],cfg[1]);
+  await audit(g,cfg[2],nameOf(id));
+  await notify([id],'👥 '+g.title,cfg[2]+' in '+g.title+'.','group');
+  if(act==='member-approve')
+   await notifyMembers(g,'👥 '+g.title,
+    nameOf(id)+' joined the group.','members');
+  toast(cfg[2]+' ✓');render();return}
+ if(act==='report-group'||act==='report-member'||act==='report-msg'){
+  var reason2=prompt('Why are you reporting this?');
+  if(!reason2)return;
+  await insertRec('group_report',{parent_id:+g.id,
+   church_id:gChurchId(g)?+gChurchId(g):null,status:'open',
+   title:'Report',body:reason2,
+   meta:{targetType:act.replace('report-',''),targetId:id||String(g.id),
+    group_id:String(g.id)}});
+  toast('Report sent to group leaders ✓');return}
+ if(act==='report-resolve'){
+  var rep=childRecs('group_report',g.id)
+   .filter(function(r){return String(r.id)===String(id)})[0];
+  await updateRec(rep,{status:'resolved'});
+  await audit(g,'Report resolved','');render();return}
+ if(act==='block-member'){
+  if(blockedByMe(id)){
+   var blk=D.records.filter(function(r){
+    return r.kind==='personal_block'&&
+    String(meta(r).blocker)===meId()&&
+    String(meta(r).blocked)===String(id)})[0];
+   if(blk)await updateRec(blk,{status:'removed',
+    meta:Object.assign({},meta(blk),{blocked:''})});
+   toast(nameOf(id)+' unblocked');
+  }else{
+   await insertRec('personal_block',{title:'Block',
+    meta:{blocker:meId(),blocked:String(id)}});
+   toast(nameOf(id)+' blocked');
+  }
+  render();return}
+ }catch(err){toast('Something went wrong: '+((err&&err.message)||err))}
+}
+function injectEntries(){
+ var list=$('chatList');
+ if(list&&list.parentNode&&!$('grEntryChats')){
+  var b=document.createElement('button');
+  b.id='grEntryChats';b.className='pa-entry';b.type='button';
+  b.innerHTML='<span style="font-size:26px">👥</span><span><b>Groups</b>'+
+   '<small>Church groups & independent groups — chat, announcements, events.</small></span>'+
+   '<span class="go">Open</span>';
+  b.addEventListener('click',function(){openGroups('my')});
+  var ps=$('psEntryChats');
+  list.parentNode.insertBefore(b,ps?ps.nextSibling:list);
+ }
+ var menu=document.querySelector('#s-profile .menu');
+ if(menu&&!$('grEntryProfile')){
+  var pb=document.createElement('button');
+  pb.id='grEntryProfile';pb.type='button';
+  pb.innerHTML='<span class="mic" style="background:#EAF4EC;color:#14532D">👥</span>'+
+   'Groups<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+  pb.addEventListener('click',function(){openGroups('my')});
+  menu.insertBefore(pb,menu.firstChild);
+ }
+}
+setInterval(function(){
+ injectEntries();
+ var v=document.querySelector('#vcVer');
+ if(v&&v.textContent!=='v38')v.textContent='v38';
+ if(window.me&&!D.loaded)loadData(false);
+},1200);
+ensureScreen();injectEntries();
+document.addEventListener('click',function(e){
+ var s=$('s-groups');
+ if(s&&s.contains(e.target))onClick2(e);
+});
+window.__apGroups38=true;
+window.__apGroups={open:openGroups,loadData:loadData,state:D,
+ canSeeGroup:canSeeGroup,canSeeContent:canSeeContent,
+ members:members,myRole:myRole};
 })();
 </script>
 

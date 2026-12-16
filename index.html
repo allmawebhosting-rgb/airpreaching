@@ -9171,7 +9171,9 @@ function checkSession(){
     liveMode:function(){return liveMode},sb:function(){return sb},
     liveJoinedId:function(){return liveJoinedId},livePresencePeople:function(){return livePresencePeople},isLiveHost:function(){return isLiveHost},liveAttending:function(){return liveAttending},
     currentConv:function(){return currentConv},churches:function(){return churches},
-    conversations:function(){return conversations}};
+    conversations:function(){return conversations},
+    memberships:function(){return memberships},
+    convMembers:function(){return convMembers}};
   Object.keys(props).forEach(function(k){
     try{Object.defineProperty(window,k,{configurable:true,get:props[k]});}catch(e){}});
   window.toast=toast;window.esc=esc;window.initials=initials;window.myName=myName;
@@ -9180,6 +9182,7 @@ function checkSession(){
   window.disconnectLive=disconnectLive;window.attachLiveTrack=attachLiveTrack;
   window.renderLive=renderLive;window.joinLive=joinLive;window.openModuleB=openModuleB;window.copyText=copyText;
   window.renderChurchLiveBar=renderChurchLiveBar;
+  window.__apStartCall=startCall;
   window.__apSetLiveStream=function(s2){liveStream=s2;if(s2)liveJoinedId=s2.id;joinLivePresence();renderLiveActionBar();};
   window.__apConvId=function(){return currentConv?currentConv.id:null;};
   window.__apPostLiveComment=async function(text){
@@ -10103,7 +10106,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v34';
+window.__AP_VERSION='v35';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -11460,5 +11463,1612 @@ window.__apPhoneSignup33=true;
 #allowContactsBtn{min-height:58px;font-size:17px;font-weight:900;border-radius:999px}
 @media(max-width:380px){#s-account h2{font-size:27px}#pjPhone{font-size:18px!important}}
 </style>
+<style id="apPastoral35">
+/* v35 Pastor Account & Guided Pastoral Chat — compact premium chat-first */
+#s-pastoral{background:linear-gradient(180deg,#F7F3E8,#FAF8F2 220px);overflow-y:auto}
+.pa-wrap{max-width:1120px;margin:0 auto;padding:14px 14px calc(28px + env(safe-area-inset-bottom,0px))}
+.pa-head{display:flex;align-items:center;gap:12px;padding:6px 2px 12px}
+.pa-back{width:42px;height:42px;border-radius:50%;border:1px solid rgba(20,83,45,.14);background:#fff;font-size:22px;color:#14532D;flex:none;box-shadow:0 4px 14px rgba(6,46,32,.08)}
+.pa-head h2{margin:0;font-size:24px;letter-spacing:-.4px;color:#123528}
+.pa-head p{margin:2px 0 0;color:#6B7A6E;font-size:13px;font-weight:700}
+.pa-ver{margin-left:auto;background:#14532D;color:#F3D98B;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:900}
+.pa-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.pa-tabs::-webkit-scrollbar{display:none}
+.pa-tab{flex:none;border:1.5px solid rgba(20,83,45,.16);background:#fff;color:#14532D;border-radius:999px;padding:9px 15px;font-weight:900;font-size:13.5px}
+.pa-tab.on{background:linear-gradient(135deg,#14532D,#1E6B43);color:#fff;border-color:#D9B45E;box-shadow:0 8px 20px rgba(20,83,45,.22)}
+.pa-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.pa-grid{grid-template-columns:1fr 1fr}.pa-grid3{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1024px){.pa-grid3{grid-template-columns:repeat(3,1fr)}}
+.pa-card{background:#fff;border:1px solid rgba(20,83,45,.1);border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(6,46,32,.06)}
+.pa-card h3{margin:0 0 6px;font-size:17px;color:#123528}
+.pa-card h4{margin:0 0 6px;font-size:15px;color:#123528}
+.pa-sub{color:#6B7A6E;font-size:13px;line-height:1.55;margin:4px 0}
+.pa-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+@media(min-width:760px){.pa-stats{grid-template-columns:repeat(6,1fr)}}
+.pa-stat{background:linear-gradient(150deg,#14532D,#0B3D24);color:#fff;border-radius:18px;padding:14px 10px;text-align:center}
+.pa-stat b{display:block;font-size:24px;color:#F3D98B}
+.pa-stat small{font-size:11px;font-weight:800;opacity:.9;line-height:1.25;display:block}
+.pa-person{display:flex;gap:12px;align-items:flex-start}
+.pa-av{width:56px;height:56px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:19px;background:linear-gradient(145deg,#2E8B5E,#14532D);overflow:hidden;border:2px solid #D9B45E}
+.pa-av img{width:100%;height:100%;object-fit:cover}
+.pa-av.sm{width:42px;height:42px;font-size:15px}
+.pa-badge{display:inline-flex;align-items:center;gap:4px;background:#EAF4EC;color:#14532D;border:1px solid rgba(20,83,45,.18);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:900}
+.pa-badge.gold{background:#FBF3DC;color:#8A6D2F;border-color:#E7CF8F}
+.pa-badge.red{background:#FDECEC;color:#B42318;border-color:#F3B8B2}
+.pa-badge.blue{background:#E3EBEF;color:#2F5D7C;border-color:#B9CFDE}
+.pa-badge.grey{background:#F1F1EC;color:#5B665C;border-color:#DDDCD2}
+.pa-row{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid #EEF0E8}
+.pa-row:first-child{border-top:0}
+.pa-grow{flex:1;min-width:0}
+.pa-grow b{color:#123528}
+.pa-ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pa-btn{border:0;border-radius:999px;padding:11px 17px;font-weight:900;font-size:14px;background:linear-gradient(135deg,#14532D,#1E6B43);color:#fff;min-height:44px}
+.pa-btn.gold{background:linear-gradient(135deg,#D9B45E,#B98F35);color:#231A05}
+.pa-btn.ghost{background:#fff;color:#14532D;border:1.5px solid rgba(20,83,45,.22)}
+.pa-btn.danger{background:#B42318;color:#fff}
+.pa-btn.small{padding:8px 13px;min-height:38px;font-size:13px}
+.pa-btn:disabled{opacity:.55}
+.pa-input,.pa-select,.pa-area{width:100%;box-sizing:border-box;border:1.5px solid rgba(20,83,45,.18);border-radius:14px;padding:12px 14px;font-size:16px;background:#fff;color:#123528;margin:6px 0 12px}
+.pa-area{min-height:84px;resize:vertical}
+.pa-label{font-size:13px;font-weight:900;color:#14532D;display:block;margin-top:10px}
+.pa-check{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #EEF0E8;font-size:14px;color:#24382C}
+.pa-check input{width:20px;height:20px;accent-color:#14532D;flex:none;margin-top:1px}
+.pa-thread{display:flex;flex-direction:column;gap:10px;padding:6px 0}
+.pa-msg{max-width:86%;padding:11px 14px;border-radius:18px;background:#fff;border:1px solid rgba(20,83,45,.1);color:#1E3327;line-height:1.5;font-size:15px;box-shadow:0 3px 10px rgba(6,46,32,.05);word-break:break-word}
+.pa-msg.me{align-self:flex-end;background:#DFF0DF;border-color:rgba(20,83,45,.16);border-bottom-right-radius:6px}
+.pa-msg.them{align-self:flex-start;border-bottom-left-radius:6px}
+.pa-msg.sys{align-self:center;background:#FBF3DC;color:#6B5518;font-size:13px;font-weight:800;text-align:center;max-width:94%}
+.pa-msg small{display:block;color:#7A877C;font-size:11px;font-weight:800;margin-top:5px}
+.pa-msg video,.pa-msg img{max-width:100%;border-radius:14px;display:block}
+.pa-msg audio{width:230px;max-width:100%}
+.pa-svcgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media(min-width:760px){.pa-svcgrid{grid-template-columns:repeat(3,1fr)}}
+.pa-svc{text-align:left;background:#fff;border:1.5px solid rgba(20,83,45,.14);border-radius:18px;padding:14px;color:#123528;min-height:104px}
+.pa-svc:active,.pa-svc.on{border-color:#D9B45E;background:#FFFBEF;box-shadow:0 8px 20px rgba(20,83,45,.12)}
+.pa-svc .ic{font-size:24px;display:block;margin-bottom:6px}
+.pa-svc b{display:block;font-size:14.5px;line-height:1.3}
+.pa-svc small{color:#6B7A6E;line-height:1.4;display:block;margin-top:3px}
+.pa-choices{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pa-choice{border:1.5px solid rgba(20,83,45,.22);background:#fff;color:#14532D;border-radius:999px;padding:10px 15px;font-weight:900;min-height:44px}
+.pa-choice.on{background:#14532D;color:#fff;border-color:#D9B45E}
+.pa-composer{display:flex;gap:8px;align-items:flex-end;background:#fff;border:1px solid rgba(20,83,45,.12);border-radius:22px;padding:8px;box-shadow:0 8px 24px rgba(6,46,32,.08);position:sticky;bottom:8px;z-index:5}
+.pa-composer textarea{flex:1;border:0;outline:none;resize:none;font-size:16px;padding:10px 6px;max-height:120px;background:transparent;color:#123528}
+.pa-iconbtn{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(20,83,45,.18);background:#fff;font-size:19px;flex:none;color:#14532D}
+.pa-iconbtn.rec{background:#B42318;color:#fff;border-color:#B42318;animation:paPulse 1.1s infinite}
+@keyframes paPulse{50%{transform:scale(1.07)}}
+.pa-progress{height:8px;background:#EAF0E6;border-radius:999px;overflow:hidden;margin:8px 0}
+.pa-progress i{display:block;height:100%;background:linear-gradient(90deg,#14532D,#D9B45E);width:0;transition:width .2s}
+.pa-empty{text-align:center;color:#6B7A6E;padding:28px 18px;line-height:1.6}
+.pa-filter{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.pa-filter::-webkit-scrollbar{display:none}
+.pa-entry{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:linear-gradient(135deg,#14532D,#0B3D24);color:#fff;border:1px solid #D9B45E;border-radius:20px;padding:15px 16px;margin:4px 0 12px;box-shadow:0 12px 28px rgba(11,61,36,.25)}
+.pa-entry b{font-size:16px;display:block}
+.pa-entry small{color:#D8EBD8;line-height:1.4;display:block;margin-top:2px}
+.pa-entry .go{margin-left:auto;background:#D9B45E;color:#231A05;border-radius:999px;padding:9px 14px;font-weight:900;flex:none}
+.pa-guidedbar{display:flex;gap:8px;align-items:center;background:#0B3D24;color:#fff;padding:9px 12px;font-size:13px;font-weight:800}
+.pa-guidedbar button{margin-left:auto;background:#D9B45E;border:0;border-radius:999px;padding:8px 13px;font-weight:900;color:#231A05}
+.pa-kv{display:grid;grid-template-columns:118px 1fr;gap:6px 12px;font-size:14px;margin:10px 0}
+.pa-kv dt{color:#6B7A6E;font-weight:900}.pa-kv dd{margin:0;color:#1E3327;word-break:break-word}
+.pa-note{background:#FFFBEF;border:1px solid #E7CF8F;color:#6B5518;border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.55;margin:10px 0}
+@media(max-width:420px){.pa-stats{grid-template-columns:repeat(3,1fr)}.pa-msg{max-width:92%}.pa-head h2{font-size:21px}}
+</style>
+<script id="apPastoral35">
+/* v35 Pastor Account & Guided Pastoral Chat.
+   Reuses profiles / churches / church_memberships / conversations /
+   conversation_members / messages / module_records / notifications /
+   message-attachments storage. Pastoral records:
+   pastor_service_config, pastoral_request, pastoral_followup,
+   pastoral_audit. Private by app access rules; see pastoral-rls.sql
+   for the database policy tightening that must be applied in
+   Supabase (existing community tables allow signed-in reads). */
+(function(){
+'use strict';
+var SERVICES=[
+ {k:'prayer',icon:'🙏',label:'Prayer request',desc:'Ask your pastor to pray with you',q:[
+  {k:'need',q:'What would you like us to pray for?'},
+  {k:'details',q:'Would you like to share any more details?',optional:true},
+  {k:'sharing',q:'Should this stay private to your pastor, or may authorized pastoral staff also see it?',type:'choice',options:['Private to my pastor','Authorized pastoral staff may see it']},
+  {k:'followup',q:'Would you like the pastor to follow up with you?',type:'choice',options:['Yes, please follow up','No follow-up needed']}]},
+ {k:'counselling',icon:'🕊️',label:'Personal counselling',desc:'Private support and guidance',q:[
+  {k:'need',q:'What would you like to discuss? Share only what you are comfortable sharing.'},
+  {k:'method',q:'How would you prefer to communicate?',type:'choice',options:['Text chat','Voice notes','Video notes','Audio call','Video call','Meet in person']},
+  {k:'schedule',q:'Would you like to schedule a private counselling session?',type:'choice',options:['Yes, schedule a session','Chat first, then decide']},
+  {k:'available',q:'When are you available?',optional:true}]},
+ {k:'marriage',icon:'💍',label:'Marriage & relationships',desc:'Marriage and relationship counselling',q:[
+  {k:'need',q:'What would you like support with in your marriage or relationship?'},
+  {k:'together',q:'Would you like to talk alone first, or together with your spouse/partner?',type:'choice',options:['Alone first','Together']},
+  {k:'method',q:'How would you prefer to communicate?',type:'choice',options:['Text chat','Voice notes','Video notes','Meet in person']},
+  {k:'available',q:'When are you available?',optional:true}]},
+ {k:'family',icon:'🏠',label:'Family matters',desc:'Support for your family',q:[
+  {k:'need',q:'What family matter would you like support with?'},
+  {k:'who',q:'Who is involved? First names only are fine.',optional:true},
+  {k:'method',q:'How would you prefer to communicate?',type:'choice',options:['Text chat','Voice notes','Video notes','Meet in person']}]},
+ {k:'guidance',icon:'✝️',label:'Spiritual guidance',desc:'Grow in faith with guidance',q:[
+  {k:'need',q:'What spiritual matter would you like guidance about?'},
+  {k:'passage',q:'Is there a Bible passage or question involved?',optional:true},
+  {k:'method',q:'Would you prefer a written response or a meeting?',type:'choice',options:['Written response','Voice note response','Meeting']}]},
+ {k:'bible',icon:'📖',label:'Bible questions',desc:'Ask about Scripture',q:[
+  {k:'need',q:'What is your Bible question?'},
+  {k:'passage',q:'Which passage are you reading?',optional:true}]},
+ {k:'appointment',icon:'📅',label:'Personal appointment',desc:'Book time with your pastor',q:[
+  {k:'need',q:'What would you like to discuss at the appointment?'},
+  {k:'date',q:'Choose a date that works for you.',type:'date'},
+  {k:'time',q:'Choose a time.',type:'time'},
+  {k:'method',q:'How should you meet?',type:'choice',options:['In person','Audio call','Video call','Text chat']}]},
+ {k:'hospital',icon:'🏥',label:'Hospital visit',desc:'Request a visit and prayer',q:[
+  {k:'who',q:'Who needs the visit?'},
+  {k:'location',q:'Which hospital, and which ward if you know it?'},
+  {k:'reason',q:'What is the reason for the visit? Share only what you are comfortable sharing.'},
+  {k:'urgent',q:'Is this urgent?',type:'choice',options:['Urgent — today if possible','Not urgent']},
+  {k:'contact',q:'What is the best contact method?',type:'choice',options:['This chat','Phone call','WhatsApp']}]},
+ {k:'homevisit',icon:'🚪',label:'Home visit',desc:'Request a visit at home',q:[
+  {k:'who',q:'Who needs the visit?'},
+  {k:'location',q:'Where is the home? Area and directions the pastor needs.'},
+  {k:'reason',q:'What is the reason for the visit?'},
+  {k:'urgent',q:'Is this urgent?',type:'choice',options:['Urgent — today if possible','Not urgent']},
+  {k:'contact',q:'What is the best contact method?',type:'choice',options:['This chat','Phone call','WhatsApp']}]},
+ {k:'confession',icon:'🤲',label:'Confession & spiritual support',desc:'Private, without judgement',q:[
+  {k:'need',q:'You can share here privately. What is on your heart?'},
+  {k:'method',q:'How would you like the pastor to respond?',type:'choice',options:['Text chat','Voice note','Meet in person']}]},
+ {k:'testimony',icon:'✨',label:'Share a testimony',desc:'Tell what God has done',q:[
+  {k:'need',q:'What would you like to share? You can write it, or use a voice or video note.'},
+  {k:'sharing',q:'Should this stay private, or may the church consider sharing it?',type:'choice',options:['Keep private','Church may consider sharing it']},
+  {k:'consent',q:'If the church may share it: do you give explicit consent for possible public sharing?',type:'choice',options:['Yes, I consent to possible sharing','No — keep it private'],optional:true}]},
+ {k:'general',icon:'💬',label:'General conversation',desc:'Talk with your pastor',q:[
+  {k:'need',q:'What would you like to talk about?'}]}
+];
+var STATUS={new:['New','gold'],awaiting_pastor:['Awaiting Pastor','gold'],
+ in_progress:['In Progress','blue'],awaiting_member:['Awaiting Member Response','gold'],
+ transferred:['Transferred','blue'],scheduled:['Scheduled','blue'],
+ completed:['Completed',''],declined:['Declined','red']};
+var D={loaded:false,loading:false,pastors:{},pastorList:[],configs:{},requests:[],
+ followups:[],myMemberships:[],allMemberships:[],churches:[],tab:'overview',
+ filter:'all',detailId:null,guided:null,profileId:null,churchFilter:'',action:null,
+ messages:[],rec:null,rt:false};
+function $(id){return document.getElementById(id)}
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){if(window.AP&&AP.toast)AP.toast(m)}
+function meId(){return window.me?String(me.id):null}
+function myProfile(){return window.profile||null}
+function myName(){return window.myName?window.myName():'Member'}
+function isAdminMe(){return !!(myProfile()&&myProfile().is_admin)}
+function svc(k){return SERVICES.filter(function(s){return s.k===k})[0]||SERVICES[SERVICES.length-1]}
+function statusBadge(st){var s=STATUS[st]||[st||'New','grey'];
+ return '<span class="pa-badge '+s[1]+'">'+esc(s[0])+'</span>'}
+function fmtWhen(ts){if(!ts)return'';var d=new Date(ts);
+ return d.toLocaleDateString([],{day:'numeric',month:'short'})+' '+
+  d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function ago(ts){var s=(Date.now()-new Date(ts))/1000;
+ if(s<60)return'Just now';if(s<3600)return Math.floor(s/60)+'m ago';
+ if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
+function initials(n){var p=String(n||'?').trim().split(/\s+/);
+ return((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()}
+function avHtml(name,photo,sm){return '<span class="pa-av'+(sm?' sm':'')+'">'+
+ (photo?'<img loading="lazy" src="'+esc(photo)+'" alt="" onerror="this.remove()">':'')+
+ esc(initials(name))+'</span>'}
+function churchById(id){return D.churches.filter(function(c){return String(c.id)===String(id)})[0]||null}
+function churchName(id){var c=churchById(id);return c?c.name:'Church'}
+async function notify(ids,title,body,kind){
+ ids=(ids||[]).filter(function(id){return id&&String(id)!==meId()});
+ if(!ids.length)return;
+ if(window.__apNotifyMany){try{await __apNotifyMany(ids,title,body,kind||'pastoral','/');return}catch(e){}}
+ try{await sb.from('notifications').insert(ids.map(function(id){
+  return{profile_id:id,title:title,body:body,kind:kind||'pastoral'}}))}catch(e){}
+}
+async function audit(action,reqId,detail){
+ try{await sb.from('module_records').insert({kind:'pastoral_audit',
+  parent_id:reqId||null,created_by:me.id,title:action,body:detail||'',
+  status:'active',meta:{actor:myName()}})}catch(e){}
+ try{await sb.from('admin_audit_logs').insert({actor:myName(),
+  action:'Pastoral: '+action,entity:'pastoral_request',
+  entity_id:String(reqId||''),detail:detail||''})}catch(e){}
+}
+function roleIsPastoral(role){role=String(role||'').toLowerCase();
+ return role.indexOf('pastor')>-1||role.indexOf('leader')>-1||
+  role.indexOf('admin')>-1||role.indexOf('moderator')>-1||role.indexOf('owner')>-1}
+function amPastor(){
+ var p=myProfile();
+ if(p&&(p.account_type==='pastor'||p.account_type==='leader'||
+   p.account_type==='team'||p.is_admin))return true;
+ if(D.pastors[meId()])return true;
+ return D.myMemberships.some(function(m){return m.status==='approved'&&roleIsPastoral(m.role)});
+}
+function defaultConfig(){
+ var services={};SERVICES.forEach(function(s){
+  services[s.k]={enabled:true,description:s.desc,questions:'',
+   availability:'',methods:['Text','Voice note','Video note'],autoAccept:false}});
+ return{welcome:'',position:'Pastor',availability:'Available for pastoral care',
+  appointmentDays:'Monday to Saturday',appointmentTimes:'9:00 AM, 11:00 AM, 2:00 PM, 4:00 PM',
+  services:services};
+}
+function configFor(pastorId,churchId){
+ var rec=D.configs[pastorId+':'+(churchId||'')]||D.configs[pastorId+':']||null;
+ var base=defaultConfig();
+ if(rec&&rec.meta){
+  var m=rec.meta;
+  ['welcome','position','availability','appointmentDays','appointmentTimes']
+   .forEach(function(k){if(m[k]!=null)base[k]=m[k]});
+  if(m.services)SERVICES.forEach(function(s){
+   if(m.services[s.k])Object.assign(base.services[s.k],m.services[s.k])});
+ }
+ return base;
+}
+function pastorVerified(pa){
+ if(!pa)return false;
+ if(pa.profile&&pa.profile.is_admin)return true;
+ return pa.affiliations.some(function(a){
+  var c=churchById(a.church_id);
+  return c&&c.verified&&(a.owner||roleIsPastoral(a.role))});
+}
+async function loadData(force){
+ if(!window.sb||!window.me)return false;
+ if(D.loading)return false;
+ if(D.loaded&&!force)return true;
+ D.loading=true;
+ try{
+  var res=await Promise.all([
+   sb.from('profiles').select('id,full_name,display_name,photo_url,bio,account_type,is_admin,phone')
+    .in('account_type',['pastor','leader','team']).limit(300),
+   sb.from('churches').select('*').order('member_count',{ascending:false}).limit(200),
+   sb.from('church_memberships').select('*').eq('status','approved').limit(3000),
+   sb.from('module_records').select('*')
+    .in('kind',['pastor_service_config','pastoral_request','pastoral_followup'])
+    .order('created_at',{ascending:false}).limit(1200)
+  ]);
+  D.churches=(res[1].data&&res[1].data.length)?res[1].data:(window.churches||[]);
+  D.allMemberships=res[2].data||[];
+  D.myMemberships=D.allMemberships.filter(function(m){
+   return String(m.profile_id)===meId()});
+  var records=res[3].data||[];
+  D.configs={};D.requests=[];D.followups=[];
+  records.forEach(function(r){
+   if(r.kind==='pastor_service_config')
+    D.configs[r.created_by+':'+(r.church_id||'')]=r;
+   else if(r.kind==='pastoral_request')D.requests.push(r);
+   else if(r.kind==='pastoral_followup')D.followups.push(r);
+  });
+  var profiles={};
+  (res[0].data||[]).forEach(function(p){profiles[p.id]=p});
+  /* church owners are pastors even if account_type was never set */
+  var ownerIds=D.churches.map(function(c){return c.owner_profile_id})
+   .filter(function(id){return id&&!profiles[id]});
+  var memberPastorIds=D.allMemberships
+   .filter(function(m){return m.profile_id&&roleIsPastoral(m.role)&&!profiles[m.profile_id]})
+   .map(function(m){return m.profile_id});
+  var extraIds=Array.from(new Set(ownerIds.concat(memberPastorIds))).slice(0,300);
+  if(extraIds.length){
+   var ex=await sb.from('profiles')
+    .select('id,full_name,display_name,photo_url,bio,account_type,is_admin,phone')
+    .in('id',extraIds).limit(300);
+   (ex.data||[]).forEach(function(p){profiles[p.id]=p});
+  }
+  if(myProfile()&&amPastorProfileOnly())profiles[me.id]=Object.assign({},myProfile());
+  D.pastors={};
+  Object.keys(profiles).forEach(function(id){
+   var p=profiles[id];
+   var aff=[];
+   D.churches.forEach(function(c){
+    if(String(c.owner_profile_id)===String(id))
+     aff.push({church_id:c.id,role:'Senior Pastor',owner:true})});
+   D.allMemberships.forEach(function(m){
+    if(String(m.profile_id)===String(id)&&roleIsPastoral(m.role)&&
+      !aff.some(function(a){return String(a.church_id)===String(m.church_id)}))
+     aff.push({church_id:m.church_id,role:m.role,owner:false})});
+   D.pastors[id]={id:id,profile:p,
+    name:p.display_name||p.full_name||'Pastor',affiliations:aff};
+  });
+  D.pastorList=Object.keys(D.pastors).map(function(id){return D.pastors[id]})
+   .sort(function(a,b){return a.name.localeCompare(b.name)});
+  D.loaded=true;
+  return true;
+ }catch(e){toast('Could not load pastoral care: '+((e&&e.message)||e));return false}
+ finally{D.loading=false}
+}
+function amPastorProfileOnly(){var p=myProfile();
+ return !!(p&&(p.account_type==='pastor'||p.account_type==='leader'||
+  p.account_type==='team'||p.is_admin))}
+function reqMeta(r){return r.meta||{}}
+function canAccess(r){
+ var m=reqMeta(r),id=meId();if(!id)return false;
+ if(String(m.member_id)===id||String(m.pastor_id)===id||
+   String(m.assigned_to)===id)return true;
+ if((m.access||[]).map(String).indexOf(id)>-1)return true;
+ if(m.sharing==='staff'&&r.church_id)
+  return D.myMemberships.some(function(mm){
+   return String(mm.church_id)===String(r.church_id)&&
+    mm.status==='approved'&&roleIsPastoral(mm.role)});
+ return isAdminMe();
+}
+function visibleRequests(){return D.requests.filter(canAccess)}
+function pastorRequests(){
+ var id=meId();
+ return visibleRequests().filter(function(r){var m=reqMeta(r);
+  return String(m.pastor_id)===id||String(m.assigned_to)===id||
+   (m.sharing==='staff'&&String(m.member_id)!==id)});
+}
+function myRequests(){return visibleRequests().filter(function(r){
+ return String(reqMeta(r).member_id)===meId()})}
+function followupsFor(pastorId){
+ return D.followups.filter(function(f){
+  return String((f.meta||{}).pastor_id)===String(pastorId||meId())});
+}
+function stats(){
+ var reqs=amPastor()?pastorRequests():myRequests();
+ var now=Date.now();
+ var fu=followupsFor(meId()).filter(function(f){return f.status!=='done'});
+ return{
+  new:reqs.filter(function(r){return r.status==='new'}).length,
+  pending:reqs.filter(function(r){
+   return['new','awaiting_pastor','awaiting_member'].indexOf(r.status)>-1}).length,
+  active:reqs.filter(function(r){
+   return['in_progress','transferred','scheduled'].indexOf(r.status)>-1}).length,
+  appointments:reqs.filter(function(r){
+   var m=reqMeta(r);return r.status==='scheduled'||
+    (m.service_key==='appointment'&&['new','in_progress'].indexOf(r.status)>-1)}).length,
+  followDue:fu.filter(function(f){
+   return f.starts_at&&new Date(f.starts_at).getTime()<=now+86400000}).length,
+  completed:reqs.filter(function(r){return r.status==='completed'}).length,
+  total:reqs.length};
+}
+function ensureScreen(){
+ if($('s-pastoral'))return;
+ var sec=document.createElement('section');
+ sec.className='screen';sec.id='s-pastoral';
+ sec.innerHTML='<div class="pa-wrap">'+
+  '<div class="pa-head"><button class="pa-back" data-pa="back" aria-label="Back">‹</button>'+
+  '<div><h2>Pastoral Care</h2><p id="paHeadSub">Pastor account • guided chat • prayer &amp; counselling</p></div>'+
+  '<span class="pa-ver">v35</span></div>'+
+  '<div class="pa-tabs" id="paTabs"></div><div id="paBody"></div></div>';
+ var host=document.querySelector('main')||document.body;
+ host.appendChild(sec);
+ sec.addEventListener('click',onClick);
+ sec.addEventListener('change',onChange);
+ sec.addEventListener('submit',function(e){e.preventDefault()});
+}
+var TABS=[['overview','Overview'],['inbox','Inbox'],['pastors','Pastors'],
+ ['mine','My Requests'],['services','My Services'],['followups','Follow-ups'],
+ ['settings','Settings']];
+function renderTabs(){
+ var el=$('paTabs');if(!el)return;
+ var pastor=amPastor();
+ el.innerHTML=TABS.filter(function(t){
+   if(!pastor&&['inbox','services','followups','settings'].indexOf(t[0])>-1)return false;
+   return true}).map(function(t){
+  var badge='';
+  if(t[0]==='inbox'){var n=stats().new;if(n)badge=' ('+n+')'}
+  if(t[0]==='followups'){var f=stats().followDue;if(f)badge=' ('+f+')'}
+  return '<button class="pa-tab'+(D.tab===t[0]&&!D.detailId&&!D.guided&&!D.profileId?' on':'')+
+   '" data-pa="tab" data-tab="'+t[0]+'">'+t[1]+badge+'</button>'}).join('');
+}
+async function openPastoral(tab){
+ if(!window.me){toast('Sign in first');if(window.AP)AP.show('account');return}
+ ensureScreen();
+ if(tab)D.tab=tab;
+ D.detailId=null;D.guided=null;D.profileId=null;
+ if(window.AP)AP.show('pastoral');
+ var body=$('paBody');
+ if(body)body.innerHTML='<div class="pa-card pa-empty">Loading pastoral care…</div>';
+ await loadData(true);
+ render();
+ subscribeRealtime();
+}
+window.__apOpenPastoral=openPastoral;
+function render(){
+ ensureScreen();renderTabs();
+ var body=$('paBody');if(!body)return;
+ if(D.guided){body.innerHTML=guidedHtml();bindGuided();return}
+ if(D.detailId){body.innerHTML=detailHtml();bindDetail();return}
+ if(D.profileId){body.innerHTML=pastorProfileHtml(D.profileId);return}
+ if(D.tab==='inbox')body.innerHTML=inboxHtml();
+ else if(D.tab==='pastors')body.innerHTML=pastorsHtml();
+ else if(D.tab==='mine')body.innerHTML=requestListHtml(myRequests(),'My requests',
+   'Requests you sent to a pastor, with their status.');
+ else if(D.tab==='services')body.innerHTML=servicesHtml();
+ else if(D.tab==='followups')body.innerHTML=followupsHtml();
+ else if(D.tab==='settings')body.innerHTML=settingsHtml();
+ else body.innerHTML=overviewHtml();
+}
+function statGrid(){
+ var s=stats();
+ return '<div class="pa-stats">'+
+  [['New requests',s.new],['Pending',s.pending],['Active chats',s.active],
+   ['Appointments',s.appointments],['Follow-ups due',s.followDue],
+   ['Completed',s.completed]].map(function(x){
+   return '<div class="pa-stat"><b>'+x[1]+'</b><small>'+x[0]+'</small></div>'}).join('')+'</div>';
+}
+function overviewHtml(){
+ var pastor=amPastor();
+ var html=statGrid();
+ if(pastor){
+  var mePa=D.pastors[meId()];
+  html+='<div class="pa-grid"><div class="pa-card"><h3>Pastor dashboard</h3>'+
+   '<p class="pa-sub">Real requests from members — prayer, counselling, appointments, visits and testimonies.</p>'+
+   '<div class="pa-btns"><button class="pa-btn" data-pa="tab" data-tab="inbox">Open inbox</button>'+
+   '<button class="pa-btn ghost" data-pa="tab" data-tab="services">My services</button>'+
+   '<button class="pa-btn ghost" data-pa="tab" data-tab="followups">Follow-ups</button></div></div>';
+  html+='<div class="pa-card"><h3>Your pastoral profile</h3>'+
+   (mePa?pastorSummaryHtml(mePa):'<p class="pa-sub">Set your church, position, biography and availability so members can find you.</p>')+
+   '<div class="pa-btns"><button class="pa-btn gold" data-pa="tab" data-tab="settings">Edit profile &amp; availability</button></div></div></div>';
+  var recent=pastorRequests().slice(0,5);
+  html+='<div class="pa-card" style="margin-top:12px"><h3>Newest requests</h3>'+
+   (recent.length?recent.map(requestRowHtml).join(''):
+    '<p class="pa-sub">No pastoral requests yet. When a member writes to you, it will appear here and in your inbox.</p>')+'</div>';
+ }else{
+  html+='<div class="pa-card"><h3>Talk to your pastor</h3>'+
+   '<p class="pa-sub">Choose a pastor and start a guided, private conversation — prayer, counselling, a visit, an appointment, or simply talk. You can write, send a voice note, or record a video note.</p>'+
+   '<div class="pa-btns"><button class="pa-btn" data-pa="tab" data-tab="pastors">Choose a pastor</button>'+
+   '<button class="pa-btn ghost" data-pa="tab" data-tab="mine">My requests</button></div></div>';
+  var mine=myRequests().slice(0,5);
+  if(mine.length)html+='<div class="pa-card" style="margin-top:12px"><h3>Your recent requests</h3>'+
+   mine.map(requestRowHtml).join('')+'</div>';
+ }
+ return html;
+}
+function pastorSummaryHtml(pa){
+ var aff=pa.affiliations[0];
+ var cfg=configFor(pa.id,aff?aff.church_id:null);
+ return '<div class="pa-person">'+avHtml(pa.name,pa.profile.photo_url)+
+  '<div class="pa-grow"><b style="font-size:17px">'+esc(pa.name)+'</b> '+
+  (pastorVerified(pa)?'<span class="pa-badge gold">✓ Verified pastor</span>':
+   '<span class="pa-badge grey">Verification pending</span>')+
+  '<p class="pa-sub">'+esc(cfg.position||(aff?aff.role:'Pastor'))+
+  (aff?' • '+esc(churchName(aff.church_id)):'')+'</p>'+
+  '<p class="pa-sub">🟢 '+esc(cfg.availability||'Available for pastoral care')+'</p></div></div>';
+}
+function pastorsHtml(){
+ if(!D.pastorList.length)
+  return '<div class="pa-card pa-empty">No pastors are on AirPreaching yet.<br>When your pastor joins and sets up their church, they will appear here.</div>';
+ return '<div class="pa-grid">'+D.pastorList.map(function(pa){
+  var aff=pa.affiliations[0];
+  var cfg=configFor(pa.id,aff?aff.church_id:null);
+  var enabled=SERVICES.filter(function(s){return cfg.services[s.k].enabled});
+  return '<div class="pa-card">'+pastorSummaryHtml(pa)+
+   (pa.profile.bio?'<p class="pa-sub">'+esc(pa.profile.bio)+'</p>':'')+
+   '<p class="pa-sub">'+enabled.slice(0,5).map(function(s){
+     return s.icon+' '+esc(s.label)}).join(' • ')+
+   (enabled.length>5?' • +'+(enabled.length-5)+' more':'')+'</p>'+
+   '<div class="pa-btns">'+
+   (String(pa.id)===meId()?
+     '<button class="pa-btn" data-pa="tab" data-tab="inbox">My inbox</button>':
+     '<button class="pa-btn" data-pa="guided" data-pastor="'+pa.id+'">💬 Talk to pastor</button>'+
+     '<button class="pa-btn ghost" data-pa="profile" data-pastor="'+pa.id+'">View profile</button>')+
+   '</div></div>'}).join('')+'</div>';
+}
+function pastorProfileHtml(id){
+ var pa=D.pastors[id];
+ if(!pa)return '<div class="pa-card pa-empty">Pastor not found.</div>';
+ var aff=pa.affiliations[0];
+ var cfg=configFor(pa.id,aff?aff.church_id:null);
+ var enabled=SERVICES.filter(function(s){return cfg.services[s.k].enabled});
+ return '<button class="pa-btn ghost small" data-pa="tab" data-tab="pastors">‹ All pastors</button>'+
+  '<div class="pa-card" style="margin-top:12px">'+pastorSummaryHtml(pa)+
+  (pa.profile.bio?'<p class="pa-sub" style="font-size:15px">'+esc(pa.profile.bio)+'</p>':'')+
+  '<dl class="pa-kv"><dt>Church</dt><dd>'+(pa.affiliations.length?
+    pa.affiliations.map(function(a){return esc(churchName(a.church_id))+
+     ' — '+esc(a.role)}).join('<br>'):'Not linked to a church yet')+'</dd>'+
+  '<dt>Availability</dt><dd>'+esc(cfg.availability)+'</dd>'+
+  '<dt>Appointments</dt><dd>'+esc(cfg.appointmentDays)+'<br>'+esc(cfg.appointmentTimes)+'</dd></dl>'+
+  '<h4>Available services</h4><div class="pa-svcgrid">'+enabled.map(function(s){
+   return '<div class="pa-svc"><span class="ic">'+s.icon+'</span><b>'+esc(s.label)+
+    '</b><small>'+esc(cfg.services[s.k].description||s.desc)+'</small></div>'}).join('')+'</div>'+
+  '<div class="pa-btns"><button class="pa-btn" data-pa="guided" data-pastor="'+pa.id+'">💬 Start guided chat</button>'+
+  '<button class="pa-btn ghost" data-pa="normalchat" data-pastor="'+pa.id+'">Normal chat</button>'+
+  '<button class="pa-btn ghost" data-pa="call" data-kind="Audio" data-pastor="'+pa.id+'">📞 Audio call</button>'+
+  '<button class="pa-btn ghost" data-pa="call" data-kind="Video" data-pastor="'+pa.id+'">🎥 Video call</button></div>'+
+  '<p class="pa-sub">Pastoral conversations are private by default. Only you, this pastor, and anyone you explicitly allow can follow the request.</p></div>';
+}
+function requestRowHtml(r){
+ var m=reqMeta(r),s=svc(m.service_key);
+ var other=String(m.member_id)===meId()?(m.pastor_name||'Pastor'):(m.member_name||'Member');
+ return '<div class="pa-row"><span style="font-size:24px">'+s.icon+'</span>'+
+  '<div class="pa-grow"><b>'+esc(s.label)+' • '+esc(other)+'</b> '+statusBadge(r.status)+
+  '<p class="pa-sub pa-ellipsis">'+esc(r.body||m.summary||'')+'</p>'+
+  '<p class="pa-sub">'+esc(churchName(r.church_id))+' • '+ago(r.created_at)+
+  (m.appointment&&m.appointment.date?' • 📅 '+esc(m.appointment.date)+' '+esc(m.appointment.time||''):'')+'</p></div>'+
+  '<button class="pa-btn ghost small" data-pa="detail" data-id="'+r.id+'">Open</button></div>';
+}
+function requestListHtml(list,title,sub){
+ return '<div class="pa-card"><h3>'+esc(title)+'</h3><p class="pa-sub">'+esc(sub)+'</p>'+
+  (list.length?list.map(requestRowHtml).join(''):
+   '<div class="pa-empty">Nothing here yet.</div>')+'</div>';
+}
+function inboxHtml(){
+ var filters=[['all','All'],['new','New requests'],['prayer','Prayer'],
+  ['counselling','Counselling'],['appointment','Appointments'],
+  ['active','Active'],['followup','Follow-ups'],['completed','Completed']];
+ var list=pastorRequests();
+ var f=D.filter;
+ if(f==='new')list=list.filter(function(r){return r.status==='new'});
+ else if(f==='prayer')list=list.filter(function(r){return reqMeta(r).service_key==='prayer'});
+ else if(f==='counselling')list=list.filter(function(r){
+  return['counselling','marriage','family','confession'].indexOf(reqMeta(r).service_key)>-1});
+ else if(f==='appointment')list=list.filter(function(r){
+  return reqMeta(r).service_key==='appointment'||r.status==='scheduled'});
+ else if(f==='active')list=list.filter(function(r){
+  return['in_progress','awaiting_member','awaiting_pastor','transferred','scheduled'].indexOf(r.status)>-1});
+ else if(f==='completed')list=list.filter(function(r){
+  return['completed','declined'].indexOf(r.status)>-1});
+ else if(f==='followup'){
+  var ids=followupsFor(meId()).filter(function(x){return x.status!=='done'})
+   .map(function(x){return String(x.parent_id)});
+  list=list.filter(function(r){return ids.indexOf(String(r.id))>-1});
+ }
+ return '<div class="pa-filter">'+filters.map(function(x){
+   return '<button class="pa-choice'+(f===x[0]?' on':'')+'" data-pa="filter" data-f="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+  requestListHtml(list,'Pastor inbox','Every request is a private conversation. Nothing is deleted silently.');
+}
+async function ensureConversation(pastorId,churchId){
+ var pa=D.pastors[pastorId];
+ var pname=pa?pa.name:'Pastor';
+ /* reuse an existing private direct conversation with this pastor */
+ var mine=await sb.from('conversation_members').select('conversation_id')
+  .eq('profile_id',me.id).eq('status','joined').limit(500);
+ var ids=(mine.data||[]).map(function(x){return x.conversation_id});
+ if(ids.length){
+  var theirs=await sb.from('conversation_members').select('conversation_id')
+   .eq('profile_id',pastorId).eq('status','joined').in('conversation_id',ids).limit(20);
+  var shared=(theirs.data||[]).map(function(x){return x.conversation_id});
+  if(shared.length){
+   var convs=await sb.from('conversations').select('*').in('id',shared)
+    .eq('kind','direct').limit(20);
+   var found=(convs.data||[]).filter(function(c){
+    return c.privacy==='pastoral_private'})[0]||(convs.data||[])[0];
+   if(found){cacheConv(found);return found}
+  }
+ }
+ var ins=await sb.from('conversations').insert({
+  title:pname,subtitle:'Pastoral care • Private',kind:'direct',
+  church_id:churchId||null,privacy:'pastoral_private',
+  color:'#14532D',online:true}).select().limit(1);
+ if(ins.error)throw ins.error;
+ var conv=ins.data[0];
+ await sb.from('conversation_members').insert([
+  {conversation_id:conv.id,profile_id:me.id,member_name:myName(),
+   role:amPastor()?'pastor':'member',status:'joined'},
+  {conversation_id:conv.id,profile_id:pastorId,member_name:pname,
+   role:'pastor',status:'joined'}]);
+ cacheConv(conv);
+ return conv;
+}
+function cacheConv(conv){
+ try{
+  var arr=window.conversations;
+  if(Array.isArray(arr)&&!arr.some(function(c){return String(c.id)===String(conv.id)}))
+   arr.unshift(conv);
+ }catch(e){}
+}
+function openInChats(conv,pastorName){
+ cacheConv(conv);
+ var b=document.createElement('button');
+ b.setAttribute('data-open-chat',(pastorName||conv.title)+'|Pastoral care • Private|pastor');
+ b.setAttribute('data-conv-id',conv.id);
+ b.style.display='none';document.body.appendChild(b);
+ b.click();setTimeout(function(){b.remove()},300);
+}
+async function startGuided(pastorId){
+ var pa=D.pastors[pastorId];
+ if(!pa){toast('Pastor not found');return}
+ if(String(pastorId)===meId()){toast('This is your own pastor account');return}
+ var aff=pa.affiliations[0];
+ D.guided={pastorId:pastorId,churchId:aff?aff.church_id:null,
+  service:null,step:0,answers:{},media:{},conv:null,review:false};
+ D.detailId=null;D.profileId=null;
+ render();
+}
+function guidedQuestions(){
+ var g=D.guided;if(!g||!g.service)return[];
+ var cfg=configFor(g.pastorId,g.churchId);
+ var custom=(cfg.services[g.service].questions||'').split('\n')
+  .map(function(x){return x.trim()}).filter(Boolean);
+ if(custom.length)return custom.map(function(q,i){return{k:'custom'+i,q:q}});
+ return svc(g.service).q;
+}
+function guidedHtml(){
+ var g=D.guided,pa=D.pastors[g.pastorId];
+ var cfg=configFor(g.pastorId,g.churchId);
+ var welcome=cfg.welcome||'Hello! Welcome. How can I support you today?';
+ var html='<button class="pa-btn ghost small" data-pa="guided-exit">‹ Pastors</button>'+
+  '<div class="pa-card" style="margin-top:12px">'+pastorSummaryHtml(pa)+
+  '<div class="pa-thread"><div class="pa-msg them">'+esc(welcome)+
+  '<small>'+esc(pa.name)+' • private pastoral chat</small></div>';
+ if(!g.service){
+  var enabled=SERVICES.filter(function(s){return cfg.services[s.k].enabled});
+  html+='<div class="pa-msg them">Choose how I can support you. You can also skip this and chat normally.'+
+   '<small>Only services this pastor offers are shown</small></div></div>'+
+   '<div class="pa-svcgrid">'+enabled.map(function(s){
+    return '<button class="pa-svc" data-pa="guided-service" data-s="'+s.k+'">'+
+     '<span class="ic">'+s.icon+'</span><b>'+esc(s.label)+'</b><small>'+
+     esc(cfg.services[s.k].description||s.desc)+'</small></button>'}).join('')+'</div>'+
+   '<div class="pa-btns"><button class="pa-btn ghost" data-pa="normalchat" data-pastor="'+pa.id+'">Skip — normal conversation</button></div></div>';
+  return html;
+ }
+ var s=svc(g.service),qs=guidedQuestions();
+ html+='<div class="pa-msg me">'+s.icon+' '+esc(s.label)+'<small>You</small></div>';
+ for(var i=0;i<Math.min(g.step,qs.length);i++){
+  html+='<div class="pa-msg them">'+esc(qs[i].q)+'</div>';
+  var a=g.answers[qs[i].k];
+  if(a)html+='<div class="pa-msg me">'+esc(a)+'<small>You</small></div>';
+  var md=g.media[qs[i].k];
+  if(md)html+='<div class="pa-msg me">'+(md.kind==='voice'?'🎤 Voice note':md.kind==='video'?'🎥 Video note':'📎 '+esc(md.name))+
+   (md.duration?' • '+esc(md.duration):'')+'<small>Attached to this answer</small></div>';
+ }
+ if(g.review||g.step>=qs.length){
+  html+='<div class="pa-msg them">Please review your request before sending. '+
+   'It stays private unless you chose to allow authorized pastoral staff.'+
+   '<small>Review &amp; submit</small></div></div>'+
+   '<dl class="pa-kv"><dt>Service</dt><dd>'+s.icon+' '+esc(s.label)+'</dd>'+
+   '<dt>Pastor</dt><dd>'+esc(pa.name)+'</dd>'+
+   '<dt>Church</dt><dd>'+esc(churchName(g.churchId))+'</dd>'+
+   qs.map(function(q){return g.answers[q.k]?
+     '<dt>'+esc(q.q.slice(0,42))+'</dt><dd>'+esc(g.answers[q.k])+'</dd>':''}).join('')+'</dl>'+
+   '<div class="pa-note">🔒 Private by default. Your pastor is notified when you submit. '+
+   'You can keep chatting normally in this same conversation afterwards.</div>'+
+   '<div class="pa-btns"><button class="pa-btn gold" data-pa="guided-submit">Send request to pastor</button>'+
+   '<button class="pa-btn ghost" data-pa="guided-back">‹ Back</button>'+
+   '<button class="pa-btn ghost" data-pa="normalchat" data-pastor="'+pa.id+'">Normal chat instead</button></div></div>';
+  return html;
+ }
+ var q=qs[g.step];
+ html+='<div class="pa-msg them">'+esc(q.q)+
+  (q.optional?'<small>Optional — you may skip</small>':'')+'</div></div>';
+ if(q.type==='choice'){
+  html+='<div class="pa-choices">'+q.options.map(function(o){
+   return '<button class="pa-choice" data-pa="guided-choice" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div>';
+ }
+ html+='<div id="paGuidedInput">'+
+  (q.type==='date'?'<input class="pa-input" type="date" id="paAnswer">':
+   q.type==='time'?'<input class="pa-input" type="time" id="paAnswer">':
+   '<textarea class="pa-area" id="paAnswer" placeholder="Write naturally here…"></textarea>')+
+  mediaToolsHtml('guided')+
+  '<div class="pa-btns"><button class="pa-btn" data-pa="guided-next">Continue →</button>'+
+  (q.optional?'<button class="pa-btn ghost" data-pa="guided-skip">Skip</button>':'')+
+  '<button class="pa-btn ghost" data-pa="guided-back">‹ Back</button>'+
+  '<button class="pa-btn ghost" data-pa="normalchat" data-pastor="'+pa.id+'">Skip guided — normal chat</button></div>'+
+  '<p class="pa-sub">Answer by text, voice note, video note, photo or document — switching does not lose your place.</p></div></div>';
+ return html;
+}
+function mediaToolsHtml(where){
+ return '<div class="pa-btns" style="margin-top:6px">'+
+  '<button class="pa-btn ghost small" data-pa="rec-voice" data-where="'+where+'">🎤 Voice note</button>'+
+  '<button class="pa-btn ghost small" data-pa="rec-video" data-where="'+where+'">🎥 Video note</button>'+
+  '<label class="pa-btn ghost small" style="display:inline-flex;align-items:center;cursor:pointer">📎 Photo / document'+
+  '<input type="file" hidden data-pa-file="'+where+'" accept="image/*,.pdf,.doc,.docx,.txt"></label></div>'+
+  '<div id="paRecBox-'+where+'"></div>';
+}
+function bindGuided(){
+ var ta=$('paAnswer');if(ta&&ta.tagName==='TEXTAREA')ta.focus();
+ try{window.scrollTo(0,document.body.scrollHeight)}catch(e){}
+}
+function guidedAdvance(value){
+ var g=D.guided,qs=guidedQuestions(),q=qs[g.step];
+ if(q&&value!=null&&String(value).trim())g.answers[q.k]=String(value).trim();
+ g.step++;
+ if(g.step>=qs.length)g.review=true;
+ render();
+}
+async function submitGuided(){
+ var g=D.guided,pa=D.pastors[g.pastorId],s=svc(g.service);
+ var cfg=configFor(g.pastorId,g.churchId);
+ var btn=document.querySelector('[data-pa="guided-submit"]');
+ if(btn){btn.disabled=true;btn.textContent='Sending…'}
+ try{
+  var conv=await ensureConversation(g.pastorId,g.churchId);
+  g.conv=conv;
+  var sharing=/staff/i.test(g.answers.sharing||'')?'staff':'private';
+  if(g.service==='testimony'&&/No/.test(g.answers.consent||''))sharing='private';
+  var summary=s.label+': '+(g.answers.need||g.answers.custom0||
+   Object.keys(g.answers).map(function(k){return g.answers[k]}).join(' • '));
+  var auto=!!cfg.services[g.service].autoAccept;
+  var meta={pastor_id:g.pastorId,pastor_name:pa.name,member_id:meId(),
+   member_name:myName(),service_key:g.service,answers:g.answers,
+   sharing:sharing,preferred_method:g.answers.method||'Text chat',
+   consent_public:g.service==='testimony'&&/^Yes/.test(g.answers.consent||''),
+   assigned_to:auto?g.pastorId:null,
+   access:[meId(),g.pastorId],
+   appointment:(g.answers.date||g.answers.time)?
+     {date:g.answers.date||'',time:g.answers.time||'',method:g.answers.method||''}:null,
+   history:[{status:auto?'in_progress':'new',by:myName(),
+     at:new Date().toISOString(),note:auto?'Accepted automatically by pastor settings':'Request submitted'}]};
+  var ins=await sb.from('module_records').insert({
+   kind:'pastoral_request',title:s.label,subtitle:pa.name,
+   body:summary.slice(0,2000),status:auto?'in_progress':'new',
+   church_id:g.churchId,conversation_id:conv.id,created_by:me.id,meta:meta})
+   .select().limit(1);
+  if(ins.error)throw ins.error;
+  var req=ins.data[0];
+  /* structured summary + any media answers into the real conversation */
+  await insertMessage(conv.id,{kind:'text',
+   body:'🙏 Pastoral request — '+s.label+'\n'+summary+
+    '\nStatus: '+(auto?'In Progress':'New')+
+    (sharing==='staff'?'\nSharing: authorized pastoral staff may see this.':
+     '\nSharing: private to my pastor.')});
+  var mediaKeys=Object.keys(g.media);
+  for(var i=0;i<mediaKeys.length;i++){
+   var md=g.media[mediaKeys[i]];
+   await insertMessage(conv.id,{kind:md.kind==='voice'?'voice':'text',
+    body:md.kind==='video'?'🎥 Video note':'',
+    attachment_bucket:'message-attachments',attachment_path:md.path,
+    attachment_mime:md.mime,attachment_name:md.name});
+  }
+  await audit('Request submitted',req.id,s.label+' to '+pa.name);
+  await notify([g.pastorId],'🙏 New pastoral request',
+   myName()+': '+s.label+' — '+summary.slice(0,120),'pastoral');
+  D.requests.unshift(req);
+  D.guided=null;D.tab='mine';
+  toast('Request sent to '+pa.name+' 🙏');
+  await openDetail(req.id);
+ }catch(e){
+  toast('Could not send request: '+((e&&e.message)||e));
+  if(btn){btn.disabled=false;btn.textContent='Send request to pastor'}
+ }
+}
+async function insertMessage(convId,fields){
+ var row=Object.assign({conversation_id:convId,sender_profile_id:me.id,
+  author:myName(),role:amPastor()?'pastor':'member',kind:'text',body:'',
+  delivered_at:new Date().toISOString()},fields||{});
+ var r=await sb.from('messages').insert(row).select().limit(1);
+ if(r.error)throw r.error;
+ try{await sb.from('conversations')
+  .update({last_message_at:new Date().toISOString()}).eq('id',convId)}catch(e){}
+ return r.data&&r.data[0];
+}
+function findRequest(id){return D.requests.filter(function(r){
+ return String(r.id)===String(id)})[0]||null}
+async function openDetail(id){
+ var r=findRequest(id);
+ if(!r){await loadData(true);r=findRequest(id)}
+ if(!r){toast('Request not found');return}
+ if(!canAccess(r)){toast('This pastoral request is private');return}
+ D.detailId=r.id;D.guided=null;D.profileId=null;D.action=null;
+ render();
+ await loadDetailMessages(r);
+ if(isAdminMe()&&String(reqMeta(r).member_id)!==meId()&&
+   String(reqMeta(r).pastor_id)!==meId())
+  audit('Admin viewed request',r.id,'Platform admin access');
+}
+async function loadDetailMessages(r){
+ if(!r.conversation_id){D.messages=[];render();return}
+ var res=await sb.from('messages').select('*')
+  .eq('conversation_id',r.conversation_id)
+  .order('created_at',{ascending:true}).limit(400);
+ D.messages=res.data||[];
+ /* read receipts */
+ try{await sb.from('messages').update({read_at:new Date().toISOString()})
+  .eq('conversation_id',r.conversation_id)
+  .neq('sender_profile_id',me.id).is('read_at',null)}catch(e){}
+ if(String(D.detailId)===String(r.id))render();
+}
+function detailHtml(){
+ var r=findRequest(D.detailId);
+ if(!r)return '<div class="pa-card pa-empty">Request not found.</div>';
+ var m=reqMeta(r),s=svc(m.service_key);
+ var iAmPastor=String(m.pastor_id)===meId()||String(m.assigned_to)===meId();
+ var iAmMember=String(m.member_id)===meId();
+ var answers=m.answers||{};
+ var html='<button class="pa-btn ghost small" data-pa="detail-back">‹ Back</button>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>'+s.icon+' '+esc(s.label)+' '+statusBadge(r.status)+'</h3>'+
+  '<dl class="pa-kv"><dt>Member</dt><dd>'+esc(m.member_name||'Member')+'</dd>'+
+  '<dt>Pastor</dt><dd>'+esc(m.pastor_name||'Pastor')+'</dd>'+
+  '<dt>Church</dt><dd>'+esc(churchName(r.church_id))+'</dd>'+
+  '<dt>Sharing</dt><dd>'+(m.sharing==='staff'?
+   'Authorized pastoral staff may see this':'🔒 Private to pastor')+
+   (m.consent_public?' • Consent given for possible public testimony sharing':'')+'</dd>'+
+  '<dt>Preferred</dt><dd>'+esc(m.preferred_method||'Text chat')+'</dd>'+
+  (m.appointment&&(m.appointment.date||m.appointment.time)?
+   '<dt>Appointment</dt><dd>📅 '+esc(m.appointment.date||'')+' '+esc(m.appointment.time||'')+
+   ' • '+esc(m.appointment.method||'')+'</dd>':'')+
+  '<dt>Submitted</dt><dd>'+fmtWhen(r.created_at)+'</dd></dl>'+
+  Object.keys(answers).map(function(k){
+   return '<p class="pa-sub"><b>'+esc(k)+':</b> '+esc(answers[k])+'</p>'}).join('')+
+  (m.decline_reason?'<div class="pa-note">Declined: '+esc(m.decline_reason)+
+   (m.decline_suggestion?'<br>Suggestion: '+esc(m.decline_suggestion):'')+'</div>':'')+
+  (m.transfer?'<div class="pa-note">Transferred from '+esc(m.transfer.from_name||'')+
+   ' to '+esc(m.transfer.to_name||'')+': '+esc(m.transfer.reason||'')+'</div>':'')+
+  '<div class="pa-btns">'+
+  '<button class="pa-btn ghost small" data-pa="open-chats" data-id="'+r.id+'">Open in Chats</button>'+
+  '<button class="pa-btn ghost small" data-pa="call-peer" data-kind="Audio" data-id="'+r.id+'">📞 Audio call</button>'+
+  '<button class="pa-btn ghost small" data-pa="call-peer" data-kind="Video" data-id="'+r.id+'">🎥 Video call</button></div>';
+ if(iAmPastor){
+  html+='<h4 style="margin-top:16px">Pastor actions</h4><div class="pa-btns">'+
+   (['new','awaiting_pastor','transferred'].indexOf(r.status)>-1?
+    '<button class="pa-btn small" data-pa="act" data-act="accept">✓ Accept request</button>':'')+
+   (m.appointment&&r.status!=='scheduled'&&r.status!=='completed'?
+    '<button class="pa-btn gold small" data-pa="act" data-act="schedule">📅 Confirm appointment</button>':'')+
+   '<button class="pa-btn ghost small" data-pa="act" data-act="ask">? Ask for more information</button>'+
+   '<button class="pa-btn ghost small" data-pa="act" data-act="transfer">↪ Transfer</button>'+
+   '<button class="pa-btn ghost small" data-pa="act" data-act="followup">🔔 Schedule follow-up</button>'+
+   (r.status!=='completed'&&r.status!=='declined'?
+    '<button class="pa-btn small" data-pa="act" data-act="complete">✓ Complete</button>'+
+    '<button class="pa-btn danger small" data-pa="act" data-act="decline">Decline</button>':'')+
+   (r.status==='completed'||r.status==='declined'?
+    '<button class="pa-btn small" data-pa="act" data-act="reopen">↩ Reopen</button>':'')+
+   '</div>'+actionFormHtml(r);
+ }else if(iAmMember&&(r.status==='completed'||r.status==='declined')){
+  html+='<div class="pa-btns"><button class="pa-btn small" data-pa="act" data-act="reopen">↩ Reopen — I still need support</button></div>';
+ }
+ html+='<h4 style="margin-top:16px">Conversation</h4><div class="pa-thread" id="paThread">'+
+  (D.messages.length?D.messages.map(messageHtml).join(''):
+   '<p class="pa-sub">No messages yet.</p>')+'</div>'+
+  '<div class="pa-composer"><textarea id="paText" rows="1" placeholder="Write a message…"></textarea>'+
+  '<button class="pa-iconbtn" data-pa="send-text" aria-label="Send">➤</button></div>'+
+  mediaToolsHtml('detail')+
+  '<p class="pa-sub">Normal chat always works here — text, voice notes, video notes, photos and documents.</p>'+
+  ((m.history||[]).length?'<h4 style="margin-top:14px">Status history</h4>'+
+   (m.history||[]).slice().reverse().map(function(h){
+    return '<p class="pa-sub">'+statusBadge(h.status)+' '+esc(h.by||'')+
+     ' • '+fmtWhen(h.at)+(h.note?' — '+esc(h.note):'')+'</p>'}).join(''):'')+
+  '</div>';
+ return html;
+}
+function actionFormHtml(r){
+ var a=D.action;if(!a)return'';
+ if(a==='ask')return '<div class="pa-note"><b>Ask for more information</b>'+
+  '<textarea class="pa-area" id="paActText" placeholder="Your question to the member…"></textarea>'+
+  '<button class="pa-btn small" data-pa="act-submit" data-act="ask">Send question</button></div>';
+ if(a==='decline')return '<div class="pa-note"><b>Decline request</b> — a reason is required.'+
+  '<textarea class="pa-area" id="paActText" placeholder="Explain kindly to the member…"></textarea>'+
+  '<input class="pa-input" id="paActExtra" placeholder="Suggest another service or pastor (optional)">'+
+  '<button class="pa-btn danger small" data-pa="act-submit" data-act="decline">Decline &amp; notify member</button></div>';
+ if(a==='complete')return '<div class="pa-note"><b>Complete request</b>'+
+  '<textarea class="pa-area" id="paActText" placeholder="Closing message to the member (optional)…"></textarea>'+
+  '<button class="pa-btn small" data-pa="act-submit" data-act="complete">Mark completed</button></div>';
+ if(a==='transfer'){
+  var m=reqMeta(r);
+  var opts=D.pastorList.filter(function(p){return String(p.id)!==meId()});
+  return '<div class="pa-note"><b>Transfer request</b> — only authorized pastors are listed. '+
+   'Access moves to the receiving pastor; history is preserved.'+
+   '<select class="pa-select" id="paActPastor">'+opts.map(function(p){
+    return '<option value="'+p.id+'">'+esc(p.name)+
+     (p.affiliations[0]?' — '+esc(churchName(p.affiliations[0].church_id)):'')+'</option>'}).join('')+'</select>'+
+   '<textarea class="pa-area" id="paActText" placeholder="Transfer reason (required)…"></textarea>'+
+   '<button class="pa-btn small" data-pa="act-submit" data-act="transfer">Transfer securely</button></div>';
+ }
+ if(a==='followup')return '<div class="pa-note"><b>Schedule follow-up</b>'+
+  '<label class="pa-label">Date &amp; time</label><input class="pa-input" type="datetime-local" id="paActWhen">'+
+  '<textarea class="pa-area" id="paActText" placeholder="Private reminder note…"></textarea>'+
+  '<button class="pa-btn small" data-pa="act-submit" data-act="followup">Save follow-up</button></div>';
+ return'';
+}
+function messageHtml(m){
+ var mine=String(m.sender_profile_id)===meId();
+ var ticks=mine?(m.read_at?' ✓✓ Read':m.delivered_at?' ✓✓ Delivered':' ✓'):'';
+ var body='';
+ if(m.deleted)body='<i>This message was deleted</i>';
+ else if(m.attachment_path&&/^video\//.test(m.attachment_mime||''))
+  body='<span data-pa-media="'+esc(m.attachment_path)+'">🎥 Video note — loading…</span>'+
+   (m.body?'<br>'+esc(m.body):'');
+ else if(m.attachment_path&&/^audio\//.test(m.attachment_mime||''))
+  body='<span data-pa-media="'+esc(m.attachment_path)+'">🎤 Voice note — loading…</span>';
+ else if(m.attachment_path&&/^image\//.test(m.attachment_mime||''))
+  body='<span data-pa-media="'+esc(m.attachment_path)+'">🖼 Photo — loading…</span>';
+ else if(m.attachment_path)
+  body='<span data-pa-media="'+esc(m.attachment_path)+'">📎 '+esc(m.attachment_name||'Document')+' — loading…</span>'+
+   (m.body?'<br>'+esc(m.body):'');
+ else body=esc(m.body||'').replace(/\n/g,'<br>');
+ return '<div class="pa-msg '+(mine?'me':'them')+'">'+body+
+  '<small>'+esc(m.author||'')+' • '+fmtWhen(m.created_at)+ticks+
+  (m.edited?' • edited':'')+
+  (mine&&!m.deleted&&!m.attachment_path?
+   ' • <a href="#" data-pa="edit-msg" data-id="'+m.id+'">Edit</a>':'')+'</small></div>';
+}
+function bindDetail(){
+ document.querySelectorAll('[data-pa-media]').forEach(async function(el){
+  var path=el.getAttribute('data-pa-media');
+  try{
+   var r=await sb.storage.from('message-attachments').createSignedUrl(path,3600);
+   var url=r.data&&r.data.signedUrl;
+   if(!url)throw new Error('no url');
+   var m=D.messages.filter(function(x){return x.attachment_path===path})[0]||{};
+   if(/^video\//.test(m.attachment_mime||''))
+    el.innerHTML='<video controls playsinline preload="metadata" src="'+esc(url)+'"></video>';
+   else if(/^audio\//.test(m.attachment_mime||''))
+    el.innerHTML='<audio controls preload="metadata" src="'+esc(url)+'"></audio>';
+   else if(/^image\//.test(m.attachment_mime||''))
+    el.innerHTML='<img loading="lazy" src="'+esc(url)+'" alt="Photo">';
+   else el.innerHTML='<a href="'+esc(url)+'" target="_blank" rel="noopener">📎 '+
+    esc(m.attachment_name||'Open document')+'</a>';
+  }catch(e){el.textContent='Media could not load — open in Chats to retry.'}
+ });
+ var t=$('paThread');if(t)t.scrollIntoView({block:'end'});
+}
+async function updateRequest(r,patch,metaPatch,historyNote){
+ var meta=Object.assign({},reqMeta(r),metaPatch||{});
+ if(patch.status){
+  meta.history=(meta.history||[]).concat([{status:patch.status,by:myName(),
+   at:new Date().toISOString(),note:historyNote||''}]);
+ }
+ var upd=Object.assign({},patch,{meta:meta});
+ var res=await sb.from('module_records').update(upd).eq('id',r.id)
+  .select().limit(1);
+ if(res.error)throw res.error;
+ var updated=res.data[0];
+ var idx=D.requests.findIndex(function(x){return String(x.id)===String(r.id)});
+ if(idx>-1)D.requests[idx]=updated;
+ return updated;
+}
+async function pastorAction(act,r){
+ var m=reqMeta(r);
+ try{
+  if(act==='accept'){
+   var up=await updateRequest(r,{status:'in_progress'},
+    {assigned_to:meId()},'Pastor accepted');
+   await insertMessage(r.conversation_id,{kind:'text',
+    body:'🙏 I have received your request and I am with you. — '+myName()});
+   await notify([m.member_id],'Pastor accepted your request',
+    myName()+' is now following up your '+svc(m.service_key).label.toLowerCase()+'.','pastoral');
+   await audit('Request accepted',r.id,'');
+   toast('Request accepted — member notified');
+  }else if(act==='schedule'){
+   await updateRequest(r,{status:'scheduled'},{assigned_to:meId()},
+    'Appointment confirmed');
+   await insertMessage(r.conversation_id,{kind:'text',
+    body:'📅 Your appointment is confirmed'+(m.appointment?
+     ' for '+m.appointment.date+' at '+m.appointment.time:'')+'. — '+myName()});
+   await notify([m.member_id],'📅 Appointment confirmed',
+    'Your appointment with '+myName()+' is confirmed.','pastoral');
+   await audit('Appointment confirmed',r.id,'');
+   toast('Appointment confirmed');
+  }else if(act==='reopen'){
+   var st=String(m.member_id)===meId()?'awaiting_pastor':'in_progress';
+   await updateRequest(r,{status:st},{},'Reopened');
+   await notify([String(m.member_id)===meId()?m.pastor_id:m.member_id],
+    'Pastoral request reopened',svc(m.service_key).label+' was reopened.','pastoral');
+   await audit('Request reopened',r.id,'');
+   toast('Request reopened');
+  }
+  D.action=null;
+  await loadDetailMessages(findRequest(r.id)||r);
+  render();
+ }catch(e){toast('Could not update: '+((e&&e.message)||e))}
+}
+async function pastorActionSubmit(act,r){
+ var m=reqMeta(r);
+ var text=($('paActText')?$('paActText').value:'').trim();
+ try{
+  if(act==='ask'){
+   if(!text){toast('Write your question first');return}
+   await insertMessage(r.conversation_id,{kind:'text',body:text});
+   await updateRequest(r,{status:'awaiting_member'},{},'Pastor asked for more information');
+   await notify([m.member_id],'Your pastor replied',text.slice(0,140),'pastoral');
+   await audit('Asked for more information',r.id,'');
+  }else if(act==='decline'){
+   if(!text){toast('A decline reason is required');return}
+   var sugg=$('paActExtra')?$('paActExtra').value.trim():'';
+   await updateRequest(r,{status:'declined'},
+    {decline_reason:text,decline_suggestion:sugg},'Declined with reason');
+   await insertMessage(r.conversation_id,{kind:'text',
+    body:'🙏 Thank you for trusting me with this. I cannot take this request now: '+text+
+     (sugg?'\nYou could try: '+sugg:'')});
+   await notify([m.member_id],'About your pastoral request',text.slice(0,140),'pastoral');
+   await audit('Request declined',r.id,text);
+  }else if(act==='complete'){
+   await updateRequest(r,{status:'completed'},{},'Completed by pastor');
+   await insertMessage(r.conversation_id,{kind:'text',
+    body:text||'🙏 We have completed this request. God bless you — you can reopen it any time you need support.'});
+   await notify([m.member_id],'Pastoral request completed',
+    'Your '+svc(m.service_key).label.toLowerCase()+' with '+myName()+' is completed.','pastoral');
+   await audit('Request completed',r.id,'');
+  }else if(act==='transfer'){
+   var toId=$('paActPastor')?$('paActPastor').value:'';
+   if(!toId||!text){toast('Choose a pastor and give a transfer reason');return}
+   var toPa=D.pastors[toId];
+   var access=[m.member_id,toId];
+   await updateRequest(r,{status:'transferred'},
+    {pastor_id:toId,pastor_name:toPa?toPa.name:'Pastor',assigned_to:toId,
+     access:access,
+     transfer:{from:meId(),from_name:myName(),to:toId,
+      to_name:toPa?toPa.name:'Pastor',reason:text,
+      at:new Date().toISOString()}},
+    'Transferred: '+text);
+   /* move conversation access: add receiving pastor, remove old pastor */
+   try{
+    await sb.from('conversation_members').insert({
+     conversation_id:r.conversation_id,profile_id:toId,
+     member_name:toPa?toPa.name:'Pastor',role:'pastor',status:'joined'});
+   }catch(e){}
+   try{
+    await sb.from('conversation_members').update({status:'removed'})
+     .eq('conversation_id',r.conversation_id).eq('profile_id',me.id);
+   }catch(e){}
+   await insertMessage(r.conversation_id,{kind:'text',
+    body:'↪ Your request has been transferred to '+(toPa?toPa.name:'another pastor')+
+     ' so you receive the right support. Your conversation history is preserved.'});
+   await notify([m.member_id,toId],'Pastoral request transferred',
+    svc(m.service_key).label+' transferred to '+(toPa?toPa.name:'another pastor')+'.','pastoral');
+   await audit('Request transferred',r.id,'To '+(toPa?toPa.name:toId)+': '+text);
+   toast('Transferred securely');
+   D.detailId=null;D.tab='inbox';render();return;
+  }else if(act==='followup'){
+   var when=$('paActWhen')?$('paActWhen').value:'';
+   if(!when){toast('Choose a follow-up date and time');return}
+   var ins=await sb.from('module_records').insert({
+    kind:'pastoral_followup',parent_id:r.id,conversation_id:r.conversation_id,
+    church_id:r.church_id,created_by:me.id,
+    title:svc(m.service_key).label+' — '+(m.member_name||'Member'),
+    body:text,status:'pending',starts_at:new Date(when).toISOString(),
+    meta:{pastor_id:meId(),member_id:m.member_id,reminded:false}})
+    .select().limit(1);
+   if(ins.error)throw ins.error;
+   D.followups.unshift(ins.data[0]);
+   await audit('Follow-up scheduled',r.id,when);
+   toast('Follow-up saved 🔔');
+  }
+  D.action=null;
+  await loadDetailMessages(findRequest(r.id)||r);
+  render();
+ }catch(e){toast('Could not save: '+((e&&e.message)||e))}
+}
+function followupsHtml(){
+ var list=followupsFor(meId()).slice()
+  .sort(function(a,b){return new Date(a.starts_at||0)-new Date(b.starts_at||0)});
+ var now=Date.now();
+ return '<div class="pa-card"><h3>Follow-ups &amp; reminders</h3>'+
+  '<p class="pa-sub">Private reminders for pastoral care. Overdue items are marked.</p>'+
+  (list.length?list.map(function(f){
+   var overdue=f.status!=='done'&&f.starts_at&&new Date(f.starts_at).getTime()<now;
+   return '<div class="pa-row"><span style="font-size:22px">'+(f.status==='done'?'✅':'🔔')+'</span>'+
+    '<div class="pa-grow"><b>'+esc(f.title)+'</b> '+
+    (overdue?'<span class="pa-badge red">Overdue</span>':
+     f.status==='done'?'<span class="pa-badge">Done</span>':'<span class="pa-badge gold">Scheduled</span>')+
+    '<p class="pa-sub">'+fmtWhen(f.starts_at)+(f.body?' • '+esc(f.body):'')+'</p></div>'+
+    (f.parent_id?'<button class="pa-btn ghost small" data-pa="detail" data-id="'+f.parent_id+'">Request</button>':'')+
+    (f.status!=='done'?'<button class="pa-btn small" data-pa="follow-done" data-id="'+f.id+'">Done</button>':
+     '<button class="pa-btn ghost small" data-pa="follow-reopen" data-id="'+f.id+'">Reopen</button>')+
+    '</div>'}).join(''):'<div class="pa-empty">No follow-ups yet. Schedule one from any request.</div>')+'</div>';
+}
+async function setFollowup(id,status){
+ var res=await sb.from('module_records').update({status:status})
+  .eq('id',id).select().limit(1);
+ if(res.error){toast('Could not update follow-up');return}
+ var f=D.followups.filter(function(x){return String(x.id)===String(id)})[0];
+ if(f)f.status=status;
+ toast(status==='done'?'Follow-up completed ✓':'Follow-up reopened');
+ render();
+}
+function myChurchOptions(){
+ var aff=(D.pastors[meId()]||{}).affiliations||[];
+ var ids=aff.map(function(a){return a.church_id});
+ D.myMemberships.forEach(function(m){
+  if(ids.map(String).indexOf(String(m.church_id))<0)ids.push(m.church_id)});
+ if(!ids.length&&D.churches.length)ids=[D.churches[0].id];
+ return ids;
+}
+function settingsChurchId(){
+ var ids=myChurchOptions();
+ if(D.churchFilter&&ids.map(String).indexOf(String(D.churchFilter))>-1)
+  return D.churchFilter;
+ return ids[0]||null;
+}
+function churchSelectHtml(){
+ var ids=myChurchOptions(),cur=settingsChurchId();
+ return '<label class="pa-label">Church (your role can differ per church)</label>'+
+  '<select class="pa-select" id="paChurchSel">'+ids.map(function(id){
+   return '<option value="'+id+'"'+(String(id)===String(cur)?' selected':'')+'>'+
+    esc(churchName(id))+'</option>'}).join('')+'</select>';
+}
+function servicesHtml(){
+ var churchId=settingsChurchId();
+ var cfg=configFor(meId(),churchId);
+ return '<div class="pa-card"><h3>My pastoral services</h3>'+
+  '<p class="pa-sub">Members only see services you enable here, for this church.</p>'+
+  churchSelectHtml()+
+  '<label class="pa-label">Welcome message</label>'+
+  '<input class="pa-input" id="paWelcome" value="'+esc(cfg.welcome)+'" placeholder="Hello! Welcome. How can I support you today?">'+
+  '<label class="pa-label">Appointment days</label>'+
+  '<input class="pa-input" id="paApptDays" value="'+esc(cfg.appointmentDays)+'">'+
+  '<label class="pa-label">Appointment times</label>'+
+  '<input class="pa-input" id="paApptTimes" value="'+esc(cfg.appointmentTimes)+'">'+
+  SERVICES.map(function(s){
+   var c=cfg.services[s.k];
+   return '<div style="border-top:1px solid #EEF0E8;padding:12px 0">'+
+    '<label class="pa-check" style="border:0;padding:0"><input type="checkbox" data-pa-svc-enabled="'+s.k+'"'+
+     (c.enabled?' checked':'')+'><span><b>'+s.icon+' '+esc(s.label)+'</b></span></label>'+
+    '<input class="pa-input" data-pa-svc-desc="'+s.k+'" value="'+esc(c.description||'')+'" placeholder="Service description">'+
+    '<textarea class="pa-area" data-pa-svc-questions="'+s.k+'" placeholder="Custom guided questions — one per line (leave empty for the standard questions)">'+
+     esc(c.questions||'')+'</textarea>'+
+    '<input class="pa-input" data-pa-svc-avail="'+s.k+'" value="'+esc(c.availability||'')+'" placeholder="Availability for this service (e.g. Tue &amp; Thu afternoons)">'+
+    '<div class="pa-choices">'+['Text','Voice note','Video note','Call','In person'].map(function(mth){
+      return '<label class="pa-choice" style="display:inline-flex;gap:6px;align-items:center">'+
+       '<input type="checkbox" data-pa-svc-method="'+s.k+'" value="'+mth+'"'+
+       ((c.methods||[]).indexOf(mth)>-1?' checked':'')+'>'+mth+'</label>'}).join('')+'</div>'+
+    '<label class="pa-check" style="border:0"><input type="checkbox" data-pa-svc-auto="'+s.k+'"'+
+     (c.autoAccept?' checked':'')+'><span>Accept requests automatically (otherwise you review first)</span></label>'+
+    '</div>'}).join('')+
+  '<div class="pa-btns"><button class="pa-btn gold" data-pa="services-save">Save services</button></div></div>';
+}
+async function saveServices(){
+ var churchId=settingsChurchId();
+ var cfg=configFor(meId(),churchId);
+ cfg.welcome=$('paWelcome').value.trim();
+ cfg.appointmentDays=$('paApptDays').value.trim();
+ cfg.appointmentTimes=$('paApptTimes').value.trim();
+ SERVICES.forEach(function(s){
+  var c=cfg.services[s.k];
+  c.enabled=!!document.querySelector('[data-pa-svc-enabled="'+s.k+'"]').checked;
+  c.description=document.querySelector('[data-pa-svc-desc="'+s.k+'"]').value.trim();
+  c.questions=document.querySelector('[data-pa-svc-questions="'+s.k+'"]').value.trim();
+  c.availability=document.querySelector('[data-pa-svc-avail="'+s.k+'"]').value.trim();
+  c.autoAccept=!!document.querySelector('[data-pa-svc-auto="'+s.k+'"]').checked;
+  c.methods=Array.from(document.querySelectorAll('[data-pa-svc-method="'+s.k+'"]:checked'))
+   .map(function(x){return x.value});
+ });
+ await saveConfig(churchId,cfg);
+ toast('Pastoral services saved ✓');
+ render();
+}
+async function saveConfig(churchId,cfg){
+ var key=meId()+':'+(churchId||'');
+ var existing=D.configs[key];
+ var payload={kind:'pastor_service_config',title:myName(),
+  subtitle:churchName(churchId),status:'active',church_id:churchId||null,
+  created_by:me.id,meta:cfg};
+ var res;
+ if(existing)res=await sb.from('module_records').update(payload)
+  .eq('id',existing.id).select().limit(1);
+ else res=await sb.from('module_records').insert(payload).select().limit(1);
+ if(res.error)throw res.error;
+ D.configs[key]=res.data[0];
+}
+function settingsHtml(){
+ var churchId=settingsChurchId();
+ var cfg=configFor(meId(),churchId);
+ var pa=D.pastors[meId()];
+ var p=myProfile()||{};
+ return '<div class="pa-card"><h3>Pastor account settings</h3>'+
+  (pa?pastorSummaryHtml(pa):'')+
+  churchSelectHtml()+
+  '<label class="pa-label">Pastoral position</label>'+
+  '<input class="pa-input" id="paPosition" value="'+esc(cfg.position)+'" placeholder="e.g. Senior Pastor">'+
+  '<label class="pa-label">Availability status</label>'+
+  '<input class="pa-input" id="paAvailability" value="'+esc(cfg.availability)+'" placeholder="e.g. Available Tue–Sat, 9 AM–5 PM">'+
+  '<label class="pa-label">Biography</label>'+
+  '<textarea class="pa-area" id="paBio" placeholder="Tell members about your ministry…">'+esc(p.bio||'')+'</textarea>'+
+  '<div class="pa-note">Verification badge shows when your affiliated church is verified and your pastoral role there is approved. '+
+  'Being a pastor does not grant access to every church — your role is per church.</div>'+
+  '<div class="pa-btns"><button class="pa-btn gold" data-pa="settings-save">Save pastor profile</button>'+
+  '<button class="pa-btn ghost" data-pa="tab" data-tab="services">Manage services</button></div></div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>Privacy</h3>'+
+  '<p class="pa-sub">Requests are private by default. Members choose whether authorized pastoral staff may see a request. '+
+  'Testimonies are never shared publicly without explicit consent. Transfers move access to the receiving pastor and are recorded.</p></div>';
+}
+async function saveSettings(){
+ var churchId=settingsChurchId();
+ var cfg=configFor(meId(),churchId);
+ cfg.position=$('paPosition').value.trim()||'Pastor';
+ cfg.availability=$('paAvailability').value.trim();
+ try{
+  await saveConfig(churchId,cfg);
+  var bio=$('paBio').value.trim();
+  var r=await sb.from('profiles').update({bio:bio}).eq('id',me.id);
+  if(r.error)throw r.error;
+  if(myProfile())myProfile().bio=bio;
+  if(D.pastors[meId()])D.pastors[meId()].profile.bio=bio;
+  toast('Pastor profile saved ✓');render();
+ }catch(e){toast('Could not save: '+((e&&e.message)||e))}
+}
+/* ---------- real media: voice / video notes with preview ---------- */
+var SUPA_URL='https://hykgbqlgcsqedknmikus.supabase.co';
+var SUPA_KEY='sb_publishable_fViNupy05B0KUJt5gBuXkQ_IB_x1vr1';
+function uploadWithProgress(file,where){
+ return new Promise(async function(resolve,reject){
+  var sess=await sb.auth.getSession();
+  var tok=sess&&sess.data&&sess.data.session?sess.data.session.access_token:'';
+  var safe=file.name.replace(/[^\w.\-]+/g,'_');
+  var path=me.id+'/'+Date.now()+'-'+safe;
+  var box=$('paRecBox-'+where);
+  if(box)box.innerHTML='<p class="pa-sub">Uploading '+esc(file.name)+'…</p>'+
+   '<div class="pa-progress"><i id="paUpBar-'+where+'"></i></div>';
+  var xhr=new XMLHttpRequest();
+  xhr.open('POST',SUPA_URL+'/storage/v1/object/message-attachments/'+
+   path.split('/').map(encodeURIComponent).join('/'));
+  xhr.setRequestHeader('Authorization','Bearer '+tok);
+  xhr.setRequestHeader('apikey',SUPA_KEY);
+  xhr.setRequestHeader('Content-Type',file.type||'application/octet-stream');
+  xhr.setRequestHeader('x-upsert','false');
+  xhr.upload.onprogress=function(e){
+   if(e.lengthComputable){var bar=$('paUpBar-'+where);
+    if(bar)bar.style.width=Math.round(e.loaded/e.total*100)+'%'}};
+  xhr.onload=function(){
+   if(xhr.status>=200&&xhr.status<300)resolve(path);
+   else reject(new Error('Upload failed ('+xhr.status+')'))};
+  xhr.onerror=function(){reject(new Error('Upload failed — check connection'))};
+  xhr.send(file);
+ });
+}
+async function handleMediaFile(file,where,kind,duration){
+ if(!file)return;
+ try{
+  var path=await uploadWithProgress(file,where);
+  var md={path:path,mime:file.type||'',name:file.name,
+   kind:kind||(file.type.indexOf('video/')===0?'video':
+    file.type.indexOf('audio/')===0?'voice':'file'),duration:duration||''};
+  if(where==='guided'){
+   var g=D.guided,qs=guidedQuestions(),q=qs[g.step];
+   if(q)g.media[q.k]=md;
+   toast('Attached to your answer ✓');render();
+  }else{
+   var r=findRequest(D.detailId);
+   await insertMessage(r.conversation_id,{
+    kind:md.kind==='voice'?'voice':'text',
+    body:md.kind==='video'?'🎥 Video note':'',
+    attachment_bucket:'message-attachments',attachment_path:path,
+    attachment_mime:md.mime,attachment_name:md.name});
+   var m=reqMeta(r);
+   await notify([String(m.member_id)===meId()?m.pastor_id:m.member_id],
+    md.kind==='voice'?'🎤 New voice note':md.kind==='video'?'🎥 New video note':'📎 New attachment',
+    myName()+' sent you a '+(md.kind==='file'?'file':md.kind+' note')+'.','pastoral');
+   if(String(m.member_id)===meId()&&r.status==='awaiting_member')
+    await updateRequest(r,{status:'awaiting_pastor'},{},'Member replied');
+   await loadDetailMessages(findRequest(r.id)||r);render();
+   toast('Sent ✓');
+  }
+ }catch(e){toast((e&&e.message)||'Upload failed')}
+}
+function stopRecTracks(){if(D.rec&&D.rec.stream)
+ D.rec.stream.getTracks().forEach(function(t){t.stop()})}
+async function startRecord(kind,where){
+ var box=$('paRecBox-'+where);if(!box)return;
+ if(!window.isSecureContext||!navigator.mediaDevices||!window.MediaRecorder){
+  toast('Recording needs the secure https://airpreaching.com address and a supported browser');return}
+ try{
+  var facing=(D.rec&&D.rec.facing)||'user';
+  var stream=await navigator.mediaDevices.getUserMedia(
+   kind==='video'?{audio:true,video:{facingMode:facing}}:{audio:true});
+  var mimes=kind==='video'?
+   ['video/mp4','video/webm;codecs=vp9,opus','video/webm']:
+   ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+  var mime=mimes.filter(function(t){
+   return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)})[0]||'';
+  var rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+  D.rec={kind:kind,where:where,stream:stream,rec:rec,chunks:[],facing:facing,
+   started:Date.now(),pausedMs:0,pauseAt:0,timer:null,blob:null,url:null};
+  rec.ondataavailable=function(e){if(e.data.size)D.rec.chunks.push(e.data)};
+  rec.onstop=function(){
+   stopRecTracks();clearInterval(D.rec.timer);
+   var type=(rec.mimeType||mime||(kind==='video'?'video/webm':'audio/webm')).split(';')[0];
+   var blob=new Blob(D.rec.chunks,{type:type});
+   D.rec.blob=blob;D.rec.url=URL.createObjectURL(blob);
+   D.rec.duration=fmtDur((Date.now()-D.rec.started-D.rec.pausedMs)/1000);
+   renderRecPreview();
+  };
+  rec.start(250);
+  box.innerHTML='<div class="pa-note">'+(kind==='video'?
+    '<video id="paRecLive" autoplay muted playsinline style="width:100%;border-radius:14px;background:#04150F"></video>':'')+
+   '<b style="color:#B42318">● Recording <span id="paRecTime">0:00</span></b>'+
+   '<div class="pa-btns"><button class="pa-btn ghost small" data-pa="rec-pause">⏸ Pause</button>'+
+   '<button class="pa-btn small" data-pa="rec-stop">⏹ Stop &amp; preview</button>'+
+   (kind==='video'?'<button class="pa-btn ghost small" data-pa="rec-switch">🔄 Switch camera</button>':'')+
+   '<button class="pa-btn danger small" data-pa="rec-cancel">Cancel</button></div></div>';
+  if(kind==='video'){var v=$('paRecLive');if(v)v.srcObject=stream}
+  D.rec.timer=setInterval(function(){
+   var el=$('paRecTime');if(!el)return;
+   var secs=(Date.now()-D.rec.started-D.rec.pausedMs-
+    (D.rec.pauseAt?Date.now()-D.rec.pauseAt:0))/1000;
+   el.textContent=fmtDur(secs)},500);
+ }catch(e){
+  toast(e&&e.name==='NotAllowedError'?
+   'Microphone/camera blocked — allow access for airpreaching.com in browser settings':
+   'Could not start recording: '+((e&&e.message)||e));
+ }
+}
+function fmtDur(sec){sec=Math.max(0,Math.round(sec));
+ return Math.floor(sec/60)+':'+(sec%60<10?'0':'')+(sec%60)}
+function renderRecPreview(){
+ var box=$('paRecBox-'+D.rec.where);if(!box)return;
+ box.innerHTML='<div class="pa-note"><b>Preview — '+D.rec.duration+'</b><br>'+
+  (D.rec.kind==='video'?
+   '<video controls playsinline src="'+D.rec.url+'" style="width:100%;border-radius:14px"></video>':
+   '<audio controls src="'+D.rec.url+'" style="width:100%"></audio>')+
+  '<div class="pa-btns"><button class="pa-btn small" data-pa="rec-send">Send '+
+   (D.rec.kind==='video'?'video':'voice')+' note</button>'+
+  '<button class="pa-btn ghost small" data-pa="rec-again">Re-record</button>'+
+  '<button class="pa-btn danger small" data-pa="rec-cancel">Cancel</button></div></div>';
+}
+function onChange(e){
+ if(e.target.id==='paChurchSel'){D.churchFilter=e.target.value;render();return}
+ var f=e.target.closest?e.target.closest('[data-pa-file]'):null;
+ if(f&&f.files&&f.files[0])
+  handleMediaFile(f.files[0],f.getAttribute('data-pa-file'));
+}
+async function onClick(e){
+ var el=e.target.closest?e.target.closest('[data-pa]'):null;
+ if(!el)return;
+ var act=el.getAttribute('data-pa');
+ if(act==='back'){D.detailId=null;D.guided=null;D.profileId=null;
+  if(window.AP)AP.show('chats');return}
+ if(act==='tab'){D.tab=el.getAttribute('data-tab');
+  D.detailId=null;D.guided=null;D.profileId=null;D.action=null;
+  await loadData(true);render();return}
+ if(act==='filter'){D.filter=el.getAttribute('data-f');render();return}
+ if(act==='profile'){D.profileId=el.getAttribute('data-pastor');render();return}
+ if(act==='guided'){await loadData(true);
+  startGuided(el.getAttribute('data-pastor'));return}
+ if(act==='guided-exit'){D.guided=null;D.tab='pastors';render();return}
+ if(act==='guided-service'){D.guided.service=el.getAttribute('data-s');
+  D.guided.step=0;D.guided.review=false;render();return}
+ if(act==='guided-choice'){guidedAdvance(el.getAttribute('data-v'));return}
+ if(act==='guided-next'){
+  var v=$('paAnswer')?$('paAnswer').value.trim():'';
+  var g=D.guided,qs=guidedQuestions(),q=qs[g.step];
+  if(q&&!q.optional&&!v&&!g.media[q.k]){
+   toast('Please answer, or attach a voice/video note');return}
+  guidedAdvance(v);return}
+ if(act==='guided-skip'){guidedAdvance('');return}
+ if(act==='guided-back'){
+  if(D.guided.review){D.guided.review=false;
+   D.guided.step=Math.max(0,guidedQuestions().length-1)}
+  else if(D.guided.step>0)D.guided.step--;
+  else D.guided.service=null;
+  render();return}
+ if(act==='guided-submit'){submitGuided();return}
+ if(act==='normalchat'||act==='call'){
+  var pid=el.getAttribute('data-pastor'),pa=D.pastors[pid];
+  try{
+   var aff=pa&&pa.affiliations[0];
+   var conv=await ensureConversation(pid,aff?aff.church_id:null);
+   if(act==='call'&&window.__apStartCall){
+    __apStartCall(pid,pa?pa.name:'Pastor',el.getAttribute('data-kind')||'Audio');
+   }else{
+    openInChats(conv,pa?pa.name:conv.title);
+    toast('Private chat with '+(pa?pa.name:'your pastor')+' — chat normally here');
+   }
+  }catch(err){toast('Could not open chat: '+((err&&err.message)||err))}
+  return}
+ if(act==='detail'){openDetail(el.getAttribute('data-id'));return}
+ if(act==='detail-back'){D.detailId=null;D.action=null;render();return}
+ if(act==='open-chats'){
+  var r0=findRequest(el.getAttribute('data-id'));
+  if(r0&&r0.conversation_id){
+   var mm=reqMeta(r0);
+   openInChats({id:r0.conversation_id,title:mm.pastor_name},
+    String(mm.member_id)===meId()?mm.pastor_name:mm.member_name);
+  }return}
+ if(act==='call-peer'){
+  var r1=findRequest(el.getAttribute('data-id')),m1=reqMeta(r1);
+  var peer=String(m1.member_id)===meId()?m1.pastor_id:m1.member_id;
+  var peerName=String(m1.member_id)===meId()?m1.pastor_name:m1.member_name;
+  if(window.__apStartCall)__apStartCall(peer,peerName,el.getAttribute('data-kind')||'Audio');
+  else toast('Open in Chats, then tap the call icon');
+  return}
+ if(act==='act'){
+  var r2=findRequest(D.detailId),a2=el.getAttribute('data-act');
+  if(['accept','schedule','reopen'].indexOf(a2)>-1)pastorAction(a2,r2);
+  else{D.action=a2;render()}
+  return}
+ if(act==='act-submit'){
+  pastorActionSubmit(el.getAttribute('data-act'),findRequest(D.detailId));return}
+ if(act==='send-text'){
+  var ta=$('paText'),txt=ta?ta.value.trim():'';
+  if(!txt){toast('Write a message first');return}
+  var r3=findRequest(D.detailId),m3=reqMeta(r3);
+  try{
+   await insertMessage(r3.conversation_id,{kind:'text',body:txt});
+   ta.value='';
+   await notify([String(m3.member_id)===meId()?m3.pastor_id:m3.member_id],
+    '💬 Pastoral message',myName()+': '+txt.slice(0,140),'pastoral');
+   if(String(m3.member_id)===meId()&&r3.status==='awaiting_member')
+    await updateRequest(r3,{status:'awaiting_pastor'},{},'Member replied');
+   await loadDetailMessages(findRequest(r3.id)||r3);render();
+  }catch(err){toast('Could not send: '+((err&&err.message)||err))}
+  return}
+ if(act==='edit-msg'){
+  e.preventDefault();
+  var mid=el.getAttribute('data-id');
+  var msg=D.messages.filter(function(x){return String(x.id)===String(mid)})[0];
+  if(!msg)return;
+  var box=el.closest('.pa-msg');
+  box.innerHTML='<textarea class="pa-area" id="paEditText">'+esc(msg.body)+'</textarea>'+
+   '<div class="pa-btns"><button class="pa-btn small" data-pa="edit-save" data-id="'+mid+'">Save edit</button>'+
+   '<button class="pa-btn ghost small" data-pa="edit-cancel">Cancel</button></div>';
+  return}
+ if(act==='edit-save'){
+  var mid2=el.getAttribute('data-id'),nt=$('paEditText').value.trim();
+  if(!nt){toast('Message cannot be empty');return}
+  var up=await sb.from('messages').update({body:nt,edited:true}).eq('id',mid2);
+  if(up.error){toast('Could not edit message');return}
+  await loadDetailMessages(findRequest(D.detailId));render();return}
+ if(act==='edit-cancel'){render();return}
+ if(act==='follow-done'){setFollowup(el.getAttribute('data-id'),'done');return}
+ if(act==='follow-reopen'){setFollowup(el.getAttribute('data-id'),'pending');return}
+ if(act==='services-save'){
+  try{await saveServices()}catch(err){toast('Could not save: '+((err&&err.message)||err))}
+  return}
+ if(act==='settings-save'){saveSettings();return}
+ if(act==='rec-voice'){startRecord('voice',el.getAttribute('data-where'));return}
+ if(act==='rec-video'){startRecord('video',el.getAttribute('data-where'));return}
+ if(act==='rec-pause'){
+  if(!D.rec)return;
+  if(D.rec.rec.state==='recording'){D.rec.rec.pause();D.rec.pauseAt=Date.now();
+   el.textContent='▶ Resume'}
+  else if(D.rec.rec.state==='paused'){D.rec.rec.resume();
+   D.rec.pausedMs+=Date.now()-D.rec.pauseAt;D.rec.pauseAt=0;
+   el.textContent='⏸ Pause'}
+  return}
+ if(act==='rec-stop'){if(D.rec&&D.rec.rec.state!=='inactive')D.rec.rec.stop();return}
+ if(act==='rec-switch'){
+  if(!D.rec)return;
+  var kind=D.rec.kind,where=D.rec.where;
+  D.rec.facing=D.rec.facing==='user'?'environment':'user';
+  var facing=D.rec.facing;
+  try{if(D.rec.rec.state!=='inactive')D.rec.rec.stop()}catch(err){}
+  stopRecTracks();
+  setTimeout(function(){
+   D.rec={facing:facing};startRecord(kind,where)},350);
+  return}
+ if(act==='rec-cancel'){
+  if(D.rec){try{if(D.rec.rec&&D.rec.rec.state!=='inactive')D.rec.rec.stop()}catch(err){}
+   stopRecTracks();
+   var bx=$('paRecBox-'+D.rec.where);if(bx)bx.innerHTML='';
+   D.rec=null}
+  return}
+ if(act==='rec-again'){
+  var k2=D.rec.kind,w2=D.rec.where,f2=D.rec.facing;
+  D.rec={facing:f2};startRecord(k2,w2);return}
+ if(act==='rec-send'){
+  if(!D.rec||!D.rec.blob)return;
+  var ext=D.rec.blob.type.indexOf('mp4')>-1?
+   (D.rec.kind==='video'?'mp4':'m4a'):
+   D.rec.blob.type.indexOf('ogg')>-1?'ogg':'webm';
+  var file=new File([D.rec.blob],
+   (D.rec.kind==='video'?'video-note.':'voice-message.')+ext,
+   {type:D.rec.blob.type});
+  var where2=D.rec.where,kind2=D.rec.kind,dur=D.rec.duration;
+  D.rec=null;
+  handleMediaFile(file,where2,kind2,dur);return}
+}
+/* ---------- entry points in existing UI ---------- */
+function injectEntries(){
+ /* Chats: pastoral entry above the conversation list */
+ var list=$('chatList');
+ if(list&&list.parentNode&&!$('paEntryChats')){
+  var b=document.createElement('button');
+  b.id='paEntryChats';b.className='pa-entry';b.type='button';
+  b.innerHTML='<span style="font-size:26px">🕊️</span><span><b>Pastoral Care</b>'+
+   '<small>Talk to your pastor — prayer, counselling, visits &amp; appointments. Private.</small></span>'+
+   '<span class="go">Open</span>';
+  b.addEventListener('click',function(){openPastoral('overview')});
+  list.parentNode.insertBefore(b,list);
+ }
+ /* Profile menu */
+ var menu=document.querySelector('#s-profile .menu');
+ if(menu&&!$('paEntryProfile')){
+  var pb=document.createElement('button');
+  pb.id='paEntryProfile';pb.type='button';
+  pb.innerHTML='<span class="mic" style="background:#EAF4EC;color:#14532D">🕊️</span>'+
+   'Pastor Account &amp; Pastoral Care<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+  pb.addEventListener('click',function(){openPastoral('overview')});
+  menu.insertBefore(pb,menu.firstChild);
+ }
+ /* Church-chat prayer bar -> guided pastoral chat */
+ var bar=document.querySelector('#s-churchchat .prayerbar');
+ if(bar&&!bar.__paBound){
+  bar.__paBound=true;
+  bar.removeAttribute('data-open-chat');
+  bar.innerHTML='<span style="font-size:20px">🕊️</span><span><b>Talk to your pastor</b>'+
+   '<small>Guided &amp; private — prayer, counselling, visits, appointments</small></span>'+
+   '<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+  bar.addEventListener('click',async function(){
+   await loadData(true);
+   var conv=window.currentConv;
+   var pastorId=null;
+   if(conv&&conv.church_id){
+    var ch=churchById(conv.church_id);
+    if(ch&&ch.owner_profile_id)pastorId=ch.owner_profile_id;
+   }
+   if(pastorId&&D.pastors[pastorId]&&String(pastorId)!==meId()){
+    ensureScreen();if(window.AP)AP.show('pastoral');
+    startGuided(pastorId);
+   }else openPastoral('pastors');
+  });
+ }
+ /* Guided bar inside a direct pastor conversation */
+ var form=$('chatForm');
+ if(form&&!$('paGuidedBar')){
+  var gb=document.createElement('div');
+  gb.id='paGuidedBar';gb.className='pa-guidedbar';gb.hidden=true;
+  gb.innerHTML='<span>🕊️ Pastoral care</span><span id="paGuidedStatus"></span>'+
+   '<button type="button" id="paGuidedBtn">Guided request</button>';
+  form.parentNode.insertBefore(gb,form);
+  gb.querySelector('#paGuidedBtn').addEventListener('click',async function(){
+   await loadData(true);
+   var pid=gb.getAttribute('data-pastor');
+   if(pid){ensureScreen();if(window.AP)AP.show('pastoral');startGuided(pid)}
+   else openPastoral('pastors');
+  });
+ }
+ updateGuidedBar();
+}
+async function updateGuidedBar(){
+ var gb=$('paGuidedBar');if(!gb)return;
+ var conv=window.currentConv;
+ var chatActive=document.querySelector('#s-churchchat.active');
+ if(!conv||!chatActive||(conv.kind!=='direct'&&conv.kind!=='pastor')){
+  gb.hidden=true;return}
+ if(!D.loaded){gb.hidden=true;return}
+ /* peer pastor? conversation title matches a pastor, or church owner */
+ var pa=D.pastorList.filter(function(p){
+  return p.name.toLowerCase()===String(conv.title||'').toLowerCase()})[0];
+ if(!pa&&conv.church_id){
+  var ch=churchById(conv.church_id);
+  if(ch&&ch.owner_profile_id)pa=D.pastors[ch.owner_profile_id];
+ }
+ if(!pa||String(pa.id)===meId()){gb.hidden=true;return}
+ gb.hidden=false;gb.setAttribute('data-pastor',pa.id);
+ var req=visibleRequests().filter(function(r){
+  return String(r.conversation_id)===String(conv.id)})[0];
+ var st=$('paGuidedStatus');
+ if(st)st.textContent=req?'• '+(STATUS[req.status]||[req.status])[0]:'';
+}
+function subscribeRealtime(){
+ if(D.rt||!window.sb||!window.me)return;D.rt=true;
+ try{
+  sb.channel('ap-pastoral-'+me.id)
+   .on('postgres_changes',{event:'*',schema:'public',table:'module_records'},
+    function(payload){
+     var row=payload.new||payload.old||{};
+     if(['pastoral_request','pastoral_followup','pastor_service_config']
+       .indexOf(row.kind)<0)return;
+     clearTimeout(subscribeRealtime.t);
+     subscribeRealtime.t=setTimeout(async function(){
+      await loadData(true);
+      if(document.querySelector('#s-pastoral.active')){
+       if(D.detailId){var r=findRequest(D.detailId);
+        if(r)await loadDetailMessages(r)}
+       render();
+      }
+      updateGuidedBar();
+     },600);
+    })
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},
+    function(payload){
+     var m=payload.new;
+     if(D.detailId&&m){
+      var r=findRequest(D.detailId);
+      if(r&&String(m.conversation_id)===String(r.conversation_id)&&
+        String(m.sender_profile_id)!==meId()){
+       loadDetailMessages(r).then(render);
+      }
+     }
+    })
+   .subscribe();
+ }catch(e){}
+}
+/* follow-up reminders while the app is open */
+setInterval(async function(){
+ if(!window.me||!window.sb)return;
+ if(!D.loaded){await loadData(false);if(!D.loaded)return}
+ var now=Date.now();
+ var due=followupsFor(meId()).filter(function(f){
+  return f.status==='pending'&&f.starts_at&&
+   new Date(f.starts_at).getTime()<=now&&!(f.meta||{}).reminded});
+ for(var i=0;i<due.length;i++){
+  var f=due[i];
+  var meta=Object.assign({},f.meta||{},{reminded:true});
+  try{
+   await sb.from('module_records').update({meta:meta}).eq('id',f.id);
+   f.meta=meta;
+   await sb.from('notifications').insert({profile_id:me.id,
+    title:'🔔 Pastoral follow-up due',body:f.title,kind:'pastoral'});
+   toast('🔔 Follow-up due: '+f.title);
+  }catch(e){}
+ }
+},60000);
+setInterval(function(){
+ injectEntries();
+ var v=document.querySelector('#vcVer');
+ if(v&&v.textContent!=='v35')v.textContent='v35';
+ if(window.me&&!D.loaded)loadData(false).then(updateGuidedBar);
+},1200);
+ensureScreen();injectEntries();
+window.__apPastoral35=true;
+window.__apPastoral={open:openPastoral,startGuided:startGuided,
+ submitGuided:submitGuided,openDetail:openDetail,loadData:loadData,
+ pastorAction:pastorAction,pastorActionSubmit:pastorActionSubmit,
+ guidedAdvance:guidedAdvance,state:D};
+})();
+</script>
+
 </body>
 </html>

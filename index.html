@@ -10097,7 +10097,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v26';
+window.__AP_VERSION='v27';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10123,10 +10123,16 @@ function peopleData(){
  return out;
 }
 function peopleTop(){
+ /* v27: mobile gallery starts right under the word Congregation */
+ if(window.innerWidth<900){
+  var head=document.querySelector('#vcGalleryHead');
+  if(head){var hr=head.getBoundingClientRect();
+   if(hr.height>0&&hr.bottom>0)return Math.max(0,Math.min(window.innerHeight-160,Math.round(hr.bottom+6)));}
+ }
  var stage=document.querySelector('#s-live .stageimg');
  if(!stage)return Math.round(window.innerHeight*0.45);
  var r=stage.getBoundingClientRect();
- return Math.max(0,Math.min(window.innerHeight-120,Math.round(r.bottom+8)));
+ return Math.max(0,Math.min(window.innerHeight-160,Math.round(r.bottom+8)));
 }
 function renderPeople(){
  var list=$('vcPeopleList');if(!list)return;
@@ -10164,7 +10170,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGalleryHead"><b>Congregation</b><span id="vcGalleryCount"></span><button type="button" id="vcViewAll">View All</button></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v26</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v27</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10900,6 +10906,28 @@ body.vc-split #vcFullBtn{bottom:10px}
 #s-live .livewrap.vc-peopleopen .liveactionbar{display:none!important}
 body.vc-peopleopen .bottomnav{display:none!important}
 @media(prefers-reduced-motion:reduce){#vcPeople{animation:none}}
+</style>
+<style id="vcCongregation27">
+/* v27: gallery anchored right under Congregation header, normal
+   smaller square tiles, organized grid, stage stays above. */
+#vcPeople{padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))!important}
+#vcPeople .vcp-head{padding:0 2px 8px}
+#vcPeople .vcp-head b{font-size:15px}
+#vcPeople .vcp-head small{font-size:11px}
+#vcPeopleClose{width:36px;height:36px;font-size:15px;flex:0 0 auto}
+#vcPeopleList{grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:6px!important;align-content:start!important;align-items:start!important;
+ grid-auto-rows:auto;padding:8px 0 4px!important;min-height:0}
+.vcp-tile{width:100%;height:auto;min-height:0;border-radius:12px}
+.vcp-tile .vcp-photo{font-size:22px}
+.vcp-tile .vc-hand{top:4px;right:4px;font-size:13px}
+.vcp-nm{padding:10px 6px 5px}
+.vcp-nm b{font-size:11px}
+.vcp-nm small{font-size:9.5px}
+@media(min-width:430px){#vcPeopleList{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+@media(min-width:600px){#vcPeopleList{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+@media(min-width:900px){#vcPeopleList{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:8px!important}}
+@media(max-width:360px){#vcPeopleList{gap:5px!important}.vcp-nm b{font-size:10.5px}}
 </style>
 </body>
 </html>

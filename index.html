@@ -10106,7 +10106,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v40';
+window.__AP_VERSION='v41';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -12921,16 +12921,7 @@ async function onClick(e){
 /* ---------- entry points in existing UI ---------- */
 function injectEntries(){
  /* Chats: pastoral entry above the conversation list */
- var list=$('chatList');
- if(list&&list.parentNode&&!$('paEntryChats')){
-  var b=document.createElement('button');
-  b.id='paEntryChats';b.className='pa-entry';b.type='button';
-  b.innerHTML='<span style="font-size:26px">🕊️</span><span><b>Pastoral Care</b>'+
-   '<small>Talk to your pastor — prayer, counselling, visits &amp; appointments. Private.</small></span>'+
-   '<span class="go">Open</span>';
-  b.addEventListener('click',function(){openPastoral('overview')});
-  list.parentNode.insertBefore(b,list);
- }
+
  /* Profile menu */
  var menu=document.querySelector('#s-profile .menu');
  if(menu&&!$('paEntryProfile')){
@@ -14452,17 +14443,7 @@ function subscribe(){
  },60000);
 }
 function injectEntries(){
- var list=$('chatList');
- if(list&&list.parentNode&&!$('caEntryChats')){
-  var b=document.createElement('button');
-  b.id='caEntryChats';b.className='pa-entry';b.type='button';
-  b.innerHTML='<span style="font-size:26px">⛪</span><span><b>Church Account</b>'+
-   '<small>Official church inbox, community, announcements, groups & events.</small></span>'+
-   '<span class="go">Open</span>';
-  b.addEventListener('click',function(){openChurch('overview')});
-  var pa=$('paEntryChats');
-  list.parentNode.insertBefore(b,pa?pa.nextSibling:list);
- }
+
  var menu=document.querySelector('#s-profile .menu');
  if(menu&&!$('caEntryProfile')){
   var pb=document.createElement('button');
@@ -14472,15 +14453,7 @@ function injectEntries(){
   pb.addEventListener('click',function(){openChurch('overview')});
   menu.insertBefore(pb,menu.firstChild);
  }
- var churchesScreen=$('s-churches');
- if(churchesScreen&&!$('caEntryChurches')){
-  var cb=document.createElement('button');
-  cb.id='caEntryChurches';cb.className='pa-entry';cb.type='button';
-  cb.innerHTML='<span style="font-size:26px">⛪</span><span><b>Official Church Account</b>'+
-   '<small>Profile, inbox, members, pastors, groups, events and live.</small></span><span class="go">Open</span>';
-  cb.addEventListener('click',function(){openChurch('overview')});
-  churchesScreen.insertBefore(cb,churchesScreen.firstChild);
- }
+
 }
 setInterval(function(){
  injectEntries();
@@ -16233,17 +16206,7 @@ function subscribe(){
  }catch(e){}
 }
 function injectEntries(){
- var list=$('chatList');
- if(list&&list.parentNode&&!$('psEntryChats')){
-  var b=document.createElement('button');
-  b.id='psEntryChats';b.className='pa-entry';b.type='button';
-  b.innerHTML='<span style="font-size:26px">👤</span><span><b>Personal Account</b>'+
-   '<small>Messages, requests, My Churches, Groups, Prayer Space & Discover.</small></span>'+
-   '<span class="go">Open</span>';
-  b.addEventListener('click',function(){openPersonal('profile')});
-  var ca=$('caEntryChats');
-  list.parentNode.insertBefore(b,ca?ca.nextSibling:list);
- }
+
  var menu=document.querySelector('#s-profile .menu');
  if(menu&&!$('psEntryProfile')){
   var pb=document.createElement('button');
@@ -17881,17 +17844,7 @@ async function onClick2(e){
  }catch(err){toast('Something went wrong: '+((err&&err.message)||err))}
 }
 function injectEntries(){
- var list=$('chatList');
- if(list&&list.parentNode&&!$('grEntryChats')){
-  var b=document.createElement('button');
-  b.id='grEntryChats';b.className='pa-entry';b.type='button';
-  b.innerHTML='<span style="font-size:26px">👥</span><span><b>Groups</b>'+
-   '<small>Church groups & independent groups — chat, announcements, events.</small></span>'+
-   '<span class="go">Open</span>';
-  b.addEventListener('click',function(){openGroups('my')});
-  var ps=$('psEntryChats');
-  list.parentNode.insertBefore(b,ps?ps.nextSibling:list);
- }
+
  var menu=document.querySelector('#s-profile .menu');
  if(menu&&!$('grEntryProfile')){
   var pb=document.createElement('button');
@@ -18687,18 +18640,7 @@ async function flushPendingConsent(){
 }
 /* ---- entry points ---- */
 function injectEntries(){
- var list=$('chatList');
- if(list&&list.parentNode&&!$('lgEntryChats')){
-  var b=document.createElement('button');
-  b.id='lgEntryChats';b.className='pa-entry';b.type='button';
-  b.innerHTML='<span style="font-size:26px">⚖️</span><span>'+
-   '<b>Privacy, Legal & Trust Centre</b>'+
-   '<small>Privacy, terms, child safety, your data rights, reporting.</small></span>'+
-   '<span class="go">Open</span>';
-  b.addEventListener('click',function(){openLegal('docs',null)});
-  var gr=$('grEntryChats');
-  list.parentNode.insertBefore(b,gr?gr.nextSibling:list);
- }
+
  var menu=document.querySelector('#s-profile .menu');
  if(menu&&!$('lgEntryProfile')){
   var pb=document.createElement('button');
@@ -18721,7 +18663,7 @@ function injectEntries(){
 setInterval(function(){
  injectEntries();flushPendingConsent();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v40')v.textContent='v40';
+ if(v&&v.textContent!=='v41')v.textContent='v41';
 },1200);
 ensureScreen();injectEntries();showCookieBanner();
 loadData(false).then(function(){
@@ -18816,9 +18758,86 @@ function fixNames(){
 }
 setInterval(function(){wrapToast();compactEntries();guidedChrome();fixNames();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v40')v.textContent='v40';},900);
+ if(v&&v.textContent!=='v41')v.textContent='v41';},900);
 wrapToast();compactEntries();
 window.__apFix40=true;
+})();
+</script>
+
+<style id="apFix41">
+/* v41: Chats is conversations only. No entry cards/banners anywhere;
+   access lives inside church chat, Churches and Profile. */
+#paEntryChats,#caEntryChats,#psEntryChats,#grEntryChats,#lgEntryChats,
+#ap40Entries,#caEntryChurches{display:none!important}
+.ap41-rows{margin:2px 0 10px;background:#fff;border:1px solid var(--line,#E7E2D2);
+ border-radius:16px;overflow:hidden}
+.ap41-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+ background:#fff;border:0;border-bottom:1px solid #ECE7D6;padding:11px 13px;
+ font:inherit;color:inherit;cursor:pointer;box-sizing:border-box}
+.ap41-row:last-child{border-bottom:0}
+.ap41-row .mic{width:34px;height:34px;border-radius:10px;display:flex;
+ align-items:center;justify-content:center;font-size:17px;flex:none}
+.ap41-row b{font-size:14.5px;display:block}
+.ap41-row small{color:var(--muted,#6E7268);font-size:12px;display:block;margin-top:1px}
+.ap41-row .chev{margin-left:auto;color:var(--muted,#6E7268);flex:none}
+</style>
+<script id="apFix41">
+(function(){
+'use strict';
+/* Chats home: Edit / title / compose, one Search, conversations only */
+function purgeChats(){
+ ['paEntryChats','caEntryChats','psEntryChats','grEntryChats',
+  'lgEntryChats','ap40Entries','caEntryChurches'].forEach(function(id){
+   var e=document.getElementById(id);if(e)e.remove();});
+}
+function closeSheets(){var w=document.getElementById('genWrap');
+ if(w)w.classList.remove('show');}
+/* Churches screen: quiet normal rows, not banners */
+function churchesRows(){
+ var scr=document.getElementById('s-groups');if(!scr)return;
+ var scroll=scr.querySelector('.scroll');if(!scroll)return;
+ if(document.getElementById('ap41ChurchRows'))return;
+ var box=document.createElement('div');box.id='ap41ChurchRows';
+ box.className='ap41-rows';
+ box.innerHTML=
+  '<button type="button" class="ap41-row" data-ap41="church">'+
+  '<span class="mic" style="background:#FBF3DC">⛪</span><span>'+
+  '<b>Church Account</b><small>Official inbox, members, announcements, events</small></span>'+
+  '<span class="chev">›</span></button>'+
+  '<button type="button" class="ap41-row" data-ap41="groups">'+
+  '<span class="mic" style="background:#EAF4EC">👥</span><span>'+
+  '<b>Groups</b><small>Church groups &amp; independent groups</small></span>'+
+  '<span class="chev">›</span></button>';
+ scroll.insertBefore(box,scroll.firstChild);
+}
+/* Inside church chat: ⋯ menu carries pastoral / church / groups */
+function chatMenuRows(){
+ var body=document.getElementById('genBody');if(!body)return;
+ if(body.querySelector('[data-ap41]'))return;
+ var anchor=body.querySelector('[data-sheet^="chat-members"]');
+ if(!anchor)return;
+ var html=
+  '<button class="item" data-ap41="pastoral"><span>🕊️ Talk to your pastor'+
+  '<small>Guided &amp; private — prayer, counselling, appointments</small></span></button>'+
+  '<button class="item" data-ap41="church"><span>⛪ Church Account'+
+  '<small>Official church inbox, members, announcements</small></span></button>'+
+  '<button class="item" data-ap41="groups"><span>👥 Groups'+
+  '<small>Church groups &amp; independent groups</small></span></button>';
+ anchor.insertAdjacentHTML('afterend',html);
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-ap41]');if(!b)return;
+ e.preventDefault();e.stopPropagation();
+ var k=b.getAttribute('data-ap41');closeSheets();
+ if(k==='pastoral'&&window.__apPastoral)__apPastoral.open('pastors');
+ else if(k==='church'&&window.__apChurch)__apChurch.open('overview');
+ else if(k==='groups'&&window.__apGroups)__apGroups.open('my');
+},true);
+setInterval(function(){purgeChats();churchesRows();chatMenuRows();
+ var v=document.querySelector('#vcVer');
+ if(v&&v.textContent!=='v41')v.textContent='v41';},700);
+purgeChats();churchesRows();
+window.__apFix41=true;
 })();
 </script>
 </body>

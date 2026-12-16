@@ -10097,7 +10097,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v21';
+window.__AP_VERSION='v22';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10151,7 +10151,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGalleryHead"><b>Congregation</b><span id="vcGalleryCount"></span><button type="button" id="vcViewAll">View All</button></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v21</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v22</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10175,7 +10175,7 @@ function build(){
  var controls=wrap.querySelector('.livecontrols');if(controls)row.appendChild(controls);
  /* move chat+tabs into side on desktop via CSS order is complex; keep DOM */
  var bar=document.createElement('div');bar.id='vcBar';
- bar.innerHTML=[['mic','🎤','Unmute'],['cam','🎥','Turn On'],['hand','✋','Raise Hand'],['endtestimony','⏹','End testimony'],['chat','💬','Chat'],['bible','📖','Bible'],['give','🤲','Give'],['more','•••','More'],['leave','📞','Leave']]
+ bar.innerHTML=[['mic','🎤','Unmute'],['cam','🎥','Turn On'],['hand','✋','Raise Hand'],['endtestimony','⏹','End testimony'],['bible','📖','Bible'],['give','🤲','Give'],['more','•••','More'],['leave','📞','Leave']]
   .map(function(b){return '<button type="button" data-vc="'+b[0]+'" class="'+(b[0]==='leave'?'leave':b[0]==='endtestimony'?'vc-endmine':'')+'"'+(b[0]==='endtestimony'?' hidden aria-label="End my testimony"':'')+'>'+b[1]+'<br><span>'+b[2]+'</span></button>'}).join('');
  wrap.appendChild(bar);
  var sheet=document.createElement('div');sheet.id='vcSheet';sheet.hidden=true;document.body.appendChild(sheet);
@@ -10508,7 +10508,7 @@ function emptyTiles(n){var out='';for(var i=0;i<n;i++)out+='<div class="vc-tile 
 function tick(){
  resetHandForStream();
  var g=$('vcGallery');if(!g)return;
- var barEl=$('vcBar');if(barEl){var wideBar=window.innerWidth>=900;var mineStage=!!(approvedHand&&handMine(approvedHand));var endB=barEl.querySelector('[data-vc="endtestimony"]');if(endB){endB.hidden=!mineStage;endB.style.display=mineStage?'block':'none';}barEl.style.gridTemplateColumns='repeat('+((wideBar?8:7)+(mineStage?1:0))+',minmax(0,1fr))';var moreB=barEl.querySelector('[data-vc="more"]');if(moreB)moreB.style.display=wideBar?'block':'none';}
+ var barEl=$('vcBar');if(barEl){var wideBar=window.innerWidth>=900;var mineStage=!!(approvedHand&&handMine(approvedHand));var endB=barEl.querySelector('[data-vc="endtestimony"]');if(endB){endB.hidden=!mineStage;endB.style.display=mineStage?'block':'none';}barEl.style.gridTemplateColumns='repeat('+((wideBar?7:6)+(mineStage?1:0))+',minmax(0,1fr))';var moreB=barEl.querySelector('[data-vc="more"]');if(moreB)moreB.style.display=wideBar?'block':'none';}
  var active=document.querySelector('#s-live.active');
  if(!active)return;
  syncHead();if(Date.now()-handsAt>2500)loadHands(); if(peopleOpen)renderPeople();
@@ -10775,6 +10775,23 @@ body.vc-split #vcFullBtn{bottom:10px}
 #vcBar button.on{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
 #vcHeader{padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-reduced-motion:reduce){#vcSplit,#s-live #liveInput{transition:none!important}}
+</style>
+<style id="vcClean22">
+/* v22 clean: no duplicate Chat in bottom bar (chat already visible);
+   composer restored to dark emerald, no black/white block. UI only. */
+#vcBar button{transition:background .18s ease,transform .12s ease,box-shadow .18s ease}
+#s-live #liveForm{background:transparent!important;border-top:0!important}
+#s-live #liveForm .field{background:linear-gradient(145deg,rgba(16,61,48,.96),rgba(6,36,26,.96))!important;
+ border:1px solid rgba(217,180,94,.38)!important;border-radius:999px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.28);
+ transition:border-color .2s ease,box-shadow .2s ease}
+#s-live #liveForm .field:focus-within{border-color:rgba(217,180,94,.85)!important;
+ box-shadow:0 0 0 3px rgba(217,180,94,.18),0 6px 18px rgba(0,0,0,.28)}
+#s-live #liveInput{background:transparent!important;color:#FFFFFF!important;border:0!important;
+ outline:0!important;caret-color:#D9B45E;font-family:inherit;-webkit-appearance:none;appearance:none}
+#s-live #liveInput::placeholder{color:#B9D8C4!important;opacity:1}
+#s-live #liveForm .field .iconbtn{background:transparent!important;color:#F3D98B!important}
+@media(prefers-reduced-motion:reduce){#vcBar button,#s-live #liveForm .field{transition:none!important}}
 </style>
 </body>
 </html>

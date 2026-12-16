@@ -10103,7 +10103,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v33';
+window.__AP_VERSION='v34';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -11429,5 +11429,36 @@ setInterval(function(){
 window.__apPhoneSignup33=true;
 })();
 </script>
+
+<style id="apOnboarding34">
+/* v34 premium onboarding: big, clean, phone-first */
+#s-account .acct,#s-signin .scroll{max-width:480px;margin:0 auto;width:100%}
+#s-account .acct{padding:28px 22px calc(28px + env(safe-area-inset-bottom,0px))}
+#s-account .logo{width:72px;height:72px}
+#s-account h2{font-size:30px;line-height:1.15;letter-spacing:-.4px}
+#s-account .tag{font-size:15px}
+#phoneJoin .fl,#quickJoin .fl,#s-signin .fl{font-size:14px;font-weight:900;margin:18px 0 8px}
+#pjPhone,#pjPin,#qjName,#qjPhone,#siEmail,#siPass{
+ font-size:19px!important;font-weight:700;padding:17px 18px!important;border-radius:18px!important;
+ border:2px solid rgba(20,83,45,.16)!important;background:#fff!important;min-height:60px}
+#pjPin,#siPass{letter-spacing:6px;text-align:center;font-size:24px!important}
+#pjPhone:focus,#pjPin:focus,#qjName:focus,#qjPhone:focus,#siEmail:focus,#siPass:focus{
+ border-color:#D9B45E!important;outline:none;box-shadow:0 0 0 4px rgba(217,180,94,.22)}
+#pjCreate,#qjFinish,#s-signin .btn{min-height:60px;font-size:18px;font-weight:900;border-radius:999px}
+#s-account .googlebtn,#s-signin .googlebtn{min-height:58px;font-size:17px;border:1.5px solid rgba(20,83,45,.14);
+ box-shadow:0 8px 24px rgba(6,46,32,.08)}
+#qjRoles{display:grid!important;grid-template-columns:1fr;gap:10px}
+#qjRoles button{min-height:58px;border-radius:18px!important;font-size:17px;font-weight:900;
+ border:2px solid rgba(20,83,45,.16)!important;background:#fff!important;color:#123528!important}
+#qjRoles button.on{background:linear-gradient(135deg,#14532D,#1E6B43)!important;color:#fff!important;
+ border-color:#D9B45E!important;box-shadow:0 10px 26px rgba(20,83,45,.25)}
+#quickJoin .authdivider{font-size:17px;color:#14532D}
+#s-contacts .onbcontacts,#s-pastorchurch .onbcontacts{max-width:520px;margin:0 auto;width:100%;padding:24px 20px}
+#s-contacts h2,#s-pastorchurch h2{font-size:30px;line-height:1.15}
+#waInviteTop{min-height:60px;display:flex;align-items:center;justify-content:center;
+ font-size:18px;font-weight:900;border-radius:999px;box-shadow:0 12px 28px rgba(37,211,102,.28)}
+#allowContactsBtn{min-height:58px;font-size:17px;font-weight:900;border-radius:999px}
+@media(max-width:380px){#s-account h2{font-size:27px}#pjPhone{font-size:18px!important}}
+</style>
 </body>
 </html>

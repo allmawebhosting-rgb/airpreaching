@@ -10156,7 +10156,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v48';
+window.__AP_VERSION='v49';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -19324,7 +19324,7 @@ setInterval(tick47,400);tick47();})();
 (function(){
 function clean48(){
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v48')v.textContent='v48';
+ if(v&&v.textContent!=='v49')v.textContent='v49';
  document.querySelectorAll('#s-churchchat .prayerbar,#paGuidedBar').forEach(function(el){el.hidden=true;el.style.display='none'});
  document.querySelectorAll('#s-pastoral .pa-ver,#s-pastoral #paHeadSub').forEach(function(el){el.remove()});
 }
@@ -19345,6 +19345,47 @@ document.addEventListener('click',async function(e){
 },true);
 setInterval(clean48,500);clean48();
 window.__apFix48=true;
+})();
+</script>
+<style id="apFix49css">
+/* v49: module headers below iPhone status bar in home-screen app.
+   v48 padding-top:10px on Pastoral overrode the safe-area calc. */
+#s-pastoral .pa-wrap,#s-churchacct .pa-wrap,#s-personal .pa-wrap,
+#s-groups .pa-wrap,#s-legal .pa-wrap,#s-module .pa-wrap{
+ padding-top:calc(14px + env(safe-area-inset-top,0px))!important}
+@media(display-mode:standalone){
+ #s-pastoral .pa-wrap,#s-churchacct .pa-wrap,#s-personal .pa-wrap,
+ #s-groups .pa-wrap,#s-legal .pa-wrap,#s-module .pa-wrap{
+  padding-top:calc(14px + max(env(safe-area-inset-top,0px),44px))!important}
+}
+</style>
+<script id="apFix49js">
+/* v49: home-screen app always loads newest. Check tiny version file
+   on open / return to app; reload once per new version (no loop). */
+(function(){
+ var checking=false;
+ function check(){
+  if(checking||document.hidden)return;checking=true;
+  fetch('/version.json?t='+Date.now(),{cache:'no-store'})
+   .then(function(r){return r.ok?r.json():null})
+   .then(function(j){
+    if(!j||!j.version||j.version===window.__AP_VERSION)return;
+    var key='ap_reloaded_'+j.version;
+    try{
+     if(sessionStorage.getItem(key))return;
+     sessionStorage.setItem(key,'1');
+    }catch(e){}
+    location.reload();
+   })
+   .catch(function(){})
+   .then(function(){checking=false});
+ }
+ setTimeout(check,2500);
+ document.addEventListener('visibilitychange',function(){
+  if(!document.hidden)setTimeout(check,600)});
+ window.addEventListener('pageshow',function(e){
+  if(e.persisted)setTimeout(check,600)});
+ window.__apFix49=true;
 })();
 </script>
 </body>

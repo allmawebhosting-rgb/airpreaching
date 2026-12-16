@@ -2502,7 +2502,7 @@ audio{width:220px;height:36px}
   <div class="tag">Your Church. Your People. Your Faith.</div>
   <div class="script">CONNECT • PRAY • GROW TOGETHER</div>
   <div class="loadingrow" id="splashLoading" role="status"><span class="spinner"></span> Loading your church community...</div>
-  <button class="btn gold" data-go="welcome">Continue →</button>
+  <button class="btn gold" data-go="account">Continue →</button>
   <button class="explorefirst" data-go="chats">Open Chats</button>
 </div></section>
 
@@ -3097,7 +3097,7 @@ audio{width:220px;height:36px}
     var row=document.getElementById('splashLoading');
     if(row)row.hidden=true;
     var act=document.querySelector('.screen.active');
-    if(act&&act.id==='s-splash')showScreen('welcome');
+    if(act&&act.id==='s-splash')showScreen('account');
     window.__apShowConnNotice(
       'Could not reach AirPreaching services. Check your connection and try again — sign-in is still available.');
   },1000);
@@ -4674,7 +4674,7 @@ function hideSplashLoading(){
 function leaveSplash(){
   hideSplashLoading();
   if(activeScreenId()==='splash')
-    AP.show(!me?'welcome':(onboardingDone()?'chats':'account'));
+    AP.show(!me?'account':(onboardingDone()?'chats':'account'));
 }
 function armBootTimer(ms){
   clearTimeout(bootTimer);
@@ -10106,7 +10106,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v44';
+window.__AP_VERSION='v45';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -11308,9 +11308,9 @@ if(acct&&!$('phoneJoin')){
   form.innerHTML=
    '<label class="fl" for="pjPhone" style="margin-top:0">Phone number</label>'+
    '<input class="finput" id="pjPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0774 000 000">'+
-   '<label class="fl" for="pjPin">Create a passcode (PIN)</label>'+
+   '<label class="fl" for="pjPin">Create PIN</label>'+
    '<input class="finput" id="pjPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="4 to 6 digits">'+
-   '<button class="btn gold" id="pjCreate" style="margin-top:16px">Create my account →</button>'+
+   '<button class="btn gold" id="pjCreate" style="margin-top:16px">Continue →</button>'+
    '<p class="sub" style="color:var(--muted);margin-top:10px;text-align:center">That is all — no email, no long forms. '+
    'Next you choose Pastor, Church leader or Member. Keep your passcode safe: '+
    'we cannot send a reset code yet, so a forgotten passcode cannot be recovered for now.</p>'+
@@ -11381,7 +11381,7 @@ async function phoneCreate(){
     try{sessionStorage.setItem('ap_new_signup','1');}catch(e){}
     toast('Welcome to AirPreaching 🙏');
   }catch(e){toast('No connection — check your internet and try again');}
-  finally{btn.disabled=false;btn.textContent='Create my account →';}
+  finally{btn.disabled=false;btn.textContent='Continue →';}
 }
 async function phoneOrEmailSignIn(){
   var id=$('siEmail').value.trim(),pass=$('siPass').value;
@@ -18555,16 +18555,8 @@ async function onClick(e){
 /* ---- registration consent (separate choices, no blanket checkbox) ---- */
 function consentBlockHtml(){
  return '<div class="lg-consent" id="lgConsent">'+
-  '<label class="pa-check"><input type="checkbox" id="lgC_terms">'+
-  '<span>I agree to the <button type="button" class="link" data-lgopen="terms">Terms of Service</button> (required)</span></label>'+
-  '<label class="pa-check"><input type="checkbox" id="lgC_privacy">'+
-  '<span>I have read the <button type="button" class="link" data-lgopen="privacy">Privacy Policy</button> (required)</span></label>'+
-  '<label class="pa-check"><input type="checkbox" id="lgC_data">'+
-  '<span>I consent to processing of my personal data to operate my account, including prayer/religious information I choose to share (required)</span></label>'+
-  '<label class="pa-check"><input type="checkbox" id="lgC_marketing">'+
-  '<span>Send me marketing communications (optional)</span></label>'+
-  '<label class="pa-check"><input type="checkbox" id="lgC_analytics">'+
-  '<span>Allow optional analytics cookies (optional)</span></label></div>';
+  '<label class="pa-check"><input type="checkbox" id="lgC_all">'+
+  '<span>I agree to the <button type="button" class="link" data-lgopen="terms">Terms</button> and <button type="button" class="link" data-lgopen="privacy">Privacy Policy</button></span></label></div>';
 }
 function injectConsent(){
  var form=$('phoneJoin');
@@ -18595,9 +18587,9 @@ function injectConsent(){
  /* gate phone signup on required consents */
  var create=$('pjCreate');
  if(create&&$('lgConsent')){
-  var ok=checked('lgC_terms')&&checked('lgC_privacy')&&checked('lgC_data');
+  var ok=checked('lgC_all');
   if(!ok&&!create.disabled){create.disabled=true;
-   create.title='Please agree to the Terms, Privacy Policy and data processing first';}
+   create.title='Please tick Terms and Privacy Policy first';}
   else if(ok&&create.disabled&&create.title){create.disabled=false;create.title='';}
  }
 }
@@ -18605,21 +18597,19 @@ document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-lgopen]');
  if(b){e.preventDefault();openLegal('docs',b.getAttribute('data-lgopen'));return}
  if(e.target.closest&&e.target.closest('#pjCreate')){
-  if(!(checked('lgC_terms')&&checked('lgC_privacy')&&checked('lgC_data'))){
-   toast('Please agree to the Terms, Privacy Policy and data processing first');
+  if(!checked('lgC_all')){
+   toast('Please tick Terms and Privacy Policy first');
    return}
   try{localStorage.setItem('ap_pending_consent',JSON.stringify({
    terms:true,privacy:true,data_processing:true,
-   marketing:checked('lgC_marketing'),
-   analytics_cookies:checked('lgC_analytics'),
+   marketing:false,analytics_cookies:false,
    method:'registration-phone',at:new Date().toISOString()}))}catch(e2){}
  }
  if(e.target.closest&&e.target.closest('[data-google-signin]')){
   try{localStorage.setItem('ap_pending_consent',JSON.stringify({
-   terms:checked('lgC_terms'),privacy:checked('lgC_privacy'),
-   data_processing:checked('lgC_data'),
-   marketing:checked('lgC_marketing'),
-   analytics_cookies:checked('lgC_analytics'),
+   terms:checked('lgC_all'),privacy:checked('lgC_all'),
+   data_processing:checked('lgC_all'),
+   marketing:false,analytics_cookies:false,
    method:'registration-google',at:new Date().toISOString()}))}catch(e3){}
  }
 },true);
@@ -18663,7 +18653,7 @@ function injectEntries(){
 setInterval(function(){
  injectEntries();flushPendingConsent();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v44')v.textContent='v44';
+ if(v&&v.textContent!=='v45')v.textContent='v45';
 },1200);
 ensureScreen();injectEntries();showCookieBanner();
 loadData(false).then(function(){
@@ -18758,7 +18748,7 @@ function fixNames(){
 }
 setInterval(function(){wrapToast();compactEntries();guidedChrome();fixNames();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v44')v.textContent='v44';},900);
+ if(v&&v.textContent!=='v45')v.textContent='v45';},900);
 wrapToast();compactEntries();
 window.__apFix40=true;
 })();
@@ -18835,7 +18825,7 @@ document.addEventListener('click',function(e){
 },true);
 setInterval(function(){purgeChats();churchesRows();chatMenuRows();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v44')v.textContent='v44';},700);
+ if(v&&v.textContent!=='v45')v.textContent='v45';},700);
 purgeChats();churchesRows();
 window.__apFix41=true;
 })();
@@ -18897,9 +18887,9 @@ function toast(m){if(window.AP&&window.AP.toast)window.AP.toast(m);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 var TYPES={
- personal:{icon:'👤',title:'Personal',line:'For you — join your church, pray and chat with your people.'},
- pastor:{icon:'🕊️',title:'Pastor',line:'For pastors — care for members with guided prayer and counselling.'},
- church:{icon:'⛪',title:'Church',line:'For a church — official church account, members and announcements.'}};
+ personal:{icon:'👤',title:'Personal',line:'Just me'},
+ pastor:{icon:'🕊️',title:'Pastor',line:'I lead a church'},
+ church:{icon:'⛪',title:'Church',line:'Our church'}};
 var chosen=null; /* v44: signed-out always starts Who is joining; no persisted type */
 var setupDone=false,churchesCache=null,selectedChurch=null;
 
@@ -18919,7 +18909,6 @@ function buildChoice(){
  if(!acct||$('ap42Choice'))return;
  var box=document.createElement('div');box.id='ap42Choice';
  box.innerHTML='<h3>Who is joining?</h3>'+
-  '<p>Choose one. Everything after this is set up for that account.</p>'+
   Object.keys(TYPES).map(function(k){var t=TYPES[k];
    return '<button type="button" class="ap42-opt'+(chosen===k?' sel':'')+
     '" data-ap42-type="'+k+'"><span class="ic42">'+t.icon+'</span><span><b>'+
@@ -18962,12 +18951,8 @@ function showForm(){
    if(head)head.textContent=chosen==='church'?'Your name (church admin)':'Your name';
    var roles=$('qjRoles');if(roles)roles.remove();
    var note=qj.querySelector('p.sub:last-of-type');
-   if(note)note.textContent=chosen==='personal'?
-    'Next: join your church and invite your people — or skip straight to Chats.':
-    chosen==='pastor'?
-    'Next: your pastor profile, your church and your services.':
-    'Next: register your church. You will be its first admin.';
-   var fin=$('qjFinish');if(fin)fin.textContent='Continue →';
+   if(note)note.style.display='none';
+   var fin=$('qjFinish');if(fin)fin.textContent=chosen==='personal'?'Go to Chats →':'Continue →';
    var n=$('qjName');
    if(n&&!n.value&&window.profile)
     n.value=window.profile.full_name||window.profile.display_name||'';
@@ -18981,12 +18966,10 @@ function showForm(){
   if(qj)qj.style.display='none';
   if(pj){pj.style.display='block';
    var note2=pj.querySelector('p.sub');
-   if(note2)note2.textContent='That is all — no email, no long forms, no SMS code. '+
-    'Keep your passcode safe: we cannot send a reset code yet, so a forgotten '+
-    'passcode cannot be recovered for now.';}
-  if(g)g.style.display='';
+   if(note2)note2.textContent='Keep your PIN safe.';}
+  if(g)g.style.display='none';
   var sub=g&&g.nextElementSibling;
-  if(sub&&/fastest way/.test(sub.textContent))sub.style.display='';
+  if(sub)sub.style.display='none';
  }
 }
 /* Keep the account screen in the right state. Existing signed-in users
@@ -19007,7 +18990,7 @@ function tick(){
  var roles=$('qjRoles');if(roles)roles.remove();
  showForm();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v44')v.textContent='v44';
+ if(v&&v.textContent!=='v45')v.textContent='v45';
 }
 
 /* ---------- name step: save account_type, then type setup ---------- */
@@ -19034,15 +19017,19 @@ async function saveNameAndSetup(){
  if(!chosen){showChoice();toast('Choose Personal, Pastor or Church first');return;}
  var name=String(($('qjName')||{}).value||'').trim();
  if(!name){toast('Enter your name');return;}
- var raw=String(($('qjPhone')||{}).value||'').trim();
  var patch={full_name:name,display_name:name,account_type:chosen};
- if(raw)patch.phone='+'+normPhone(raw);
+ if(window.me.user_metadata&&window.me.user_metadata.phone)
+  patch.phone=window.me.user_metadata.phone;
+ if(chosen==='personal')patch.onboarding_complete=true;
  var btn=$('qjFinish');if(btn){btn.disabled=true;btn.textContent='Saving…';}
  var res=await updateProfile(patch);
- if(btn){btn.disabled=false;btn.textContent='Continue →';}
+ if(btn){btn.disabled=false;btn.textContent=chosen==='personal'?'Go to Chats →':'Continue →';}
  if(!res.ok){toast('Could not save — tap Continue to try again');return;}
  if(window.profile)Object.assign(window.profile,res.patch);
  try{sessionStorage.removeItem('ap_new_signup');}catch(e){}
+ if(chosen==='personal'){setupDone=true;clearType();
+  toast('Welcome to AirPreaching 🙏');
+  if(window.AP)window.AP.show('chats');return;}
  renderSetup();
 }
 async function finishOnboarding(msg){
@@ -19092,54 +19079,17 @@ var WA='https://wa.me/?text='+encodeURIComponent(
 async function renderSetup(){
  ensureSetupScreen();selectedChurch=null;
  var w=$('ap42Wrap');if(window.AP)window.AP.show('ap42setup');
- if(chosen==='personal'){
-  w.innerHTML='<div class="ap42-step">PERSONAL — STEP 2 OF 2</div>'+
-   '<h2>Join your church</h2>'+
-   '<p class="lead">Tap your church to request to join. Your pastor approves you, then the church chat is yours.</p>'+
-   '<input class="finput" id="ap42Search" placeholder="Search your church" style="margin-bottom:12px">'+
-   '<div id="ap42ChurchList"><p class="lead">Loading churches…</p></div>'+
-   '<button class="btn gold" id="ap42Join" disabled>Request to join →</button>'+
-   '<a class="btn" href="'+WA+'" target="_blank" rel="noopener" '+
-   'style="text-decoration:none;margin-top:11px;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center">Invite people on WhatsApp</a>'+
-   '<button class="ap42-skip" data-ap42-skip>Skip — go to Chats</button>';
-  var list=await loadChurches();
-  var el=$('ap42ChurchList');if(el)el.innerHTML=churchRowsHtml(list);
- }else if(chosen==='pastor'){
-  var svcs=[['prayer','🙏 Prayer requests'],['counselling','💬 Counselling'],
-   ['appointment','📅 Appointments'],['hospital','🏠 Hospital & home visits'],
-   ['testimony','✨ Testimonies']];
-  w.innerHTML='<div class="ap42-step">PASTOR — STEP 2 OF 2</div>'+
-   '<h2>Your pastor profile</h2>'+
-   '<p class="lead">Members will find you inside your church chat. Guidance stays private between you and each member.</p>'+
-   '<label class="fl" style="margin-top:0">Pastoral position</label>'+
-   '<input class="finput" id="ap42Position" placeholder="e.g. Senior Pastor">'+
-   '<label class="fl">Services you offer</label>'+
-   svcs.map(function(s){return '<label class="ap42-check"><input type="checkbox" '+
-    'class="ap42Svc" value="'+s[0]+'" checked>'+s[1]+'</label>';}).join('')+
-   '<label class="fl">Your church</label>'+
-   '<input class="finput" id="ap42Search" placeholder="Search your church" style="margin-bottom:12px">'+
-   '<div id="ap42ChurchList"><p class="lead">Loading churches…</p></div>'+
-   '<div class="ap42-note">Church not listed? Create it below — verification comes later, creating does not auto-verify.</div>'+
-   '<label class="fl">Create my church (name)</label>'+
+ if(chosen==='pastor'){
+  w.innerHTML='<h2>Your church</h2>'+
+   '<label class="fl" style="margin-top:0">Church name (optional)</label>'+
    '<input class="finput" id="ap42NewChurch" placeholder="e.g. New Life Church">'+
-   '<label class="fl">City / town</label>'+
-   '<input class="finput" id="ap42NewCity" placeholder="e.g. Jinja">'+
-   '<button class="btn gold" id="ap42PastorDone" style="margin-top:16px">Finish — go to Chats →</button>'+
-   '<button class="ap42-skip" data-ap42-skip>Skip — finish later in Profile</button>';
-  var list2=await loadChurches();
-  var el2=$('ap42ChurchList');if(el2)el2.innerHTML=churchRowsHtml(list2);
+   '<button class="btn gold" id="ap42PastorDone" style="margin-top:16px">Go to Chats →</button>'+
+   '<button class="ap42-skip" data-ap42-skip>Skip</button>';
  }else{
-  w.innerHTML='<div class="ap42-step">CHURCH — STEP 2 OF 2</div>'+
-   '<h2>Register your church</h2>'+
-   '<p class="lead">This creates your official church account and church chat. You are its first admin. Verification comes later — registering does not auto-verify.</p>'+
+  w.innerHTML='<h2>Your church</h2>'+
    '<label class="fl" style="margin-top:0">Church name</label>'+
    '<input class="finput" id="ap42ChurchName" placeholder="e.g. New Life Church">'+
-   '<label class="fl">City / town</label>'+
-   '<input class="finput" id="ap42ChurchCity" placeholder="e.g. Jinja">'+
-   '<label class="fl">Senior pastor</label>'+
-   '<input class="finput" id="ap42Senior" placeholder="Senior pastor full name">'+
-   '<button class="btn gold" id="ap42ChurchDone" style="margin-top:16px">Create church — go to Chats →</button>'+
-   '<button class="ap42-skip" data-ap42-skip>Skip — finish later in Profile</button>';
+   '<button class="btn gold" id="ap42ChurchDone" style="margin-top:16px">Go to Chats →</button>';
  }
 }
 async function createChurch(name,city,senior){
@@ -19192,49 +19142,39 @@ document.addEventListener('click',function(e){
     'Welcome to AirPreaching 🙏');});return;}
  if(e.target.closest('#ap42PastorDone')){
   e.preventDefault();(async function(){
-   var position=String(($('ap42Position')||{}).value||'').trim()||'Pastor';
-   var picked={};document.querySelectorAll('.ap42Svc').forEach(function(c){
-    picked[c.value]=c.checked;});
-   var churchId=selectedChurch;
+   var churchId=null;
    var newName=String(($('ap42NewChurch')||{}).value||'').trim();
-   if(!churchId&&newName){
-    var ch=await createChurch(newName,
-     String(($('ap42NewCity')||{}).value||'').trim(),'');
+   if(newName){
+    var ch=await createChurch(newName,'','');
     if(ch)churchId=ch.id;
-    else toast('Church saved for review — finish in Church Account');
-   }else if(churchId){await joinSelected(position,'pending');}
+   }
    var services={};
    [['prayer','Prayer request'],['counselling','Personal counselling'],
     ['appointment','Appointment'],['hospital','Hospital visit'],['homevisit','Home visit'],
-    ['testimony','Testimony']].forEach(function(s){
-     services[s[0]]={enabled:(s[0]==='homevisit'?picked.hospital:picked[s[0]])!==false,description:'',
-      questions:'',availability:'',
+    ['testimony','Testimony']].forEach(function(sv){
+     services[sv[0]]={enabled:true,description:'',questions:'',availability:'',
       methods:['Text','Voice note','Video note'],autoAccept:false};});
    try{await sb.from('module_records').insert({kind:'pastor_service_config',
     title:(window.profile&&profile.full_name)||'Pastor',status:'active',
     church_id:churchId||null,created_by:me.id,
-    meta:{welcome:'',position:position,
-     availability:'Available for pastoral care',
+    meta:{welcome:'',position:'Pastor',availability:'Available for pastoral care',
      appointmentDays:'Monday to Saturday',
      appointmentTimes:'9:00 AM, 11:00 AM, 2:00 PM, 4:00 PM',
      services:services}});}catch(err){}
-   finishOnboarding('Welcome, Pastor 🙏 Your guidance lives inside the church chat.');
+   finishOnboarding('Welcome, Pastor 🙏');
   })();return;}
  if(e.target.closest('#ap42ChurchDone')){
   e.preventDefault();(async function(){
    var name=String(($('ap42ChurchName')||{}).value||'').trim();
    if(!name){toast('Enter your church name');return;}
-   var ch=await createChurch(name,
-    String(($('ap42ChurchCity')||{}).value||'').trim(),
-    String(($('ap42Senior')||{}).value||'').trim());
+   var ch=await createChurch(name,'','');
    if(!ch){
     try{await sb.from('church_applications').insert({
      public_id:'AP-'+Date.now().toString(36).toUpperCase(),method:'new',
      applicant_profile_id:me.id,
      applicant_name:(window.profile&&profile.full_name)||'',
      applicant_email:me.email||'',common_name:name,official_name:name,
-     city:String(($('ap42ChurchCity')||{}).value||'').trim(),
-     senior_pastor:String(($('ap42Senior')||{}).value||'').trim(),
+     city:'',senior_pastor:'',
      status:'submitted'});}catch(err){}
     finishOnboarding('Church application submitted — verification next 🙏');
     return;}
@@ -19253,6 +19193,43 @@ setInterval(tick,500);tick();
 window.__apFix42=true;
 window.__ap42={types:TYPES,chosen:function(){return chosen;}};
 })();
+</script>
+<style id="apSimple45">
+/* v45 Allan: simple signup, big clean phone UI */
+#s-splash .btn,#s-splash .explorefirst{display:none!important}
+#s-account .acct{max-width:480px;padding-top:calc(24px + env(safe-area-inset-top,0px))}
+#s-account .logo{width:56px;height:56px}
+#s-account h2{font-size:30px;margin:10px 0 4px}
+#s-account .tag,#accountGoogle,#s-account .acct>p.sub,#accountDivider,
+#s-account .how,#s-account .acctcard,#lgAcctLinks{display:none!important}
+#ap42Choice{margin-top:26px}
+#ap42Choice h3{font-size:26px;margin-bottom:16px}
+.ap42-opt{min-height:82px;border-radius:22px;padding:16px}
+.ap42-opt b{font-size:22px}.ap42-opt small{font-size:15px}
+#ap42Chosen{margin-top:22px;padding:13px 16px;font-size:16px}
+#phoneJoin{margin-top:22px!important}
+#phoneJoin .fl,#quickJoin .fl{font-size:16px;margin:20px 0 9px}
+#pjPhone,#pjPin,#qjName,#ap42NewChurch,#ap42ChurchName{min-height:64px;font-size:20px!important;border-radius:18px!important;padding:17px 18px!important}
+#pjCreate,#qjFinish,.ap42-wrap .btn{min-height:64px;font-size:19px;border-radius:999px}
+#phoneJoin p.sub{font-size:13px!important;margin-top:10px!important}
+.lg-consent{margin-top:18px;padding:4px 16px;border-radius:18px}
+.lg-consent .pa-check{font-size:15px;padding:14px 0}
+.lg-consent input{width:24px;height:24px}
+#quickJoin .authdivider{display:none!important}
+#qjPhone,label[for="qjPhone"],#quickJoin p.sub{display:none!important}
+#s-account .signinrow{font-size:14px;margin-top:22px}
+.ap42-wrap{max-width:480px;padding-top:calc(28px + env(safe-area-inset-top,0px))}
+.ap42-wrap h2{font-size:30px;margin-bottom:20px}
+.ap42-wrap .fl{font-size:16px;font-weight:900;margin:0 0 9px}
+.ap42-skip{font-size:16px;padding:12px}
+</style>
+<script id="apSimple45js">
+(function(){setInterval(function(){
+ var a=document.querySelector('.screen.active'),id=a?a.id:'';
+ if(window.AP&&['s-welcome','s-stay','s-praytogether','s-discoveronb'].indexOf(id)>-1&&!window.me)window.AP.show('account');
+ var b=document.getElementById('lgCookie');
+ if(b)b.style.display=['s-splash','s-account','s-ap42setup','s-signin'].indexOf(id)>-1?'none':'';
+},400);})();
 </script>
 </body>
 </html>

@@ -10097,7 +10097,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v24';
+window.__AP_VERSION='v25';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10151,7 +10151,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGalleryHead"><b>Congregation</b><span id="vcGalleryCount"></span><button type="button" id="vcViewAll">View All</button></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v24</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v25</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10820,6 +10820,26 @@ body.vc-split #vcFullBtn{bottom:10px}
  #vcBar button.vc-endmine span{font-size:9.5px!important}
  #vcBar:has(button.vc-endmine:not([hidden])) button span{font-size:10px!important}
 }
+</style>
+<style id="vcBalance25">
+/* v25: fill the space left by removed Chat — old 7/8-column rules
+   (!important) overrode the JS 6/7 count, leaving an empty column.
+   Now columns = visible buttons exactly, normal v22 icon size.
+   Composer heart icon pinned right inside field, next to Send:
+   textarea (v21) lacked input's flex:1, so heart sat mid-field. */
+#vcBar{display:grid!important;width:100%!important;box-sizing:border-box;
+ grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#vcBar:has(button.vc-endmine:not([hidden])){grid-template-columns:repeat(7,minmax(0,1fr))!important}
+#vcBar button{width:100%!important;min-width:0!important;box-sizing:border-box}
+@media(min-width:900px){
+ #vcBar{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+ #vcBar:has(button.vc-endmine:not([hidden])){grid-template-columns:repeat(8,minmax(0,1fr))!important}
+}
+#s-live #liveForm .field{display:flex!important;align-items:center!important;
+ padding:0 4px 0 16px!important;min-width:0}
+#s-live #liveInput{flex:1 1 auto!important;width:auto!important;min-width:0!important}
+#s-live #liveForm .field .iconbtn{flex:0 0 auto!important;margin-left:auto!important;
+ width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center}
 </style>
 </body>
 </html>

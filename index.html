@@ -10103,7 +10103,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v30';
+window.__AP_VERSION='v31';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10143,7 +10143,6 @@ function peopleTop(){
 }
 function renderPeople(){
  var list=$('vcPeopleList');if(!list)return;
- var el=$('vcPeople');if(el&&peopleOpen)el.style.top=peopleTop()+'px';
  var people=peopleData();
  ensurePhotos(people.map(function(x){return x.uid||x.id;}));
  var sig=people.map(function(x){return x.id+':'+x.name+':'+(x.mic?1:0)+(x.cam?1:0)+(x.hand?x.hand.status:'')+':'+(photoCache[uidOf(x.uid||x.id)]?'p':'')}).join('|');
@@ -10164,9 +10163,7 @@ function openPeople(){
  var el=$('vcPeople');if(!el)return;
  var stage=document.querySelector('#s-live .stageimg');
  var sb=stage?stage.getBoundingClientRect().bottom:0;
- peopleAnchor=peopleTop();peopleOffset=peopleAnchor-sb;
  peopleOpen=true;peopleSig='';
- el.style.top=peopleAnchor+'px';
  el.hidden=false;document.body.classList.add('vc-peopleopen');
  var wrap=document.querySelector('#s-live .livewrap');if(wrap)wrap.classList.add('vc-peopleopen');
  renderPeople();
@@ -10184,7 +10181,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGalleryHead"><b>Congregation</b><span id="vcGalleryCount"></span><button type="button" id="vcViewAll">View All</button></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v30</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v31</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10212,7 +10209,7 @@ function build(){
   .map(function(b){return '<button type="button" data-vc="'+b[0]+'" class="'+(b[0]==='leave'?'leave':b[0]==='endtestimony'?'vc-endmine':'')+'"'+(b[0]==='endtestimony'?' hidden aria-label="End my testimony"':'')+'>'+b[1]+'<br><span>'+b[2]+'</span></button>'}).join('');
  wrap.appendChild(bar);
  var sheet=document.createElement('div');sheet.id='vcSheet';sheet.hidden=true;document.body.appendChild(sheet);
- var people=document.createElement('div');people.id='vcPeople';people.hidden=true;people.innerHTML='<div class="vcp-head"><b id="vcPeopleTitle">Congregation</b><small>Everyone in this service</small><button type="button" id="vcPeopleClose" aria-label="Close congregation">✕</button></div><div id="vcPeopleList"></div><div class="vcp-foot">🕊️ Pray • Worship • Fellowship</div>';document.body.appendChild(people);people.querySelector('#vcPeopleClose').addEventListener('click',closePeople);
+ var people=document.createElement('div');people.id='vcPeople';people.hidden=true;people.innerHTML='<div class="vcp-head"><b id="vcPeopleTitle">Congregation</b><small>Everyone in this service</small><button type="button" id="vcPeopleClose" aria-label="Close congregation">✕</button></div><div id="vcPeopleList"></div>';side.appendChild(people);people.querySelector('#vcPeopleClose').addEventListener('click',closePeople);
  bar.addEventListener('click',function(e){var b=e.target.closest('[data-vc]');if(!b)return;e.preventDefault();e.stopPropagation();act(b.getAttribute('data-vc'),b)});
  sheet.addEventListener('click',sheetClick);
  var hv=$('vcHandView');if(hv)hv.addEventListener('click',function(){var h=$('vcHands');if(h){var open=h.classList.toggle('vc-open');hv.textContent=open?'Hide ›':'View ›';}});
@@ -11214,6 +11211,30 @@ if(pushSupported()&&Notification.permission==='granted'){
 @media(min-width:600px){#vcPeopleList{grid-template-columns:repeat(4,minmax(0,1fr))!important}
  #vcPeopleList.vcp-few{grid-template-columns:repeat(2,minmax(0,240px))!important}}
 @media(min-width:900px){#vcPeopleList{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+</style>
+<style id="vcCongregation31">
+/* v31 ONE in-flow layer: stage -> Congregation header (8px) -> gallery.
+   No fixed overlay, no extra sheet/footer, no gap. */
+#vcPeople{position:static!important;inset:auto!important;top:auto!important;z-index:auto!important;
+ animation:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+ background:transparent!important;padding:0 10px calc(8px + env(safe-area-inset-bottom,0px))!important;
+ flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box}
+#vcPeople .vcp-head{padding:8px 2px 8px!important}
+#s-live .livewrap.vc-peopleopen .stageimg{flex:0 0 37dvh!important;min-height:0!important}
+#s-live .livewrap.vc-peopleopen #vcSide{flex:1 1 auto!important;min-height:0!important;
+ display:flex!important;flex-direction:column!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#s-live .livewrap.vc-peopleopen #vcGalleryHead,
+#s-live .livewrap.vc-peopleopen #vcGallery,
+#s-live .livewrap.vc-peopleopen #vcHands,
+#s-live .livewrap.vc-peopleopen .liveactionbar,
+#s-live .livewrap.vc-peopleopen #vcChatRow,
+#s-live .livewrap.vc-peopleopen #liveForm,
+#s-live .livewrap.vc-peopleopen #vcBar{display:none!important}
+#vcPeopleList{flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px 0 6px!important}
+@media(min-width:900px){
+ #s-live .livewrap.vc-peopleopen .stageimg{flex:none!important}
+ #vcPeople{padding:0 4px 8px!important}
+}
 </style>
 </body>
 </html>

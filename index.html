@@ -10106,7 +10106,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v35';
+window.__AP_VERSION='v36';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -13067,6 +13067,1431 @@ window.__apPastoral={open:openPastoral,startGuided:startGuided,
  submitGuided:submitGuided,openDetail:openDetail,loadData:loadData,
  pastorAction:pastorAction,pastorActionSubmit:pastorActionSubmit,
  guidedAdvance:guidedAdvance,state:D};
+})();
+</script>
+
+<style id="apChurch36">
+#s-churchacct{background:linear-gradient(180deg,#F7F3E8,#FAF8F2 220px);overflow-y:auto}
+.ca-cover{height:150px;border-radius:22px;background:linear-gradient(135deg,#0B3D24,#14532D 55%,#D9B45E);background-size:cover;background-position:center;position:relative;overflow:hidden}
+.ca-cover:after{content:"🕊️ Pray • Worship • Fellowship";position:absolute;right:14px;bottom:10px;color:#fff;font-weight:900;font-size:12px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.ca-logo{width:76px;height:76px;border-radius:50%;border:3px solid #D9B45E;background:#14532D;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;overflow:hidden;flex:none;margin-top:-38px;position:relative;z-index:2}
+.ca-logo img{width:100%;height:100%;object-fit:cover}
+.ca-qr{width:150px;height:150px;border-radius:14px;border:1px solid #E7CF8F;background:#fff}
+.ca-link{word-break:break-all;font-size:12.5px;color:#14532D;font-weight:800}
+@media(min-width:760px){.ca-cover{height:190px}}
+</style>
+<script id="apChurch36">
+/* v36 Complete Church Account. Reuses churches/church_memberships/
+   profiles/conversations/conversation_members/messages/module_records/
+   notifications/message-attachments + existing live. Records:
+   church_profile_config, church_admin, church_invite,
+   church_inbox_request, church_internal_note, church_announcement,
+   church_group, church_event, church_event_rsvp, church_live_schedule,
+   church_audit, church_report. Church admins never gain pastoral
+   private access from this module. */
+(function(){
+'use strict';
+var PERMS=[['profile','Manage church profile'],['admins','Manage administrators'],
+['pastors','Add and manage pastors'],['membership','Approve membership requests'],
+['invite','Invite members'],['groups','Manage church groups'],
+['announce','Publish announcements'],['events','Manage events'],
+['conversations','Manage church conversations'],['finance','Donations & financial records'],
+['reports','View church reports'],['live','Manage live services']];
+var ADMIN_ROLES=['Senior Pastor','Church Administrator','Secretary','Finance Officer',
+ 'Communications Officer','Membership Officer','Event Coordinator'];
+var SERVICES=[
+ {k:'question',icon:'❓',label:'Ask the church a question',q:['What is your question for the church?','Anything else we should know?']},
+ {k:'membership',icon:'⛪',label:'Membership enquiries',q:['What would you like to know about membership?','Are you already attending this church?']},
+ {k:'programmes',icon:'📅',label:'Church programmes and events',q:['Which programme or event are you asking about?','What would you like to know?']},
+ {k:'giving',icon:'🎁',label:'Giving and offerings',q:['What would you like help with about giving?']},
+ {k:'assistance',icon:'🤲',label:'Request assistance',q:['What assistance do you need? Share only what you are comfortable sharing.','How urgent is it?','Best contact method?']},
+ {k:'admin',icon:'🗂️',label:'Contact church administration',q:['What should church administration help with?']},
+ {k:'general',icon:'💬',label:'General conversation',q:['What would you like to talk about?']}];
+var GROUP_EXAMPLES=['Prayer Ministry','Youth Ministry',"Women's Ministry","Men's Ministry",
+ 'Worship Team','Choir','Counselling','Leadership','Administration','Welfare','Finance','Bible Study','Events'];
+var D={loaded:false,loading:false,churches:[],memberships:[],profiles:{},records:[],
+ convs:[],tab:'overview',churchId:null,search:'',memberSearch:'',memberFilter:'all',
+ guided:null,detailId:null,messages:[],threadConv:null,threadTitle:'',rec:null,
+ replyTo:null,msgSearch:'',inviteToken:null,rt:false,action:null};
+function $(id){return document.getElementById(id)}
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){if(window.AP&&AP.toast)AP.toast(m)}
+function meId(){return window.me?String(me.id):null}
+function myName(){return window.myName?window.myName():'Member'}
+function isAdminMe(){return !!(window.profile&&profile.is_admin)}
+function initials(n){var p=String(n||'?').trim().split(/\s+/);
+ return((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()}
+function av(name,photo,sm){return '<span class="pa-av'+(sm?' sm':'')+'">'+
+ (photo?'<img loading="lazy" src="'+esc(photo)+'" alt="" onerror="this.remove()">':'')+
+ esc(initials(name))+'</span>'}
+function fmt(ts){if(!ts)return'';var d=new Date(ts);
+ return d.toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})+' '+
+ d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function church(){return D.churches.filter(function(c){return String(c.id)===String(D.churchId)})[0]||null}
+function recs(kind){return D.records.filter(function(r){return r.kind===kind&&
+ String(r.church_id)===String(D.churchId)&&r.status!=='removed'})}
+function meta(r){return (r&&r.meta)||{}}
+function cfgRec(){return recs('church_profile_config')[0]||null}
+function cfg(){var m=meta(cfgRec());return Object.assign({
+ welcome:'Welcome! How can we help you today?',denomination:'',country:'',address:'',
+ contact:'',website:'',social:'',services:'',activities:'',logo:'',cover:'',
+ seniorPastor:'',history:'',approval:'manual',inviteApproval:'auto',
+ communityRules:'Be kind and respectful. No spam. Protect privacy.',
+ announceReplies:true,announcePerm:'announce',privacy:'members',
+ notifications:true,muted:[],chatServices:{}},m)}
+function myMembership(cid){return D.memberships.filter(function(m){
+ return String(m.church_id)===String(cid||D.churchId)&&String(m.profile_id)===meId()})[0]||null}
+function isMember(cid){var m=myMembership(cid);return !!(m&&m.status==='approved')}
+function adminRec(pid){return recs('church_admin').filter(function(r){
+ return String(meta(r).profile_id)===String(pid||meId())&&r.status==='active'})[0]||null}
+function isOwner(){var c=church();return !!(c&&(String(c.owner_profile_id)===meId()||isAdminMe()))}
+function perms(){if(isOwner())return PERMS.map(function(p){return p[0]});
+ var a=adminRec();if(a)return meta(a).perms||[];
+ var m=myMembership();
+ if(m&&m.status==='approved'&&/pastor|admin|leader|moderator|owner/i.test(m.role||''))
+  return['conversations','announce','events','groups','membership','invite','live','reports'];
+ return[]}
+function can(p){return perms().indexOf(p)>-1}
+function isChurchAdmin(){return perms().length>0}
+function profileOf(id){return D.profiles[String(id)]||null}
+function nameOf(id,fallback){var p=profileOf(id);
+ return (p&&(p.full_name||p.display_name))||fallback||'Member'}
+async function notify(ids,title,body){
+ ids=(ids||[]).filter(function(id,i,a){return id&&String(id)!==meId()&&a.indexOf(id)===i});
+ if(!ids.length)return;
+ if(window.__apNotifyMany){try{await __apNotifyMany(ids,title,body,'church','/');return}catch(e){}}
+ try{await sb.from('notifications').insert(ids.map(function(id){
+  return{profile_id:id,title:title,body:body,kind:'church'}}))}catch(e){}
+}
+function memberIds(status){return D.memberships.filter(function(m){
+ return String(m.church_id)===String(D.churchId)&&(!status||m.status===status)})
+ .map(function(m){return m.profile_id})}
+function adminIds(){var ids=recs('church_admin').filter(function(r){return r.status==='active'})
+ .map(function(r){return meta(r).profile_id});
+ var c=church();if(c&&c.owner_profile_id)ids.push(c.owner_profile_id);return ids}
+async function audit(action,detail){
+ try{await sb.from('module_records').insert({kind:'church_audit',church_id:+D.churchId,
+  created_by:me.id,title:action,body:detail||'',status:'active',
+  meta:{actor:myName(),actor_id:meId()}})}catch(e){}
+ try{await sb.from('admin_audit_logs').insert({actor:myName(),
+  action:'Church: '+action,entity:'church',entity_id:String(D.churchId),
+  detail:detail||''})}catch(e){}
+}
+async function insertRec(kind,fields){
+ var row=Object.assign({kind:kind,church_id:D.churchId?+D.churchId:null,
+  created_by:me.id,status:'active',meta:{}},fields||{});
+ var r=await sb.from('module_records').insert(row).select().limit(1);
+ if(r.error)throw r.error;D.records.unshift(r.data[0]);return r.data[0];
+}
+async function updateRec(r,fields){
+ var up=await sb.from('module_records').update(fields).eq('id',r.id).select().limit(1);
+ if(up.error)throw up.error;
+ var i=D.records.findIndex(function(x){return String(x.id)===String(r.id)});
+ if(i>-1&&up.data&&up.data[0])D.records[i]=up.data[0];
+ return up.data&&up.data[0];
+}
+async function loadData(force){
+ if(!window.sb||!window.me||D.loading)return false;
+ if(D.loaded&&!force)return true;D.loading=true;
+ try{
+  var kinds=['church_profile_config','church_admin','church_invite',
+   'church_inbox_request','church_internal_note','church_announcement',
+   'church_group','church_event','church_event_rsvp','church_live_schedule',
+   'church_audit','church_report','livestream'];
+  var res=await Promise.all([
+   sb.from('churches').select('*').order('member_count',{ascending:false}).limit(200),
+   sb.from('church_memberships').select('*').limit(5000),
+   sb.from('profiles').select('id,full_name,display_name,photo_url,bio,account_type,is_admin,phone,email').limit(1000),
+   sb.from('module_records').select('*').in('kind',kinds)
+    .order('created_at',{ascending:false}).limit(3000),
+   sb.from('conversations').select('*')
+    .in('kind',['church_inbox','church_community','church_announcements','group','church'])
+    .order('last_message_at',{ascending:false}).limit(500)
+  ]);
+  D.churches=res[0].data||window.churches||[];
+  D.memberships=res[1].data||[];
+  D.profiles={};(res[2].data||[]).forEach(function(p){D.profiles[String(p.id)]=p});
+  D.records=res[3].data||[];D.convs=res[4].data||[];
+  if(!D.churchId){
+   var mine=D.memberships.filter(function(m){return String(m.profile_id)===meId()&&
+    m.status==='approved'})[0];
+   var owned=D.churches.filter(function(c){return String(c.owner_profile_id)===meId()})[0];
+   D.churchId=owned?owned.id:(mine?mine.church_id:(D.churches[0]&&D.churches[0].id));
+  }
+  D.loaded=true;subscribe();checkInviteLink();
+  return true;
+ }catch(e){toast('Could not load Church Account');return false}
+ finally{D.loading=false}
+}
+function ensureScreen(){
+ if($('s-churchacct'))return;
+ var s=document.createElement('section');
+ s.id='s-churchacct';s.className='screen';
+ s.innerHTML='<div class="pa-wrap" id="caWrap"></div>';
+ var main=document.querySelector('main')||document.body;
+ main.appendChild(s);
+ s.addEventListener('click',onClick);
+ s.addEventListener('change',onChange);
+ s.addEventListener('input',onInput);
+}
+async function openChurch(tab,churchId){
+ if(!window.me){toast('Sign in first');if(window.AP)AP.show('account');return}
+ ensureScreen();if(churchId)D.churchId=churchId;
+ if(tab)D.tab=tab;
+ if(window.AP)AP.show('churchacct');
+ render();await loadData(true);render();
+}
+function tabs(){
+ var t=[['overview','Overview'],['profile','Church Profile'],['inbox','Church Inbox'],
+ ['community','Community'],['announcements','Announcements'],['members','Members'],
+ ['pastors','Pastors'],['groups','Groups'],['events','Events'],['live','Live']];
+ if(isChurchAdmin())t.push(['admins','Admins'],['settings','Settings']);
+ return t;
+}
+function render(){
+ var w=$('caWrap');if(!w)return;
+ var c=church();
+ var head='<div class="pa-head"><button class="pa-back" data-ca="back">‹</button>'+
+  '<div><h2>⛪ Church Account</h2><p>Official church identity • inbox • members • community</p></div>'+
+  '<span class="pa-ver">v36</span></div>';
+ if(!D.loaded){w.innerHTML=head+'<div class="pa-card pa-empty">Loading church…</div>';return}
+ var sel='<label class="pa-label">Church</label><select class="pa-select" id="caChurchSel">'+
+  D.churches.map(function(x){return '<option value="'+x.id+'"'+
+   (String(x.id)===String(D.churchId)?' selected':'')+'>'+esc(x.name)+
+   (x.verified?' ✓':'')+'</option>'}).join('')+'</select>';
+ var body='';
+ if(!c)body='<div class="pa-card pa-empty">No church yet. Create or join a church first.</div>';
+ else if(D.guided)body=guidedHtml();
+ else if(D.detailId)body=requestDetailHtml();
+ else if(D.threadConv)body=threadHtml();
+ else body=({overview:overviewHtml,profile:profileHtml,inbox:inboxHtml,
+  community:communityHtml,announcements:announcementsHtml,members:membersHtml,
+  pastors:pastorsHtml,groups:groupsHtml,events:eventsHtml,live:liveHtml,
+  admins:adminsHtml,settings:settingsHtml}[D.tab]||overviewHtml)();
+ w.innerHTML=head+sel+'<div class="pa-tabs">'+tabs().map(function(t){
+  return '<button class="pa-tab'+(D.tab===t[0]&&!D.guided&&!D.detailId&&!D.threadConv?' on':'')+
+  '" data-ca="tab" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+body;
+}
+function stats(){
+ var reqs=recs('church_inbox_request');
+ return{active:memberIds('approved').length,
+  pending:D.memberships.filter(function(m){return String(m.church_id)===String(D.churchId)&&m.status==='pending'}).length,
+  pastors:D.memberships.filter(function(m){return String(m.church_id)===String(D.churchId)&&m.status==='approved'&&/pastor/i.test(m.role||'')}).length,
+  admins:adminIds().length,groups:recs('church_group').length,
+  unread:reqs.filter(function(r){return r.status==='new'}).length,
+  activeReq:reqs.filter(function(r){return['new','assigned','in_progress','awaiting_member','transferred'].indexOf(r.status)>-1}).length,
+  events:recs('church_event').filter(function(r){return r.status==='active'&&meta(r).when&&new Date(meta(r).when)>new Date()}).length,
+  live:recs('church_live_schedule').filter(function(r){return meta(r).when&&new Date(meta(r).when)>new Date()}).length};
+}
+function overviewHtml(){
+ var c=church(),cf=cfg(),s=stats(),mine=myMembership();
+ var ann=visibleAnnouncements().slice(0,3);
+ return coverHtml()+
+ '<div class="pa-card"><div class="pa-person">'+logoHtml()+
+ '<div class="pa-grow"><h3 style="font-size:21px">'+esc(c.name)+' '+
+ (c.verified?'<span class="pa-badge gold">✓ Verified Church</span>':'<span class="pa-badge grey">Verification pending</span>')+
+ '</h3><p class="pa-sub">'+esc(cf.denomination||c.denomination||'Church')+' • '+
+ esc(cf.country||c.country||c.location||c.city||'')+'</p>'+
+ '<p class="pa-sub">'+esc(c.description||cf.history||'Welcome to our church family.')+'</p>'+
+ '<div class="pa-btns">'+membershipButtons(mine)+
+ '<button class="pa-btn gold" data-ca="guided-start">💬 Message Church</button>'+
+ '<button class="pa-btn ghost" data-ca="tab" data-tab="community">Community</button>'+
+ '<button class="pa-btn ghost" data-ca="tab" data-tab="announcements">Announcements</button></div>'+
+ '</div></div></div>'+
+ '<div class="pa-stats" style="margin-top:12px">'+
+ [['Active members',s.active],['Pending requests',s.pending],['Pastors',s.pastors],
+  ['Administrators',s.admins],['Groups',s.groups],['New inbox',s.unread],
+  ['Active conversations',s.activeReq],['Upcoming events',s.events],
+  ['Upcoming live',s.live]].map(function(x){
+   return '<div class="pa-stat"><b>'+x[1]+'</b><small>'+x[0]+'</small></div>'}).join('')+
+ '</div><div class="pa-grid"><div class="pa-card"><h3>Recent announcements</h3>'+
+ (ann.length?ann.map(annHtml).join(''):'<p class="pa-sub">No announcements yet.</p>')+
+ '</div><div class="pa-card"><h3>Church activity</h3>'+activityHtml()+'</div></div>';
+}
+function activityHtml(){
+ var rows=recs('church_audit').slice(0,8);
+ if(!isChurchAdmin())rows=visibleAnnouncements().slice(0,5).map(function(r){
+  return{title:r.title,created_at:r.created_at,meta:{actor:'Church'}}});
+ if(!rows.length)return '<p class="pa-sub">No recent activity recorded.</p>';
+ return rows.map(function(r){return '<div class="pa-row"><div class="pa-grow"><b>'+
+  esc(r.title)+'</b><p class="pa-sub">'+esc(meta(r).actor||'')+' • '+fmt(r.created_at)+
+  '</p></div></div>'}).join('');
+}
+function coverHtml(){var cf=cfg();
+ return '<div class="ca-cover"'+(cf.cover?' style="background-image:url('+esc(cf.cover)+')"':'')+'></div>'}
+function logoHtml(){var c=church(),cf=cfg();
+ return '<span class="ca-logo">'+(cf.logo?'<img src="'+esc(cf.logo)+'" alt="" onerror="this.remove()">':'')+
+ esc(initials(c.name))+'</span>'}
+function membershipButtons(mine){
+ if(!mine||mine.status==='left'||mine.status==='declined')
+  return '<button class="pa-btn" data-ca="join-request">Request to Join</button>';
+ if(mine.status==='pending')return '<span class="pa-badge gold">Membership Pending</span>';
+ if(mine.status==='suspended')return '<span class="pa-badge red">Membership Suspended</span>';
+ return '<span class="pa-badge">✓ Active Member</span>'+
+  '<button class="pa-btn ghost small" data-ca="leave">Leave church</button>';
+}
+function profileHtml(){
+ var c=church(),cf=cfg(),mine=myMembership();
+ var groups=recs('church_group');
+ var html=coverHtml()+'<div class="pa-card"><div class="pa-person">'+logoHtml()+
+ '<div class="pa-grow"><h3 style="font-size:22px">'+esc(c.name)+' '+
+ (c.verified?'<span class="pa-badge gold">✓ Verified</span>':'')+'</h3>'+
+ '<p class="pa-sub">Official Church Account — not a personal or pastor account.</p>'+
+ '<div class="pa-btns">'+membershipButtons(mine)+
+ '<button class="pa-btn gold" data-ca="guided-start">Message official church</button></div>'+
+ '</div></div><dl class="pa-kv">'+
+ kv('Description',c.description)+kv('History',cf.history)+
+ kv('Denomination',cf.denomination||c.denomination)+
+ kv('Country / location',(cf.country||c.country||'')+' '+(c.location||c.city||''))+
+ kv('Address',cf.address)+kv('Contact',cf.contact)+kv('Website',cf.website)+
+ kv('Social',cf.social)+kv('Service days & times',cf.services||c.service_schedule)+
+ kv('Senior Pastor',cf.seniorPastor||nameOf(c.owner_profile_id,'Senior Pastor'))+
+ kv('Activities',cf.activities)+'</dl>'+
+ '<h4>Groups & departments</h4>'+(groups.length?groups.map(function(g){
+  return '<span class="pa-badge" style="margin:3px">'+esc(g.title)+'</span>'}).join(''):
+  '<p class="pa-sub">No groups published yet.</p>')+'</div>';
+ if(can('profile')){
+  html+='<div class="pa-card" style="margin-top:12px"><h3>Edit official profile</h3>'+
+  field('caName','Official church name',c.name)+field('caLogo','Logo image URL',cf.logo)+
+  field('caCover','Cover image URL',cf.cover)+
+  area('caDesc','Description',c.description)+area('caHistory','History',cf.history)+
+  field('caDenom','Denomination / affiliation',cf.denomination)+
+  field('caCountry','Country',cf.country)+field('caAddress','Physical address',cf.address)+
+  field('caContact','Contact information',cf.contact)+field('caWeb','Website',cf.website)+
+  field('caSocial','Social media links',cf.social)+
+  area('caServices','Service days and times',cf.services||c.service_schedule)+
+  field('caSenior','Senior Pastor',cf.seniorPastor)+area('caActivities','Church activities',cf.activities)+
+  '<label class="pa-label">Upload logo / cover</label>'+
+  '<input class="pa-input" type="file" accept="image/*" data-ca-file="logo">'+
+  '<input class="pa-input" type="file" accept="image/*" data-ca-file="cover">'+
+  '<button class="pa-btn" data-ca="profile-save">Save church profile</button></div>';
+ }
+ return html;
+}
+function kv(k,v){return v?'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>':''}
+function field(id,label,val,type){return '<label class="pa-label">'+esc(label)+
+ '</label><input class="pa-input" id="'+id+'" type="'+(type||'text')+'" value="'+esc(val||'')+'">'}
+function area(id,label,val){return '<label class="pa-label">'+esc(label)+
+ '</label><textarea class="pa-area" id="'+id+'">'+esc(val||'')+'</textarea>'}
+function val(id){var e=$(id);return e?e.value.trim():''}
+function statusLabel(s){return{approved:'Active',pending:'Pending',
+ suspended:'Suspended',left:'Left',declined:'Declined'}[s]||s}
+function membersHtml(){
+ var cf=cfg();
+ var rows=D.memberships.filter(function(m){return String(m.church_id)===String(D.churchId)});
+ if(D.memberFilter!=='all')rows=rows.filter(function(m){return m.status===D.memberFilter});
+ if(D.memberSearch){var q=D.memberSearch.toLowerCase();
+  rows=rows.filter(function(m){return nameOf(m.profile_id,m.member_name||'')
+   .toLowerCase().indexOf(q)>-1})}
+ var invites=recs('church_invite');
+ var html='<div class="pa-card"><h3>Find a church</h3>'+
+ '<input class="pa-input" id="caSearch" placeholder="Search churches…" value="'+esc(D.search)+'">'+
+ D.churches.filter(function(c){return !D.search||
+  c.name.toLowerCase().indexOf(D.search.toLowerCase())>-1}).slice(0,12).map(function(c){
+   return '<div class="pa-row">'+av(c.name,cfgFor(c.id).logo,1)+
+   '<div class="pa-grow"><b>'+esc(c.name)+'</b>'+(c.verified?' <span class="pa-badge gold">✓</span>':'')+
+   '<p class="pa-sub">'+esc(c.location||c.city||'')+'</p></div>'+
+   '<button class="pa-btn ghost small" data-ca="open-church" data-id="'+c.id+'">Open profile</button></div>'}).join('')+
+ '</div>';
+ html+='<div class="pa-card" style="margin-top:12px"><h3>Members</h3>'+
+ '<input class="pa-input" id="caMemberSearch" placeholder="Search members…" value="'+esc(D.memberSearch)+'">'+
+ '<div class="pa-filter">'+['all','approved','pending','suspended','left'].map(function(f){
+  return '<button class="pa-tab'+(D.memberFilter===f?' on':'')+'" data-ca="member-filter" data-f="'+f+'">'+
+  (f==='all'?'All':statusLabel(f))+'</button>'}).join('')+'</div>'+
+ (rows.length?rows.map(memberRow).join(''):'<p class="pa-sub">No members in this view.</p>')+'</div>';
+ if(can('invite')||can('membership')){
+  html+='<div class="pa-card" style="margin-top:12px"><h3>Invite members</h3>'+
+  '<p class="pa-sub">Secure invitation link + QR for physical registration. '+
+  'The person signs in / creates a Personal Account and accepts before membership activates.</p>'+
+  field('caInviteDays','Expiry (days)','14','number')+
+  '<label class="pa-label">On accept</label><select class="pa-select" id="caInviteApproval">'+
+  '<option value="auto">Activate automatically</option><option value="manual">Church approves first</option></select>'+
+  '<button class="pa-btn" data-ca="invite-create">Create invitation link & QR</button>'+
+  invites.map(inviteHtml).join('')+
+  '<h4 style="margin-top:18px">Add / invite a person</h4>'+
+  '<input class="pa-input" id="caAddSearch" placeholder="Search existing AirPreaching account by name…">'+
+  '<div id="caAddResults"></div>'+
+  field('caInviteEmail','Or invite unregistered person (email / phone)','')+
+  '<div class="pa-btns"><button class="pa-btn ghost" data-ca="invite-unregistered">Share WhatsApp invitation</button></div></div>';
+ }
+ return html;
+}
+function cfgFor(cid){var r=D.records.filter(function(x){
+ return x.kind==='church_profile_config'&&String(x.church_id)===String(cid)})[0];
+ return meta(r)}
+function memberRow(m){
+ var p=profileOf(m.profile_id),groups=recs('church_group').filter(function(g){
+  return (meta(g).members||[]).map(String).indexOf(String(m.profile_id))>-1});
+ var canManage=can('membership')&&String(m.profile_id)!==meId();
+ return '<div class="pa-row">'+av(nameOf(m.profile_id,m.member_name),p&&p.photo_url,1)+
+ '<div class="pa-grow"><b>'+esc(nameOf(m.profile_id,m.member_name))+'</b> '+
+ '<span class="pa-badge '+(m.status==='approved'?'':m.status==='pending'?'gold':'grey')+'">'+
+ statusLabel(m.status)+'</span><p class="pa-sub">'+esc(m.role||'Member')+
+ ' • Joined '+fmt(m.created_at)+(groups.length?' • '+groups.map(function(g){return esc(g.title)}).join(', '):'')+
+ (canManage&&p&&(p.phone||p.email)?' • '+esc(p.phone||p.email):'')+'</p>'+
+ (meta({meta:m.meta}).request_note?'<p class="pa-sub">“'+esc(m.meta.request_note)+'”</p>':'')+
+ '</div><div class="pa-btns" style="margin:0">'+
+ (String(m.profile_id)!==meId()?'<button class="pa-btn ghost small" data-ca="dm" data-id="'+m.profile_id+'">Message</button>':'')+
+ (canManage&&m.status==='pending'?
+  '<button class="pa-btn small" data-ca="member-approve" data-id="'+m.id+'">Approve</button>'+
+  '<button class="pa-btn danger small" data-ca="member-decline" data-id="'+m.id+'">Decline</button>':'')+
+ (canManage&&m.status==='approved'?
+  '<button class="pa-btn ghost small" data-ca="member-suspend" data-id="'+m.id+'">Suspend</button>'+
+  '<button class="pa-btn danger small" data-ca="member-remove" data-id="'+m.id+'">Remove</button>':'')+
+ (canManage&&m.status==='suspended'?
+  '<button class="pa-btn small" data-ca="member-approve" data-id="'+m.id+'">Restore</button>':'')+
+ '</div></div>';
+}
+function inviteLink(r){return location.origin+'/?church_invite='+meta(r).token}
+function inviteHtml(r){
+ var m=meta(r),expired=m.expiry&&new Date(m.expiry)<new Date();
+ var link=inviteLink(r);
+ return '<div class="pa-row"><img class="ca-qr" alt="Church invitation QR code" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+
+ encodeURIComponent(link)+'"><div class="pa-grow"><b>Invitation '+
+ (r.status!=='active'?'<span class="pa-badge red">Revoked</span>':
+  expired?'<span class="pa-badge red">Expired</span>':'<span class="pa-badge">Active</span>')+
+ '</b><p class="pa-link">'+esc(link)+'</p><p class="pa-sub">Expires '+fmt(m.expiry)+
+ ' • '+(m.approval==='manual'?'Approval required':'Auto-activate')+'</p>'+
+ '<div class="pa-btns"><a class="pa-btn small" target="_blank" rel="noopener" href="https://wa.me/?text='+
+ encodeURIComponent('You are invited to join '+church().name+' on AirPreaching: '+link)+
+ '">WhatsApp</a><a class="pa-btn ghost small" href="sms:?&body='+
+ encodeURIComponent('Join '+church().name+' on AirPreaching: '+link)+'">SMS</a>'+
+ '<button class="pa-btn ghost small" data-ca="copy" data-text="'+esc(link)+'">Copy link</button>'+
+ (r.status==='active'?'<button class="pa-btn danger small" data-ca="invite-revoke" data-id="'+r.id+'">Revoke</button>':'')+
+ '</div></div></div>';
+}
+function adminsHtml(){
+ if(!can('admins')&&!isOwner())return '<div class="pa-card pa-empty">Administrator management needs permission.</div>';
+ var rows=recs('church_admin');
+ return '<div class="pa-card"><h3>Church administrators</h3>'+
+ '<p class="pa-sub">Roles are inside the Church Account. Permissions are flexible. '+
+ 'No administrator automatically sees private pastor–member counselling.</p>'+
+ rows.map(function(r){var m=meta(r),p=profileOf(m.profile_id);
+  return '<div class="pa-row">'+av(nameOf(m.profile_id,m.name),p&&p.photo_url,1)+
+  '<div class="pa-grow"><b>'+esc(nameOf(m.profile_id,m.name))+'</b> '+
+  '<span class="pa-badge gold">'+esc(m.role)+'</span><p class="pa-sub">'+
+  (m.perms||[]).map(function(k){var x=PERMS.filter(function(y){return y[0]===k})[0];
+   return x?x[1]:k}).join(' • ')+'</p></div>'+
+  '<button class="pa-btn danger small" data-ca="admin-remove" data-id="'+r.id+'">Remove</button></div>'}).join('')+
+ '<h4 style="margin-top:16px">Add administrator</h4>'+
+ '<input class="pa-input" id="caAdminSearch" placeholder="Search member by name…"><div id="caAdminResults"></div>'+
+ '<label class="pa-label">Responsibility</label><select class="pa-select" id="caAdminRole">'+
+ ADMIN_ROLES.map(function(r){return '<option>'+r+'</option>'}).join('')+'</select>'+
+ PERMS.map(function(p){return '<label class="pa-check"><input type="checkbox" class="caPerm" value="'+p[0]+'"> '+p[1]+'</label>'}).join('')+
+ '<p class="pa-sub">Tap a person above after choosing role & permissions.</p></div>'+
+ '<div class="pa-card" style="margin-top:12px"><h3>Audit trail</h3>'+activityHtml()+'</div>';
+}
+function pastorsHtml(){
+ var rows=D.memberships.filter(function(m){return String(m.church_id)===String(D.churchId)&&
+  /pastor|leader/i.test(m.role||'')});
+ var html='<div class="pa-card"><h3>Church pastors</h3>'+
+ '<p class="pa-sub">Multiple pastors can serve one church. Pastor private inboxes stay private.</p>'+
+ (rows.length?rows.map(function(m){var p=profileOf(m.profile_id);
+   return '<div class="pa-row">'+av(nameOf(m.profile_id,m.member_name),p&&p.photo_url,1)+
+   '<div class="pa-grow"><b>'+esc(nameOf(m.profile_id,m.member_name))+'</b> '+
+   (church().verified?'<span class="pa-badge gold">✓ Verified affiliation</span>':'')+
+   '<p class="pa-sub">'+esc(m.role)+' • '+statusLabel(m.status)+
+   (m.meta&&m.meta.branch?' • '+esc(m.meta.branch):'')+'</p></div>'+
+   '<div class="pa-btns" style="margin:0">'+
+   '<button class="pa-btn ghost small" data-ca="pastoral" data-id="'+m.profile_id+'">Pastoral Care</button>'+
+   (can('pastors')?'<button class="pa-btn ghost small" data-ca="pastor-edit" data-id="'+m.id+'">Position / branch</button>'+
+   (m.status==='approved'?'<button class="pa-btn danger small" data-ca="member-suspend" data-id="'+m.id+'">Suspend affiliation</button>':''):'')+
+   '</div></div>'}).join(''):'<p class="pa-sub">No pastors linked yet.</p>')+'</div>';
+ if(can('pastors'))html+='<div class="pa-card" style="margin-top:12px"><h3>Invite / link a pastor</h3>'+
+  '<input class="pa-input" id="caPastorSearch" placeholder="Search pastor account…"><div id="caPastorResults"></div>'+
+  field('caPastorPosition','Pastoral position','Pastor')+
+  field('caPastorBranch','Branch / ministry responsibility','')+
+  '<p class="pa-sub">Tap the pastor above. They must accept membership before affiliation activates.</p></div>';
+ return html;
+}
+function peopleResults(q,act){
+ q=(q||'').toLowerCase();if(q.length<2)return'';
+ return Object.keys(D.profiles).map(function(k){return D.profiles[k]})
+ .filter(function(p){return String(p.id)!==meId()&&
+  (p.full_name||p.display_name||'').toLowerCase().indexOf(q)>-1}).slice(0,10)
+ .map(function(p){return '<div class="pa-row">'+av(p.full_name||p.display_name,p.photo_url,1)+
+  '<div class="pa-grow"><b>'+esc(p.full_name||p.display_name)+'</b><p class="pa-sub">'+
+  esc(p.account_type||'member')+'</p></div><button class="pa-btn small" data-ca="'+act+
+  '" data-id="'+p.id+'">Select</button></div>'}).join('')||
+  '<p class="pa-sub">No account found. Share an invitation link instead.</p>';
+}
+function svcEnabled(s){var cf=cfg();var x=(cf.chatServices||{})[s.k];
+ return !x||x.enabled!==false}
+function inboxHtml(){
+ var reqs=recs('church_inbox_request');
+ var mine=reqs.filter(function(r){return String(meta(r).member_id)===meId()});
+ var visible=can('conversations')?reqs:mine;
+ return '<div class="pa-card"><div class="pa-person">'+logoHtml()+
+ '<div class="pa-grow"><h3>Official Church Inbox</h3><p class="pa-sub">Private messages to '+
+ esc(church().name)+' as the official church — not an individual pastor.</p>'+
+ '<div class="pa-btns"><button class="pa-btn gold" data-ca="guided-start">💬 '+
+ esc(cfg().welcome)+'</button><button class="pa-btn ghost" data-ca="normal-inbox">Normal message</button></div>'+
+ '</div></div>'+
+ '<input class="pa-input" id="caMsgSearch" placeholder="Search conversations…" value="'+esc(D.msgSearch)+'">'+
+ (visible.length?visible.filter(function(r){return !D.msgSearch||
+   (r.title+' '+meta(r).member_name).toLowerCase().indexOf(D.msgSearch.toLowerCase())>-1})
+  .map(function(r){var m=meta(r);
+   return '<div class="pa-row">'+av(m.member_name||church().name,null,1)+
+   '<div class="pa-grow"><b>'+esc(r.title)+'</b> <span class="pa-badge '+
+   (r.status==='new'?'gold':'blue')+'">'+esc(statusText(r.status))+'</span>'+
+   '<p class="pa-sub">'+esc(m.member_name||'')+
+   (m.assigned_name?' • Assigned: '+esc(m.assigned_name):'')+' • '+fmt(r.created_at)+'</p></div>'+
+   '<button class="pa-btn small" data-ca="request-open" data-id="'+r.id+'">Open</button></div>'}).join(''):
+  '<p class="pa-sub">No church conversations yet.</p>')+'</div>';
+}
+function statusText(s){return{new:'New',assigned:'Assigned',in_progress:'In Progress',
+ awaiting_member:'Awaiting Member',transferred:'Transferred',completed:'Completed',
+ declined:'Declined'}[s]||s}
+function guidedHtml(){
+ var g=D.guided;
+ if(!g.service){
+  return '<div class="pa-card"><button class="pa-btn ghost small" data-ca="guided-cancel">‹ Back</button>'+
+  '<div class="pa-thread"><div class="pa-msg them"><b>'+esc(church().name)+'</b><br>'+
+  esc(cfg().welcome)+'</div></div><div class="pa-svcgrid">'+
+  SERVICES.filter(svcEnabled).map(function(s){
+   var custom=(cfg().chatServices||{})[s.k]||{};
+   return '<button class="pa-svc" data-ca="guided-service" data-k="'+s.k+'"><span class="ic">'+
+   s.icon+'</span><b>'+esc(s.label)+'</b><small>'+esc(custom.description||s.desc||'')+'</small></button>'}).join('')+
+  '</div><button class="pa-btn ghost" data-ca="normal-inbox">Skip — normal conversation</button></div>';
+ }
+ var s=SERVICES.filter(function(x){return x.k===g.service})[0];
+ var custom=(cfg().chatServices||{})[s.k]||{};
+ var qs=custom.questions?custom.questions.split('\n').filter(Boolean):s.q;
+ if(g.review){
+  return '<div class="pa-card"><h3>'+s.icon+' Review before sending</h3>'+
+  qs.map(function(q,i){return '<p class="pa-sub"><b>'+esc(q)+'</b><br>'+
+   esc(g.answers[i]||(g.media[i]?'🎤/🎥 Media attached':'—'))+'</p>'}).join('')+
+  '<div class="pa-btns"><button class="pa-btn ghost" data-ca="guided-back">Back</button>'+
+  '<button class="pa-btn" data-ca="guided-submit">Send to church ✓</button></div></div>';
+ }
+ var q=qs[g.step];
+ var done=qs.slice(0,g.step).map(function(qq,i){
+  return '<div class="pa-msg them">'+esc(qq)+'</div><div class="pa-msg me">'+
+  esc(g.answers[i]||(g.media[i]?'Media attached':'Skipped'))+'</div>'}).join('');
+ return '<div class="pa-card"><button class="pa-btn ghost small" data-ca="guided-back">‹ Back</button>'+
+ '<div class="pa-thread">'+done+'<div class="pa-msg them"><b>'+esc(church().name)+'</b><br>'+esc(q)+'</div></div>'+
+ '<textarea class="pa-area" id="caAnswer" placeholder="Write naturally…">'+esc(g.answers[g.step]||'')+'</textarea>'+
+ mediaTools('guided')+
+ '<div class="pa-btns"><button class="pa-btn" data-ca="guided-next">Continue</button>'+
+ '<button class="pa-btn ghost" data-ca="guided-skip">Skip question</button>'+
+ '<button class="pa-btn ghost" data-ca="normal-inbox">Normal chat instead</button></div></div>';
+}
+function mediaTools(where){
+ return '<div id="caRecBox-'+where+'"></div><div class="pa-btns">'+
+ '<button class="pa-btn ghost small" data-ca="rec-voice" data-where="'+where+'">🎤 Voice note</button>'+
+ '<button class="pa-btn ghost small" data-ca="rec-video" data-where="'+where+'">🎥 Video note</button>'+
+ '<label class="pa-btn ghost small">📎 Photo / document<input type="file" hidden data-ca-file="'+where+'"></label></div>';
+}
+async function ensureConv(kind,title,privacy,memberIdsList){
+ var found=D.convs.filter(function(c){return c.kind===kind&&
+  String(c.church_id)===String(D.churchId)&&
+  (kind!=='church_inbox'||String((c.subtitle||'').split(':')[1])===meId())})[0];
+ if(found)return found;
+ var ins=await sb.from('conversations').insert({title:title,
+  subtitle:kind==='church_inbox'?'Official church inbox:'+meId():title,
+  kind:kind,church_id:+D.churchId,privacy:privacy||'members',
+  color:'#14532D',online:true}).select().limit(1);
+ if(ins.error)throw ins.error;
+ var conv=ins.data[0];D.convs.unshift(conv);
+ var ids=(memberIdsList||[meId()]).filter(function(id,i,a){return id&&a.indexOf(id)===i});
+ if(ids.length)await sb.from('conversation_members').insert(ids.map(function(id){
+  return{conversation_id:conv.id,profile_id:id,member_name:nameOf(id,myName()),
+   role:String(id)===meId()&&isChurchAdmin()?'admin':'member',status:'joined'}}));
+ return conv;
+}
+async function insertMsg(convId,fields,asChurch){
+ var row=Object.assign({conversation_id:convId,sender_profile_id:me.id,
+  author:asChurch?church().name:myName(),role:asChurch?'church':'member',
+  kind:'text',body:'',delivered_at:new Date().toISOString()},fields||{});
+ var r=await sb.from('messages').insert(row).select().limit(1);
+ if(r.error)throw r.error;
+ try{await sb.from('conversations').update({last_message_at:new Date().toISOString()})
+  .eq('id',convId)}catch(e){}
+ return r.data[0];
+}
+async function loadMessages(convId){
+ var r=await sb.from('messages').select('*').eq('conversation_id',convId)
+  .order('created_at',{ascending:true}).limit(500);
+ D.messages=(r.data||[]).filter(function(m){
+  return !m.scheduled_at||new Date(m.scheduled_at)<=new Date()});
+ try{await sb.from('messages').update({read_at:new Date().toISOString()})
+  .eq('conversation_id',convId).neq('sender_profile_id',me.id).is('read_at',null)}catch(e){}
+ render();scrollThread();
+}
+function scrollThread(){setTimeout(function(){var t=$('caThread');
+ if(t)t.scrollTop=t.scrollHeight},60)}
+function msgHtml(m){
+ var mine=String(m.sender_profile_id)===meId();
+ var media='';
+ if(m.attachment_path)media='<div class="ca-media" data-path="'+esc(m.attachment_path)+
+  '" data-mime="'+esc(m.attachment_mime||'')+'" data-name="'+esc(m.attachment_name||'file')+
+  '"><button class="pa-btn ghost small" data-ca="media-load">▶ Load '+
+  esc(m.kind==='voice'?'voice note':/^video/.test(m.attachment_mime||'')?'video note':
+  /^image/.test(m.attachment_mime||'')?'photo':'document')+'</button></div>';
+ var reacts=m.reactions||{};
+ var reactText=Object.keys(reacts).map(function(k){
+  var v=reacts[k];return k+' '+(Array.isArray(v)?v.length:v)}).join(' ');
+ return '<div class="pa-msg '+(mine?'me':'them')+'"><b>'+esc(m.author||'Member')+'</b>'+
+ (m.role==='church'?' <span class="pa-badge gold">Official Church</span>':'')+'<br>'+
+ esc(m.body||'')+media+(reactText?'<br><span class="pa-badge">'+esc(reactText)+'</span>':'')+
+ '<small>'+fmt(m.created_at)+(mine?(m.read_at?' • ✓✓ Read':' • ✓ Delivered'):'')+'</small>'+
+ '<div class="pa-btns" style="margin-top:6px">'+
+ '<button class="pa-btn ghost small" data-ca="msg-react" data-id="'+m.id+'">🙏 React</button>'+
+ '<button class="pa-btn ghost small" data-ca="msg-reply" data-id="'+m.id+'">Reply</button>'+
+ '<button class="pa-btn ghost small" data-ca="msg-mention" data-name="'+esc(m.author||'')+'">@ Mention</button>'+
+ '<button class="pa-btn ghost small" data-ca="msg-report" data-id="'+m.id+'">Report</button>'+
+ (can('conversations')||can('groups')?'<button class="pa-btn danger small" data-ca="msg-remove" data-id="'+m.id+'">Remove</button>':'')+
+ '</div></div>';
+}
+function threadHtml(){
+ var muted=(cfg().muted||[]).map(String).indexOf(meId())>-1;
+ return '<div class="pa-card"><button class="pa-btn ghost small" data-ca="thread-back">‹ Back</button>'+
+ '<h3 style="margin-top:10px">'+esc(D.threadTitle)+'</h3>'+
+ '<input class="pa-input" id="caThreadSearch" placeholder="Search messages…" value="'+esc(D.msgSearch)+'">'+
+ '<div class="pa-thread" id="caThread" style="max-height:55dvh;overflow-y:auto">'+
+ D.messages.filter(function(m){return !D.msgSearch||
+  (m.body||'').toLowerCase().indexOf(D.msgSearch.toLowerCase())>-1}).map(msgHtml).join('')+
+ '</div>'+(D.replyTo?'<div class="pa-note">Replying to message <button class="pa-btn ghost small" data-ca="reply-clear">Cancel</button></div>':'')+
+ (muted?'<div class="pa-note">You are muted in this church community by a moderator.</div>':
+ '<div class="pa-composer"><textarea id="caText" placeholder="Message…"></textarea>'+
+ '<button class="pa-iconbtn" data-ca="send-text" aria-label="Send">➤</button></div>'+mediaTools('thread'))+
+ '</div>';
+}
+function requestDetailHtml(){
+ var r=recs('church_inbox_request').filter(function(x){return String(x.id)===String(D.detailId)})[0];
+ if(!r)return '<div class="pa-card pa-empty">Conversation not found.</div>';
+ var m=meta(r),notes=recs('church_internal_note').filter(function(n){
+  return String(n.parent_id)===String(r.id)});
+ var html='<button class="pa-btn ghost small" data-ca="detail-back">‹ Church Inbox</button>'+
+ '<div class="pa-card" style="margin-top:12px"><h3>'+esc(r.title)+' <span class="pa-badge gold">'+
+ statusText(r.status)+'</span></h3><dl class="pa-kv">'+
+ kv('Member',m.member_name)+kv('Assigned',m.assigned_name)+kv('Submitted',fmt(r.created_at))+
+ kv('Follow-up',m.followup?fmt(m.followup):'')+'</dl>'+
+ Object.keys(m.answers||{}).map(function(k){
+  return '<p class="pa-sub"><b>'+esc(k)+':</b> '+esc(m.answers[k])+'</p>'}).join('');
+ if(can('conversations')){
+  html+='<h4>Manage conversation</h4><div class="pa-btns">'+
+  '<button class="pa-btn small" data-ca="req-assign">Assign to me</button>'+
+  '<button class="pa-btn ghost small" data-ca="req-ask">Ask for more information</button>'+
+  '<button class="pa-btn ghost small" data-ca="req-transfer">Transfer</button>'+
+  '<button class="pa-btn ghost small" data-ca="req-followup">Follow-up reminder</button>'+
+  '<button class="pa-btn small" data-ca="req-complete">Complete</button>'+
+  '<button class="pa-btn ghost small" data-ca="req-reopen">Reopen</button>'+
+  '<button class="pa-btn danger small" data-ca="req-decline">Decline</button></div>';
+  if(D.action)html+=actionHtml(r);
+  html+='<h4>Internal notes (admins only)</h4>'+
+   notes.map(function(n){return '<div class="pa-note"><b>'+esc(meta(n).actor||'')+
+    '</b> • '+fmt(n.created_at)+'<br>'+esc(n.body)+'</div>'}).join('')+
+   '<textarea class="pa-area" id="caNote" placeholder="Private internal note…"></textarea>'+
+   '<button class="pa-btn ghost small" data-ca="note-add">Add internal note</button>';
+ }
+ html+='<h4 style="margin-top:16px">Conversation</h4><div class="pa-thread" id="caThread">'+
+ D.messages.map(msgHtml).join('')+'</div>'+
+ '<div class="pa-composer"><textarea id="caText" placeholder="'+
+ (can('conversations')?'Reply as official church…':'Message the church…')+
+ '"></textarea><button class="pa-iconbtn" data-ca="send-request" aria-label="Send">➤</button></div>'+
+ mediaTools('request')+'</div>';
+ return html;
+}
+function actionHtml(r){
+ if(D.action==='transfer')return '<div class="pa-note"><label class="pa-label">Transfer to administrator</label>'+
+  '<select class="pa-select" id="caTransferTo">'+adminIds().map(function(id){
+   return '<option value="'+id+'">'+esc(nameOf(id))+'</option>'}).join('')+'</select>'+
+  field('caActionText','Reason','')+'<button class="pa-btn small" data-ca="req-transfer-submit">Transfer</button></div>';
+ if(D.action==='followup')return '<div class="pa-note">'+
+  field('caActionText','Follow-up date & time','','datetime-local')+
+  '<button class="pa-btn small" data-ca="req-followup-submit">Set reminder</button></div>';
+ return '<div class="pa-note">'+area('caActionText',
+  D.action==='ask'?'Question for member':'Reason / explanation','')+
+  '<button class="pa-btn small" data-ca="req-action-submit">Send</button></div>';
+}
+function communityHtml(){
+ if(!isMember()&&!isChurchAdmin())
+  return '<div class="pa-card pa-empty">Church membership is required for the private community chat.<br><br>'+
+  membershipButtons(myMembership())+'</div>';
+ var reports=recs('church_report').filter(function(r){return r.status==='open'});
+ return '<div class="pa-card"><h3>Church Community</h3><p class="pa-sub">'+
+ esc(cfg().communityRules)+'</p><div class="pa-btns">'+
+ '<button class="pa-btn" data-ca="open-community">Open community chat</button>'+
+ '<button class="pa-btn ghost" data-ca="open-announce-chat">Announcements channel</button></div>'+
+ (can('conversations')?'<h4>Moderation</h4><p class="pa-sub">Open reports: '+reports.length+
+  ' • Muted: '+((cfg().muted||[]).length)+'</p>'+
+  reports.map(function(r){return '<div class="pa-row"><div class="pa-grow"><b>Report</b>'+
+   '<p class="pa-sub">'+esc(r.body)+' • '+fmt(r.created_at)+'</p></div>'+
+   '<button class="pa-btn ghost small" data-ca="report-resolve" data-id="'+r.id+'">Resolve</button></div>'}).join('')+
+  '<input class="pa-input" id="caMuteSearch" placeholder="Search member to mute / unmute…"><div id="caMuteResults"></div>':'')+
+ '</div>';
+}
+function visibleAnnouncements(){
+ var now=new Date();
+ return recs('church_announcement').filter(function(r){
+  var m=meta(r);
+  if(m.when&&new Date(m.when)>now&&!can('announce'))return false;
+  if(m.audience&&m.audience!=='all'&&!can('announce')){
+   var g=recs('church_group').filter(function(x){return String(x.id)===String(m.audience)})[0];
+   if(!g||(meta(g).members||[]).map(String).indexOf(meId())<0)return false;
+  }
+  return true;
+ }).sort(function(a,b){return (meta(b).pinned?1:0)-(meta(a).pinned?1:0)||
+  new Date(b.created_at)-new Date(a.created_at)});
+}
+function annHtml(r){
+ var m=meta(r),reacts=m.reactions||{},acks=m.acks||[];
+ return '<div class="pa-row"><div class="pa-grow"><b>'+(m.pinned?'📌 ':'')+esc(r.title)+'</b> '+
+ '<span class="pa-badge gold">Official</span><p class="pa-sub">'+esc(r.body)+'</p>'+
+ (m.media?'<p class="pa-sub">📎 '+esc(m.media)+'</p>':'')+
+ '<p class="pa-sub">'+fmt(m.when||r.created_at)+
+ (m.when&&new Date(m.when)>new Date()?' • Scheduled':'')+
+ ' • 🙏 '+Object.keys(reacts).length+' • ✓ '+acks.length+' acknowledged</p>'+
+ '<div class="pa-btns"><button class="pa-btn ghost small" data-ca="ann-react" data-id="'+r.id+'">🙏 React</button>'+
+ '<button class="pa-btn ghost small" data-ca="ann-ack" data-id="'+r.id+'">'+
+ (acks.map(String).indexOf(meId())>-1?'✓ Acknowledged':'Acknowledge')+'</button>'+
+ (cfg().announceReplies?'<button class="pa-btn ghost small" data-ca="open-announce-chat">Reply</button>':'')+
+ (can('announce')?'<button class="pa-btn ghost small" data-ca="ann-pin" data-id="'+r.id+'">'+
+  (m.pinned?'Unpin':'Pin')+'</button><button class="pa-btn danger small" data-ca="ann-delete" data-id="'+r.id+'">Delete</button>':'')+
+ '</div></div></div>';
+}
+function announcementsHtml(){
+ var html='<div class="pa-card"><h3>Official Announcements</h3>'+
+ '<p class="pa-sub">Separate from community discussion. Only authorized leaders publish.</p>'+
+ visibleAnnouncements().map(annHtml).join('')+'</div>';
+ if(can('announce'))html+='<div class="pa-card" style="margin-top:12px"><h3>Publish announcement</h3>'+
+  field('caAnnTitle','Title','')+area('caAnnBody','Announcement','')+
+  '<label class="pa-label">Audience</label><select class="pa-select" id="caAnnAudience">'+
+  '<option value="all">All members</option>'+recs('church_group').map(function(g){
+   return '<option value="'+g.id+'">'+esc(g.title)+'</option>'}).join('')+'</select>'+
+  field('caAnnWhen','Schedule (optional)','','datetime-local')+
+  '<label class="pa-check"><input type="checkbox" id="caAnnPin"> Pin announcement</label>'+
+  '<label class="pa-label">Image / video / voice attachment</label>'+
+  '<input class="pa-input" type="file" data-ca-file="announce">'+
+  '<div id="caRecBox-announce"></div><div class="pa-btns">'+
+  '<button class="pa-btn ghost small" data-ca="rec-voice" data-where="announce">🎤 Voice announcement</button>'+
+  '<button class="pa-btn" data-ca="ann-publish">Publish / schedule</button></div></div>';
+ return html;
+}
+function groupsHtml(){
+ var groups=recs('church_group');
+ var html='<div class="pa-card"><h3>Groups & Departments</h3>'+
+ (groups.length?groups.map(function(g){var m=meta(g);
+   var joined=(m.members||[]).map(String).indexOf(meId())>-1;
+   return '<div class="pa-row">'+av(g.title,m.image,1)+'<div class="pa-grow"><b>'+esc(g.title)+
+   '</b><p class="pa-sub">'+esc(g.body||'')+' • Leader: '+esc(nameOf(m.leader,m.leader_name||'—'))+
+   ' • '+(m.members||[]).length+' members</p><div class="pa-btns">'+
+   (joined||isChurchAdmin()?'<button class="pa-btn small" data-ca="group-open" data-id="'+g.id+'">Group chat</button>':
+    '<button class="pa-btn small" data-ca="group-join" data-id="'+g.id+'">Join group</button>')+
+   '<button class="pa-btn ghost small" data-ca="group-announce" data-id="'+g.id+'">Announcements</button>'+
+   (can('groups')?'<button class="pa-btn ghost small" data-ca="group-invite" data-id="'+g.id+'">Invite via WhatsApp</button>'+
+    '<button class="pa-btn danger small" data-ca="group-delete" data-id="'+g.id+'">Delete</button>':'')+
+   '</div></div></div>'}).join(''):'<p class="pa-sub">No groups yet.</p>')+'</div>';
+ if(can('groups'))html+='<div class="pa-card" style="margin-top:12px"><h3>Create group / department</h3>'+
+  '<label class="pa-label">Example</label><select class="pa-select" id="caGroupExample">'+
+  GROUP_EXAMPLES.map(function(g){return '<option>'+esc(g)+'</option>'}).join('')+'</select>'+
+  field('caGroupName','Group name','')+area('caGroupDesc','Description','')+
+  field('caGroupImage','Group image URL','')+
+  '<input class="pa-input" id="caGroupLeaderSearch" placeholder="Search group leader…"><div id="caGroupLeaderResults"></div>'+
+  '<p class="pa-sub" id="caGroupLeaderChosen">Leader: me</p>'+
+  '<button class="pa-btn" data-ca="group-create">Create group</button></div>';
+ return html;
+}
+function eventsHtml(){
+ var evs=recs('church_event').sort(function(a,b){
+  return new Date(meta(a).when||a.created_at)-new Date(meta(b).when||b.created_at)});
+ var html='<div class="pa-card"><h3>Church Events & Programmes</h3>'+
+ (evs.length?evs.map(function(r){var m=meta(r);
+   var rsvps=recs('church_event_rsvp').filter(function(x){return String(x.parent_id)===String(r.id)});
+   var mine=rsvps.filter(function(x){return String(meta(x).profile_id)===meId()})[0];
+   return '<div class="pa-row"><div class="pa-grow"><b>'+esc(r.title)+'</b>'+
+   (m.image?'<img src="'+esc(m.image)+'" style="width:100%;border-radius:14px;margin:8px 0" alt="">':'')+
+   '<p class="pa-sub">'+esc(r.body||'')+'<br>📅 '+fmt(m.when)+' • 📍 '+esc(m.location||'Church')+
+   (m.online?' • <a target="_blank" rel="noopener" href="'+esc(m.online)+'">Online link</a>':'')+
+   '<br>Registered: '+rsvps.filter(function(x){return x.status==='going'}).length+
+   ' • Attended: '+rsvps.filter(function(x){return x.status==='attended'}).length+'</p>'+
+   '<div class="pa-btns">'+
+   (mine&&mine.status!=='cancelled'?'<button class="pa-btn ghost small" data-ca="event-cancel" data-id="'+r.id+'">Cancel registration</button>':
+    '<button class="pa-btn small" data-ca="event-rsvp" data-id="'+r.id+'">Register</button>')+
+   '<button class="pa-btn ghost small" data-ca="event-remind" data-id="'+r.id+'">🔔 Reminder</button>'+
+   (can('events')?'<button class="pa-btn ghost small" data-ca="event-attend" data-id="'+r.id+'">Mark my attendance</button>'+
+    '<button class="pa-btn ghost small" data-ca="event-announce" data-id="'+r.id+'">Announce</button>'+
+    '<button class="pa-btn danger small" data-ca="event-delete" data-id="'+r.id+'">Delete</button>':'')+
+   '</div></div></div>'}).join(''):'<p class="pa-sub">No events yet.</p>')+'</div>';
+ if(can('events'))html+='<div class="pa-card" style="margin-top:12px"><h3>Create event</h3>'+
+  field('caEvTitle','Event name','')+area('caEvDesc','Description','')+
+  field('caEvImage','Event image URL','')+
+  field('caEvWhen','Date & time','','datetime-local')+
+  field('caEvLoc','Physical location','')+field('caEvOnline','Online event link','')+
+  '<button class="pa-btn" data-ca="event-create">Create event</button></div>';
+ return html;
+}
+function liveHtml(){
+ var sched=recs('church_live_schedule');
+ var streams=D.records.filter(function(r){return r.kind==='livestream'&&
+  String(r.church_id)===String(D.churchId)});
+ var html='<div class="pa-card"><h3>Church Live Services</h3>'+
+ '<p class="pa-sub">Existing AirPreaching live streaming is preserved.</p>'+
+ '<div class="pa-btns"><button class="pa-btn gold" data-ca="live-open">Open Live</button>'+
+ (can('live')?'<button class="pa-btn" data-ca="live-start">● Start live service</button>':'')+'</div>'+
+ '<h4>Upcoming services</h4>'+(sched.length?sched.map(function(r){
+   return '<div class="pa-row"><div class="pa-grow"><b>'+esc(r.title)+'</b>'+
+   '<p class="pa-sub">📅 '+fmt(meta(r).when)+' • '+esc(r.body||'')+'</p></div>'+
+   '<button class="pa-btn ghost small" data-ca="live-share" data-title="'+esc(r.title)+'">Share link</button>'+
+   (can('live')?'<button class="pa-btn danger small" data-ca="live-sched-delete" data-id="'+r.id+'">Delete</button>':'')+
+   '</div>'}).join(''):'<p class="pa-sub">No scheduled services.</p>')+
+ '<h4>Recordings & replays</h4>'+(streams.length?streams.slice(0,10).map(function(r){
+   return '<div class="pa-row"><div class="pa-grow"><b>'+esc(r.title||'Live service')+'</b>'+
+   '<p class="pa-sub">'+esc(r.status)+' • '+fmt(r.created_at)+'</p></div>'+
+   '<button class="pa-btn ghost small" data-ca="live-open">Watch / replay</button></div>'}).join(''):
+  '<p class="pa-sub">No recordings yet. Ended services appear in the sermon library.</p>')+'</div>';
+ if(can('live'))html+='<div class="pa-card" style="margin-top:12px"><h3>Schedule service</h3>'+
+  field('caLiveTitle','Service title','Sunday Service')+
+  field('caLiveWhen','Date & time','','datetime-local')+
+  area('caLiveDesc','Description','')+
+  '<button class="pa-btn" data-ca="live-schedule">Publish upcoming service</button></div>';
+ return html;
+}
+function settingsHtml(){
+ if(!isChurchAdmin())return '<div class="pa-card pa-empty">Settings need administrator permission.</div>';
+ var cf=cfg();
+ return '<div class="pa-card"><h3>Church Settings</h3>'+
+ '<label class="pa-label">Membership approval</label><select class="pa-select" id="caSetApproval">'+
+ '<option value="manual"'+(cf.approval==='manual'?' selected':'')+'>Admin approves requests</option>'+
+ '<option value="auto"'+(cf.approval==='auto'?' selected':'')+'>Auto-approve requests</option></select>'+
+ '<label class="pa-label">Invitation acceptance</label><select class="pa-select" id="caSetInvite">'+
+ '<option value="auto"'+(cf.inviteApproval==='auto'?' selected':'')+'>Activate automatically</option>'+
+ '<option value="manual"'+(cf.inviteApproval==='manual'?' selected':'')+'>Admin approves first</option></select>'+
+ field('caSetWelcome','Guided chat welcome',cf.welcome)+
+ area('caSetRules','Community rules',cf.communityRules)+
+ '<label class="pa-check"><input type="checkbox" id="caSetReplies"'+(cf.announceReplies?' checked':'')+'> Allow announcement replies</label>'+
+ '<label class="pa-check"><input type="checkbox" id="caSetNotif"'+(cf.notifications?' checked':'')+'> Church notifications</label>'+
+ '<h4>Guided chat services</h4>'+SERVICES.map(function(s){
+  var x=(cf.chatServices||{})[s.k]||{};
+  return '<label class="pa-check"><input type="checkbox" class="caSvcOn" value="'+s.k+'"'+
+   (x.enabled===false?'':' checked')+'> '+s.icon+' '+esc(s.label)+'</label>'+
+   '<input class="pa-input caSvcDesc" data-k="'+s.k+'" placeholder="Description" value="'+esc(x.description||'')+'">'+
+   '<textarea class="pa-area caSvcQ" data-k="'+s.k+'" placeholder="Custom questions, one per line">'+
+   esc(x.questions||'')+'</textarea>'}).join('')+
+ '<button class="pa-btn" data-ca="settings-save">Save settings</button>'+
+ '<p class="pa-sub">Profile, admins, groups, announcements, privacy and notification permissions '+
+ 'are controlled by the permission list in Admins. Sensitive changes are audit-logged.</p></div>';
+}
+async function saveCfg(patch){
+ var rec=cfgRec(),m=Object.assign({},cfg(),patch||{});
+ if(rec)await updateRec(rec,{meta:m});
+ else await insertRec('church_profile_config',{title:church().name+' config',meta:m});
+}
+async function setMembership(m,status,note){
+ var meta2=Object.assign({},m.meta||{},{status_note:note||'',changed_by:myName()});
+ var up=await sb.from('church_memberships').update({status:status,meta:meta2})
+  .eq('id',m.id).select().limit(1);
+ if(up.error)throw up.error;
+ var i=D.memberships.findIndex(function(x){return String(x.id)===String(m.id)});
+ if(i>-1)D.memberships[i]=up.data[0];
+ await audit('Membership '+status,nameOf(m.profile_id)+' '+(note||''));
+ await notify([m.profile_id],'⛪ '+church().name,
+  'Your membership is now '+statusLabel(status)+'.');
+}
+async function joinChurch(status,note){
+ var mine=myMembership();
+ if(mine&&mine.status==='approved'){toast('You are already an active member');return}
+ if(mine&&mine.status==='pending'){toast('Request already pending');return}
+ if(mine){await setMembership(mine,status,note);return}
+ var ins=await sb.from('church_memberships').insert({church_id:+D.churchId,
+  profile_id:me.id,member_name:myName(),role:'Member',status:status,
+  meta:{request_note:note||''}}).select().limit(1);
+ if(ins.error)throw ins.error;
+ D.memberships.push(ins.data[0]);
+ await audit('Membership '+status,myName());
+ if(status==='pending')await notify(adminIds(),'⛪ Membership request',
+  myName()+' requested to join '+church().name);
+}
+async function checkInviteLink(){
+ var token=new URLSearchParams(location.search).get('church_invite');
+ if(!token||D.inviteToken===token)return;D.inviteToken=token;
+ var r=D.records.filter(function(x){return x.kind==='church_invite'&&
+  meta(x).token===token&&x.status==='active'})[0];
+ if(!r){toast('Invitation link is invalid or revoked');return}
+ if(meta(r).expiry&&new Date(meta(r).expiry)<new Date()){
+  toast('Invitation link has expired');return}
+ D.churchId=r.church_id;
+ ensureScreen();if(window.AP)AP.show('churchacct');D.tab='profile';render();
+ toast('Church invitation: tap Request to Join / accept on the profile');
+ D.pendingInvite=r;
+}
+async function uploadFile(file,where){
+ var path=me.id+'/church-'+Date.now()+'-'+file.name.replace(/[^\w.\-]+/g,'_');
+ var box=$('caRecBox-'+where);
+ if(box)box.innerHTML='<div class="pa-progress"><i style="width:45%"></i></div><p class="pa-sub">Uploading…</p>';
+ var up=await sb.storage.from('message-attachments').upload(path,file,{upsert:false});
+ if(up.error)throw up.error;
+ if(box)box.innerHTML='<div class="pa-progress"><i style="width:100%"></i></div>';
+ return path;
+}
+async function handleFile(file,where,kind,duration){
+ if(!file)return;
+ try{
+  var path=await uploadFile(file,where);
+  var md={path:path,mime:file.type||'',name:file.name,
+   kind:kind||(/^video\//.test(file.type)?'video':/^audio\//.test(file.type)?'voice':'file'),
+   duration:duration||''};
+  if(where==='logo'||where==='cover'){
+   var signed=await sb.storage.from('message-attachments').createSignedUrl(path,31536000);
+   var url=signed.data&&signed.data.signedUrl;
+   var patch={};patch[where]=url||path;await saveCfg(patch);
+   toast(where==='logo'?'Logo saved ✓':'Cover saved ✓');render();return;
+  }
+  if(where==='guided'){var g=D.guided;g.media[g.step]=md;toast('Attached ✓');render();return}
+  if(where==='announce'){D.annMedia=md.name+' ('+path+')';toast('Announcement media attached ✓');return}
+  var convId=D.threadConv;
+  var req=null;
+  if(where==='request'){req=recs('church_inbox_request')
+   .filter(function(x){return String(x.id)===String(D.detailId)})[0];
+   convId=req&&req.conversation_id}
+  if(!convId){toast('Open a conversation first');return}
+  await insertMsg(convId,{kind:md.kind==='voice'?'voice':'text',
+   body:md.kind==='video'?'🎥 Video note':'',
+   attachment_bucket:'message-attachments',attachment_path:path,
+   attachment_mime:md.mime,attachment_name:md.name},
+   where==='request'&&can('conversations'));
+  await notify(where==='request'?[meta(req).member_id]:memberIds('approved'),
+   md.kind==='voice'?'🎤 New voice note':md.kind==='video'?'🎥 New video note':'📎 New attachment',
+   myName()+' sent media in '+church().name);
+  await loadMessages(convId);toast('Sent ✓');
+ }catch(e){toast((e&&e.message)||'Upload failed')}
+}
+function stopTracks(){if(D.rec&&D.rec.stream)D.rec.stream.getTracks()
+ .forEach(function(t){t.stop()})}
+async function startRecord(kind,where){
+ var box=$('caRecBox-'+where);if(!box)return;
+ if(!window.isSecureContext||!navigator.mediaDevices||!window.MediaRecorder){
+  toast('Recording needs secure https://airpreaching.com');return}
+ try{
+  var facing=(D.rec&&D.rec.facing)||'user';
+  var stream=await navigator.mediaDevices.getUserMedia(
+   kind==='video'?{audio:true,video:{facingMode:facing}}:{audio:true});
+  var mimes=kind==='video'?['video/mp4','video/webm']:['audio/mp4','audio/webm','audio/ogg'];
+  var mime=mimes.filter(function(t){return MediaRecorder.isTypeSupported(t)})[0]||'';
+  var rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+  D.rec={kind:kind,where:where,stream:stream,rec:rec,chunks:[],facing:facing,
+   started:Date.now(),pausedMs:0,pauseAt:0};
+  rec.ondataavailable=function(e){if(e.data.size)D.rec.chunks.push(e.data)};
+  rec.onstop=function(){stopTracks();clearInterval(D.rec.timer);
+   var type=(rec.mimeType||mime||'audio/webm').split(';')[0];
+   D.rec.blob=new Blob(D.rec.chunks,{type:type});
+   D.rec.url=URL.createObjectURL(D.rec.blob);
+   D.rec.duration=Math.round((Date.now()-D.rec.started-D.rec.pausedMs)/1000)+'s';
+   var b=$('caRecBox-'+where);
+   if(b)b.innerHTML='<div class="pa-note"><b>Preview — '+D.rec.duration+'</b><br>'+
+    (kind==='video'?'<video controls playsinline src="'+D.rec.url+'" style="width:100%;border-radius:14px"></video>':
+     '<audio controls src="'+D.rec.url+'" style="width:100%"></audio>')+
+    '<div class="pa-btns"><button class="pa-btn small" data-ca="rec-send">Send note</button>'+
+    '<button class="pa-btn ghost small" data-ca="rec-again">Re-record</button>'+
+    '<button class="pa-btn danger small" data-ca="rec-cancel">Cancel</button></div></div>'};
+  rec.start(250);
+  box.innerHTML='<div class="pa-note">'+(kind==='video'?
+   '<video id="caRecLive" autoplay muted playsinline style="width:100%;border-radius:14px;background:#04150F"></video>':'')+
+   '<b style="color:#B42318">● Recording <span id="caRecTime">0:00</span></b>'+
+   '<div class="pa-btns"><button class="pa-btn ghost small" data-ca="rec-pause">⏸ Pause</button>'+
+   '<button class="pa-btn small" data-ca="rec-stop">⏹ Stop & preview</button>'+
+   (kind==='video'?'<button class="pa-btn ghost small" data-ca="rec-switch">🔄 Switch camera</button>':'')+
+   '<button class="pa-btn danger small" data-ca="rec-cancel">Cancel</button></div></div>';
+  if(kind==='video'){var v=$('caRecLive');if(v)v.srcObject=stream}
+  D.rec.timer=setInterval(function(){var e=$('caRecTime');if(!e)return;
+   var s=Math.floor((Date.now()-D.rec.started-D.rec.pausedMs-
+    (D.rec.pauseAt?Date.now()-D.rec.pauseAt:0))/1000);
+   e.textContent=Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60)},500);
+ }catch(e){toast(e&&e.name==='NotAllowedError'?
+  'Microphone/camera blocked — allow access in browser settings':'Could not record')}
+}
+function onInput(e){
+ if(e.target.id==='caSearch'){D.search=e.target.value;
+  clearTimeout(onInput.t);onInput.t=setTimeout(render,350)}
+ if(e.target.id==='caMemberSearch'){D.memberSearch=e.target.value;
+  clearTimeout(onInput.t2);onInput.t2=setTimeout(function(){render();
+   var x=$('caMemberSearch');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},350)}
+ if(e.target.id==='caMsgSearch'||e.target.id==='caThreadSearch'){
+  D.msgSearch=e.target.value;clearTimeout(onInput.t3);
+  onInput.t3=setTimeout(render,400)}
+ var map={caAddSearch:['caAddResults','member-invite'],
+  caAdminSearch:['caAdminResults','admin-add'],
+  caPastorSearch:['caPastorResults','pastor-link'],
+  caMuteSearch:['caMuteResults','mute-toggle'],
+  caGroupLeaderSearch:['caGroupLeaderResults','group-leader']};
+ if(map[e.target.id]){var x=$(map[e.target.id][0]);
+  if(x)x.innerHTML=peopleResults(e.target.value,map[e.target.id][1])}
+}
+function onChange(e){
+ if(e.target.id==='caChurchSel'){D.churchId=+e.target.value;D.detailId=null;
+  D.threadConv=null;D.guided=null;render();return}
+ var f=e.target.closest?e.target.closest('[data-ca-file]'):null;
+ if(f&&f.files&&f.files[0])handleFile(f.files[0],f.getAttribute('data-ca-file'));
+}
+async function openThread(conv,title){
+ D.threadConv=conv.id;D.threadTitle=title;D.detailId=null;D.guided=null;
+ render();await loadMessages(conv.id);
+}
+async function submitGuided(){
+ var g=D.guided,s=SERVICES.filter(function(x){return x.k===g.service})[0];
+ var custom=(cfg().chatServices||{})[s.k]||{};
+ var qs=custom.questions?custom.questions.split('\n').filter(Boolean):s.q;
+ var conv=await ensureConv('church_inbox',church().name,'church_private',
+  [meId()].concat(adminIds()));
+ var answers={};qs.forEach(function(q,i){answers[q]=g.answers[i]||''});
+ var req=await insertRec('church_inbox_request',{
+  title:s.icon+' '+s.label+' — '+myName(),status:'new',conversation_id:conv.id,
+  body:qs.map(function(q,i){return q+' '+(g.answers[i]||'')}).join('\n'),
+  meta:{member_id:meId(),member_name:myName(),service_key:s.k,answers:answers}});
+ await insertMsg(conv.id,{kind:'text',body:'🕊️ '+s.label+'\n'+
+  qs.map(function(q,i){return q+'\n'+(g.answers[i]||(g.media[i]?'Media attached':'—'))}).join('\n\n')});
+ for(var i=0;i<qs.length;i++){var md=g.media[i];if(md)
+  await insertMsg(conv.id,{kind:md.kind==='voice'?'voice':'text',
+   body:md.kind==='video'?'🎥 Video note':'',attachment_bucket:'message-attachments',
+   attachment_path:md.path,attachment_mime:md.mime,attachment_name:md.name})}
+ await notify(adminIds(),'⛪ New church message',myName()+': '+s.label);
+ D.guided=null;D.detailId=req.id;D.tab='inbox';render();
+ await loadMessages(conv.id);toast('Sent to '+church().name+' ✓');
+}
+async function onClick(e){
+ var el=e.target.closest?e.target.closest('[data-ca]'):null;if(!el)return;
+ var act=el.getAttribute('data-ca'),id=el.getAttribute('data-id');
+ try{
+ if(act==='back'){if(window.AP)AP.show('chats');return}
+ if(act==='tab'){D.tab=el.getAttribute('data-tab');D.detailId=null;
+  D.threadConv=null;D.guided=null;render();return}
+ if(act==='open-church'){D.churchId=+id;D.tab='profile';render();return}
+ if(act==='copy'){await navigator.clipboard.writeText(el.getAttribute('data-text'));
+  toast('Link copied ✓');return}
+ if(act==='join-request'){
+  var note=prompt('Anything the church should know? (optional)','')||'';
+  var status=(D.pendingInvite&&meta(D.pendingInvite).approval==='auto')||
+   cfg().approval==='auto'?'approved':'pending';
+  await joinChurch(status,note);D.pendingInvite=null;
+  toast(status==='approved'?'Welcome! Membership active ✓':'Request sent ✓');
+  render();return}
+ if(act==='leave'){if(!confirm('Leave '+church().name+'?'))return;
+  await setMembership(myMembership(),'left','Left church');render();return}
+ if(act==='member-filter'){D.memberFilter=el.getAttribute('data-f');render();return}
+ if(act==='member-approve'||act==='member-decline'||act==='member-suspend'||act==='member-remove'){
+  var m=D.memberships.filter(function(x){return String(x.id)===String(id)})[0];
+  var st=act==='member-approve'?'approved':act==='member-decline'?'declined':
+   act==='member-suspend'?'suspended':'left';
+  var reason=(st==='suspended'||st==='left')?
+   (prompt('Reason (recorded in audit):','')||''):'' ;
+  await setMembership(m,st,reason);render();return}
+ if(act==='invite-create'){
+  var days=+val('caInviteDays')||14;
+  var token=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  await insertRec('church_invite',{title:'Church invitation',status:'active',
+   meta:{token:token,expiry:new Date(Date.now()+days*864e5).toISOString(),
+    approval:val('caInviteApproval')||cfg().inviteApproval}});
+  await audit('Invitation created','Expires in '+days+' days');render();return}
+ if(act==='invite-revoke'){
+  var inv=recs('church_invite').filter(function(x){return String(x.id)===String(id)})[0];
+  await updateRec(inv,{status:'revoked'});await audit('Invitation revoked','');render();return}
+ if(act==='invite-unregistered'){
+  var link=location.origin+'/?church_invite=join-'+D.churchId;
+  window.open('https://wa.me/?text='+encodeURIComponent(
+   'You are invited to join '+church().name+' on AirPreaching. Create your free account: '+link),'_blank');
+  return}
+ if(act==='member-invite'||act==='pastor-link'){
+  var existing=D.memberships.filter(function(x){
+   return String(x.church_id)===String(D.churchId)&&String(x.profile_id)===String(id)})[0];
+  if(existing&&existing.status==='approved'){toast('Already an active member');return}
+  var role=act==='pastor-link'?(val('caPastorPosition')||'Pastor'):'Member';
+  if(existing){
+   await sb.from('church_memberships').update({status:'pending',role:role,
+    meta:Object.assign({},existing.meta||{},{branch:val('caPastorBranch'),
+     invited_by:myName()})}).eq('id',existing.id);
+  }else{
+   var ins=await sb.from('church_memberships').insert({church_id:+D.churchId,
+    profile_id:id,member_name:nameOf(id),role:role,status:'pending',
+    meta:{branch:val('caPastorBranch'),invited_by:myName()}}).select().limit(1);
+   if(ins.error)throw ins.error;D.memberships.push(ins.data[0]);
+  }
+  await notify([id],'⛪ Church invitation',
+   'You are invited to join '+church().name+' as '+role+'. Accept in Church Account.');
+  await audit('Member invited',nameOf(id)+' as '+role);
+  toast('Invitation sent — they must accept ✓');await loadData(true);render();return}
+ if(act==='admin-add'){
+  var permsSel=[].map.call(document.querySelectorAll('.caPerm:checked'),
+   function(x){return x.value});
+  if(!permsSel.length){toast('Choose at least one permission');return}
+  var old=recs('church_admin').filter(function(x){
+   return String(meta(x).profile_id)===String(id)})[0];
+  var m2={profile_id:id,name:nameOf(id),role:val('caAdminRole'),perms:permsSel};
+  if(old)await updateRec(old,{status:'active',meta:m2});
+  else await insertRec('church_admin',{title:nameOf(id),meta:m2});
+  await notify([id],'⛪ Church administrator',
+   'You are now '+m2.role+' for '+church().name);
+  await audit('Administrator added',nameOf(id)+' '+m2.role);render();return}
+ if(act==='admin-remove'){
+  var ar=recs('church_admin').filter(function(x){return String(x.id)===String(id)})[0];
+  await updateRec(ar,{status:'removed'});
+  await notify([meta(ar).profile_id],'⛪ Church role updated',
+   'Your administrator role at '+church().name+' was removed.');
+  await audit('Administrator removed',meta(ar).name);render();return}
+ if(act==='pastor-edit'){
+  var pm=D.memberships.filter(function(x){return String(x.id)===String(id)})[0];
+  var pos=prompt('Pastoral position:',pm.role||'Pastor');if(pos===null)return;
+  var branch=prompt('Branch / ministry:',(pm.meta||{}).branch||'');
+  await sb.from('church_memberships').update({role:pos,
+   meta:Object.assign({},pm.meta||{},{branch:branch})}).eq('id',pm.id);
+  await audit('Pastor updated',nameOf(pm.profile_id)+' '+pos);
+  await loadData(true);render();return}
+ if(act==='pastoral'){if(window.__apPastoral)__apPastoral.open('pastors');return}
+ if(act==='dm'){
+  var conv0=await ensureConv('direct',nameOf(id),'members',[meId(),id]);
+  await openThread(conv0,nameOf(id));return}
+ if(act==='profile-save'){
+  var up=await sb.from('churches').update({name:val('caName'),
+   description:val('caDesc'),location:cfg().country}).eq('id',D.churchId);
+  await saveCfg({logo:val('caLogo'),cover:val('caCover'),history:val('caHistory'),
+   denomination:val('caDenom'),country:val('caCountry'),address:val('caAddress'),
+   contact:val('caContact'),website:val('caWeb'),social:val('caSocial'),
+   services:val('caServices'),seniorPastor:val('caSenior'),
+   activities:val('caActivities')});
+  await audit('Church profile updated','');
+  toast(up.error?'Profile details saved; name needs owner/admin rights':'Church profile saved ✓');
+  await loadData(true);render();return}
+ if(act==='guided-start'){D.guided={service:null,step:0,answers:{},media:{},review:false};
+  D.detailId=null;D.threadConv=null;render();return}
+ if(act==='guided-cancel'){D.guided=null;D.tab='inbox';render();return}
+ if(act==='guided-service'){D.guided.service=el.getAttribute('data-k');
+  D.guided.step=0;render();return}
+ if(act==='guided-next'||act==='guided-skip'){
+  var g=D.guided,s=SERVICES.filter(function(x){return x.k===g.service})[0];
+  var custom=(cfg().chatServices||{})[s.k]||{};
+  var qs=custom.questions?custom.questions.split('\n').filter(Boolean):s.q;
+  g.answers[g.step]=act==='guided-skip'?'':val('caAnswer');
+  if(g.step>=qs.length-1)g.review=true;else g.step++;
+  render();return}
+ if(act==='guided-back'){var g2=D.guided;
+  if(g2.review)g2.review=false;else if(g2.step>0)g2.step--;else g2.service=null;
+  render();return}
+ if(act==='guided-submit'){await submitGuided();return}
+ if(act==='normal-inbox'){
+  var conv=await ensureConv('church_inbox',church().name,'church_private',
+   [meId()].concat(adminIds()));
+  D.guided=null;await openThread(conv,church().name+' • Official Church');return}
+ if(act==='request-open'){
+  var r=recs('church_inbox_request').filter(function(x){return String(x.id)===String(id)})[0];
+  D.detailId=r.id;D.threadConv=null;render();
+  if(r.conversation_id)await loadMessages(r.conversation_id);return}
+ if(act==='detail-back'){D.detailId=null;D.action=null;render();return}
+ if(act==='thread-back'){D.threadConv=null;render();return}
+ if(act==='send-text'||act==='send-request'){
+  var txt=val('caText');if(!txt){toast('Write a message first');return}
+  var req=act==='send-request'?recs('church_inbox_request')
+   .filter(function(x){return String(x.id)===String(D.detailId)})[0]:null;
+  var convId=req?req.conversation_id:D.threadConv;
+  await insertMsg(convId,{kind:'text',body:txt,reply_to_id:D.replyTo},
+   !!req&&can('conversations'));
+  D.replyTo=null;
+  await notify(req?[meta(req).member_id]:memberIds('approved'),
+   '⛪ '+church().name,myName()+': '+txt.slice(0,140));
+  if(req&&can('conversations')&&req.status==='new')
+   await updateRec(req,{status:'in_progress'});
+  await loadMessages(convId);return}
+ if(act==='req-assign'||act==='req-complete'||act==='req-reopen'){
+  var r2=recs('church_inbox_request').filter(function(x){return String(x.id)===String(D.detailId)})[0];
+  var st2=act==='req-assign'?'assigned':act==='req-complete'?'completed':'in_progress';
+  var mm=Object.assign({},meta(r2));
+  if(act==='req-assign'){mm.assigned_to=meId();mm.assigned_name=myName()}
+  await updateRec(r2,{status:st2,meta:mm});
+  await notify([mm.member_id],'⛪ '+church().name,'Conversation '+statusText(st2));
+  await audit('Conversation '+st2,r2.title);render();return}
+ if(act==='req-ask'||act==='req-transfer'||act==='req-followup'||act==='req-decline'){
+  D.action=act.replace('req-','');render();return}
+ if(act==='req-action-submit'||act==='req-transfer-submit'||act==='req-followup-submit'){
+  var r3=recs('church_inbox_request').filter(function(x){return String(x.id)===String(D.detailId)})[0];
+  var m3=Object.assign({},meta(r3)),text=val('caActionText');
+  if(act==='req-transfer-submit'){
+   m3.assigned_to=val('caTransferTo');m3.assigned_name=nameOf(m3.assigned_to);
+   await updateRec(r3,{status:'transferred',meta:m3});
+   await notify([m3.member_id,m3.assigned_to],'⛪ Conversation transferred',
+    r3.title+' — '+text);
+   await audit('Conversation transferred',r3.title+' '+text);
+  }else if(act==='req-followup-submit'){
+   m3.followup=text;await updateRec(r3,{meta:m3});
+   await notify([meId()],'🔔 Follow-up set',r3.title+' '+fmt(text));
+  }else if(D.action==='ask'){
+   await insertMsg(r3.conversation_id,{kind:'text',body:'❓ '+text},true);
+   await updateRec(r3,{status:'awaiting_member',meta:m3});
+   await notify([m3.member_id],'⛪ '+church().name,text);
+  }else{
+   await insertMsg(r3.conversation_id,{kind:'text',
+    body:'Thank you for contacting '+church().name+'. '+text},true);
+   await updateRec(r3,{status:'declined',meta:m3});
+   await notify([m3.member_id],'⛪ '+church().name,text);
+  }
+  D.action=null;render();if(r3.conversation_id)await loadMessages(r3.conversation_id);
+  return}
+ if(act==='note-add'){
+  await insertRec('church_internal_note',{title:'Internal note',body:val('caNote'),
+   parent_id:+D.detailId,meta:{actor:myName()}});
+  render();return}
+ if(act==='open-community'||act==='open-announce-chat'){
+  var kind=act==='open-community'?'church_community':'church_announcements';
+  var conv2=await ensureConv(kind,church().name+(kind==='church_community'?' Community':' Announcements'),
+   'members',memberIds('approved'));
+  await openThread(conv2,conv2.title);return}
+ if(act==='msg-react'){
+  var msg=D.messages.filter(function(x){return String(x.id)===String(id)})[0];
+  var reacts=Object.assign({},msg.reactions||{});
+  var arr=Array.isArray(reacts['🙏'])?reacts['🙏'].slice():[];
+  var ix=arr.map(String).indexOf(meId());
+  if(ix>-1)arr.splice(ix,1);else arr.push(meId());
+  reacts['🙏']=arr;
+  await sb.from('messages').update({reactions:reacts}).eq('id',id);
+  msg.reactions=reacts;render();return}
+ if(act==='msg-reply'){D.replyTo=+id;render();return}
+ if(act==='reply-clear'){D.replyTo=null;render();return}
+ if(act==='msg-mention'){var ta=$('caText');
+  if(ta){ta.value+='@'+el.getAttribute('data-name')+' ';ta.focus()}return}
+ if(act==='msg-report'){
+  await insertRec('church_report',{title:'Message report',body:'Message '+id,
+   parent_id:+id,status:'open',meta:{reporter:myName()}});
+  await notify(adminIds(),'⚠️ Community report','A message was reported in '+church().name);
+  toast('Reported to moderators ✓');return}
+ if(act==='msg-remove'){
+  if(!confirm('Remove this message?'))return;
+  await sb.from('messages').update({body:'[Removed by moderator]',attachment_path:null}).eq('id',id);
+  await audit('Message removed',String(id));
+  if(D.threadConv)await loadMessages(D.threadConv);return}
+ if(act==='report-resolve'){
+  var rep=recs('church_report').filter(function(x){return String(x.id)===String(id)})[0];
+  await updateRec(rep,{status:'resolved'});render();return}
+ if(act==='mute-toggle'){
+  var cf=cfg(),muted=(cf.muted||[]).map(String);
+  var ix2=muted.indexOf(String(id));
+  if(ix2>-1)muted.splice(ix2,1);else muted.push(String(id));
+  await saveCfg({muted:muted});
+  await notify([id],'⛪ '+church().name,
+   ix2>-1?'You can post in community again.':'A moderator muted you in community chat.');
+  toast(ix2>-1?'Unmuted ✓':'Muted ✓');render();return}
+ if(act==='media-load'){
+  var box=el.closest('.ca-media');
+  var signed=await sb.storage.from('message-attachments')
+   .createSignedUrl(box.getAttribute('data-path'),3600);
+  if(signed.error||!signed.data){toast('Media could not load');return}
+  var url=signed.data.signedUrl,mime=box.getAttribute('data-mime');
+  box.innerHTML=/^audio/.test(mime)?'<audio controls src="'+url+'" style="width:230px;max-width:100%"></audio>':
+   /^video/.test(mime)?'<video controls playsinline src="'+url+'" style="width:100%;border-radius:14px"></video>':
+   /^image/.test(mime)?'<img src="'+url+'" style="width:100%;border-radius:14px" alt="">':
+   '<a target="_blank" rel="noopener" href="'+url+'">📎 Open '+esc(box.getAttribute('data-name'))+'</a>';
+  return}
+ }catch(err){toast((err&&err.message)||'Something went wrong')}
+}
+/* second action handler: announcements/groups/events/live/settings/media */
+document.addEventListener('click',async function(e){
+ var el=e.target.closest?e.target.closest('[data-ca]'):null;if(!el)return;
+ var act=el.getAttribute('data-ca'),id=el.getAttribute('data-id');
+ if(!document.querySelector('#s-churchacct.active')&&
+  ['ann-publish','group-create','event-create','live-schedule'].indexOf(act)<0)return;
+ try{
+ if(act==='ann-publish'){
+  if(!val('caAnnTitle')){toast('Add a title');return}
+  var when=val('caAnnWhen');
+  var r=await insertRec('church_announcement',{title:val('caAnnTitle'),
+   body:val('caAnnBody'),meta:{audience:val('caAnnAudience')||'all',
+    when:when?new Date(when).toISOString():null,
+    pinned:$('caAnnPin').checked,media:D.annMedia||'',reactions:{},acks:[]}});
+  D.annMedia='';
+  if(!when||new Date(when)<=new Date())
+   await notify(memberIds('approved'),'📣 '+church().name,r.title);
+  await audit('Announcement published',r.title);toast('Announcement saved ✓');render();return}
+ if(act==='ann-react'||act==='ann-ack'||act==='ann-pin'){
+  var a=recs('church_announcement').filter(function(x){return String(x.id)===String(id)})[0];
+  var m=Object.assign({},meta(a));
+  if(act==='ann-react'){m.reactions=Object.assign({},m.reactions||{});
+   if(m.reactions[meId()])delete m.reactions[meId()];else m.reactions[meId()]='🙏'}
+  if(act==='ann-ack'){m.acks=(m.acks||[]).map(String);
+   if(m.acks.indexOf(meId())<0)m.acks.push(meId())}
+  if(act==='ann-pin')m.pinned=!m.pinned;
+  await updateRec(a,{meta:m});render();return}
+ if(act==='ann-delete'||act==='group-delete'||act==='event-delete'||act==='live-sched-delete'){
+  var kind={ 'ann-delete':'church_announcement','group-delete':'church_group',
+   'event-delete':'church_event','live-sched-delete':'church_live_schedule'}[act];
+  var rec=recs(kind).filter(function(x){return String(x.id)===String(id)})[0];
+  await updateRec(rec,{status:'removed'});await audit('Deleted',rec.title);render();return}
+ if(act==='group-leader'){D.groupLeader=id;
+  var c=$('caGroupLeaderChosen');if(c)c.textContent='Leader: '+nameOf(id);return}
+ if(act==='group-create'){
+  var name=val('caGroupName')||val('caGroupExample');
+  var conv=await ensureConv('group',name,'members',memberIds('approved'));
+  var g=await insertRec('church_group',{title:name,body:val('caGroupDesc'),
+   conversation_id:conv.id,meta:{image:val('caGroupImage'),
+    leader:D.groupLeader||meId(),leader_name:nameOf(D.groupLeader||meId()),
+    members:memberIds('approved')}});
+  await notify(memberIds('approved'),'⛪ New church group',name+' at '+church().name);
+  await audit('Group created',name);toast('Group created ✓');render();return}
+ if(act==='group-join'){
+  var g2=recs('church_group').filter(function(x){return String(x.id)===String(id)})[0];
+  var m2=Object.assign({},meta(g2));m2.members=(m2.members||[]).map(String);
+  if(m2.members.indexOf(meId())<0)m2.members.push(meId());
+  await updateRec(g2,{meta:m2});toast('Joined '+g2.title+' ✓');render();return}
+ if(act==='group-open'||act==='group-announce'){
+  var g3=recs('church_group').filter(function(x){return String(x.id)===String(id)})[0];
+  if(act==='group-announce'){D.tab='announcements';render();return}
+  var conv3=D.convs.filter(function(x){return String(x.id)===String(g3.conversation_id)})[0]||
+   await ensureConv('group',g3.title,'members',meta(g3).members||memberIds('approved'));
+  await openThread(conv3,g3.title);return}
+ if(act==='group-invite'){
+  var g4=recs('church_group').filter(function(x){return String(x.id)===String(id)})[0];
+  window.open('https://wa.me/?text='+encodeURIComponent(
+   'Join '+g4.title+' at '+church().name+' on AirPreaching: '+location.origin),'_blank');return}
+ if(act==='event-create'){
+  if(!val('caEvTitle')||!val('caEvWhen')){toast('Add event name and date');return}
+  var ev=await insertRec('church_event',{title:val('caEvTitle'),body:val('caEvDesc'),
+   meta:{image:val('caEvImage'),when:new Date(val('caEvWhen')).toISOString(),
+    location:val('caEvLoc'),online:val('caEvOnline')}});
+  await notify(memberIds('approved'),'📅 '+church().name,'New event: '+ev.title);
+  await audit('Event created',ev.title);toast('Event created ✓');render();return}
+ if(act==='event-rsvp'||act==='event-cancel'||act==='event-attend'){
+  var st=act==='event-rsvp'?'going':act==='event-cancel'?'cancelled':'attended';
+  var old=recs('church_event_rsvp').filter(function(x){
+   return String(x.parent_id)===String(id)&&String(meta(x).profile_id)===meId()})[0];
+  if(old)await updateRec(old,{status:st});
+  else await insertRec('church_event_rsvp',{title:'RSVP',parent_id:+id,status:st,
+   meta:{profile_id:meId(),name:myName()}});
+  toast(st==='going'?'Registered ✓':st==='attended'?'Attendance marked ✓':'Registration cancelled');
+  render();return}
+ if(act==='event-remind'){
+  var ev2=recs('church_event').filter(function(x){return String(x.id)===String(id)})[0];
+  await notify([meId()],'🔔 Event reminder',ev2.title+' • '+fmt(meta(ev2).when));
+  toast('Reminder set in notifications ✓');return}
+ if(act==='event-announce'){
+  var ev3=recs('church_event').filter(function(x){return String(x.id)===String(id)})[0];
+  await insertRec('church_announcement',{title:'📅 '+ev3.title,body:ev3.body||'',
+   meta:{audience:'all',when:null,pinned:false,reactions:{},acks:[]}});
+  await notify(memberIds('approved'),'📣 '+church().name,ev3.title);
+  toast('Event announced ✓');return}
+ if(act==='live-open'){if(window.AP)AP.show('livefeed');return}
+ if(act==='live-start'){
+  var b=document.querySelector('[data-golive]');
+  if(b)b.click();else if(window.AP)AP.show('livewizard');
+  await notify(memberIds('approved'),'🔴 Live now',church().name+' is starting a live service');
+  return}
+ if(act==='live-schedule'){
+  if(!val('caLiveWhen')){toast('Choose date and time');return}
+  var ls=await insertRec('church_live_schedule',{title:val('caLiveTitle')||'Live Service',
+   body:val('caLiveDesc'),meta:{when:new Date(val('caLiveWhen')).toISOString()}});
+  await notify(memberIds('approved'),'📅 Upcoming live service',
+   ls.title+' • '+fmt(meta(ls).when));
+  await audit('Live service scheduled',ls.title);toast('Service published ✓');render();return}
+ if(act==='live-share'){
+  var link=location.origin+'/?live='+encodeURIComponent(el.getAttribute('data-title'));
+  if(navigator.share)await navigator.share({title:church().name,text:'Join our live service',url:link});
+  else{await navigator.clipboard.writeText(link);toast('Live link copied ✓')}
+  return}
+ if(act==='settings-save'){
+  var services={};
+  document.querySelectorAll('.caSvcOn').forEach(function(x){
+   services[x.value]={enabled:x.checked}});
+  document.querySelectorAll('.caSvcDesc').forEach(function(x){
+   services[x.getAttribute('data-k')].description=x.value});
+  document.querySelectorAll('.caSvcQ').forEach(function(x){
+   services[x.getAttribute('data-k')].questions=x.value});
+  await saveCfg({approval:val('caSetApproval'),inviteApproval:val('caSetInvite'),
+   welcome:val('caSetWelcome')||'Welcome! How can we help you today?',
+   communityRules:val('caSetRules'),announceReplies:$('caSetReplies').checked,
+   notifications:$('caSetNotif').checked,chatServices:services});
+  await audit('Church settings updated','');toast('Settings saved ✓');render();return}
+ if(act==='rec-voice'||act==='rec-video'){
+  startRecord(act==='rec-voice'?'voice':'video',el.getAttribute('data-where'));return}
+ if(act==='rec-pause'){if(!D.rec)return;
+  if(D.rec.rec.state==='recording'){D.rec.rec.pause();D.rec.pauseAt=Date.now();
+   el.textContent='▶ Resume'}
+  else if(D.rec.rec.state==='paused'){D.rec.rec.resume();
+   D.rec.pausedMs+=Date.now()-D.rec.pauseAt;D.rec.pauseAt=0;el.textContent='⏸ Pause'}
+  return}
+ if(act==='rec-stop'){if(D.rec&&D.rec.rec.state!=='inactive')D.rec.rec.stop();return}
+ if(act==='rec-switch'){if(!D.rec)return;
+  var kind2=D.rec.kind,where=D.rec.where;
+  var facing=D.rec.facing==='user'?'environment':'user';
+  try{D.rec.rec.stop()}catch(err){}stopTracks();
+  setTimeout(function(){D.rec={facing:facing};startRecord(kind2,where)},350);return}
+ if(act==='rec-cancel'){if(D.rec){try{D.rec.rec.stop()}catch(err){}
+  stopTracks();var bx=$('caRecBox-'+D.rec.where);if(bx)bx.innerHTML='';D.rec=null}return}
+ if(act==='rec-again'){var k=D.rec.kind,w=D.rec.where,f=D.rec.facing;
+  D.rec={facing:f};startRecord(k,w);return}
+ if(act==='rec-send'){if(!D.rec||!D.rec.blob)return;
+  var ext=D.rec.blob.type.indexOf('mp4')>-1?(D.rec.kind==='video'?'mp4':'m4a'):'webm';
+  var file=new File([D.rec.blob],
+   (D.rec.kind==='video'?'video-note.':'voice-message.')+ext,{type:D.rec.blob.type});
+  var where2=D.rec.where,kind3=D.rec.kind,dur=D.rec.duration;D.rec=null;
+  handleFile(file,where2,kind3,dur);return}
+ }catch(err){toast((err&&err.message)||'Something went wrong')}
+});
+function subscribe(){
+ if(D.rt||!window.sb||!window.me)return;D.rt=true;
+ try{sb.channel('ap-church-'+me.id)
+  .on('postgres_changes',{event:'*',schema:'public',table:'module_records'},
+   function(p){var row=p.new||p.old||{};
+    if(String(row.kind||'').indexOf('church_')!==0)return;
+    clearTimeout(subscribe.t);subscribe.t=setTimeout(async function(){
+     await loadData(true);
+     if(document.querySelector('#s-churchacct.active'))render()},700)})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},
+   function(p){var m=p.new;
+    if(m&&D.threadConv&&String(m.conversation_id)===String(D.threadConv)&&
+     String(m.sender_profile_id)!==meId())loadMessages(D.threadConv);
+    if(m&&D.detailId){var r=recs('church_inbox_request')
+     .filter(function(x){return String(x.id)===String(D.detailId)})[0];
+     if(r&&String(m.conversation_id)===String(r.conversation_id)&&
+      String(m.sender_profile_id)!==meId())loadMessages(r.conversation_id)}})
+  .subscribe()}catch(e){}
+ /* scheduled announcements + event/live reminders while open */
+ setInterval(async function(){
+  if(!D.loaded)return;
+  var now=Date.now();
+  var due=recs('church_announcement').filter(function(r){
+   var m=meta(r);return m.when&&new Date(m.when).getTime()<=now&&!m.sent});
+  for(var i=0;i<due.length;i++){var m2=Object.assign({},meta(due[i]),{sent:true});
+   await updateRec(due[i],{meta:m2});
+   await notify(memberIds('approved'),'📣 '+church().name,due[i].title)}
+ },60000);
+}
+function injectEntries(){
+ var list=$('chatList');
+ if(list&&list.parentNode&&!$('caEntryChats')){
+  var b=document.createElement('button');
+  b.id='caEntryChats';b.className='pa-entry';b.type='button';
+  b.innerHTML='<span style="font-size:26px">⛪</span><span><b>Church Account</b>'+
+   '<small>Official church inbox, community, announcements, groups & events.</small></span>'+
+   '<span class="go">Open</span>';
+  b.addEventListener('click',function(){openChurch('overview')});
+  var pa=$('paEntryChats');
+  list.parentNode.insertBefore(b,pa?pa.nextSibling:list);
+ }
+ var menu=document.querySelector('#s-profile .menu');
+ if(menu&&!$('caEntryProfile')){
+  var pb=document.createElement('button');
+  pb.id='caEntryProfile';pb.type='button';
+  pb.innerHTML='<span class="mic" style="background:#FBF3DC;color:#8A6D2F">⛪</span>'+
+   'Church Account<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+  pb.addEventListener('click',function(){openChurch('overview')});
+  menu.insertBefore(pb,menu.firstChild);
+ }
+ var churchesScreen=$('s-churches');
+ if(churchesScreen&&!$('caEntryChurches')){
+  var cb=document.createElement('button');
+  cb.id='caEntryChurches';cb.className='pa-entry';cb.type='button';
+  cb.innerHTML='<span style="font-size:26px">⛪</span><span><b>Official Church Account</b>'+
+   '<small>Profile, inbox, members, pastors, groups, events and live.</small></span><span class="go">Open</span>';
+  cb.addEventListener('click',function(){openChurch('overview')});
+  churchesScreen.insertBefore(cb,churchesScreen.firstChild);
+ }
+}
+setInterval(function(){
+ injectEntries();
+ var v=document.querySelector('#vcVer');
+ if(v&&v.textContent!=='v36')v.textContent='v36';
+ if(window.me&&!D.loaded)loadData(false);
+},1200);
+ensureScreen();injectEntries();
+window.__apChurch36=true;
+window.__apChurch={open:openChurch,loadData:loadData,state:D,
+ joinChurch:joinChurch,submitGuided:submitGuided,perms:perms,stats:stats};
 })();
 </script>
 

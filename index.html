@@ -10049,7 +10049,7 @@ function ensurePhotos(ids){
  sb.from('profiles').select('id,photo_url').in('id',want.slice(0,60)).then(function(r){
   want.forEach(function(id){delete photoPending[id];if(!(id in photoCache))photoCache[id]='';});
   (r.data||[]).forEach(function(pr){photoCache[pr.id]=pr.photo_url||'';});
-  galSig='';var hl=$('vcHandList');if(hl)hl.removeAttribute('data-sig');
+  galSig='';peopleSig='';var hl=$('vcHandList');if(hl)hl.removeAttribute('data-sig');
  }).catch(function(){want.forEach(function(id){delete photoPending[id];});});
 }
 function avHtml(name,uid,cls){
@@ -10097,7 +10097,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v25';
+window.__AP_VERSION='v26';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10109,32 +10109,44 @@ function peopleData(){
   var parts=[liveRoom.localParticipant].concat(Array.from(liveRoom.remoteParticipants.values()));
   parts.forEach(function(pt){var you=pt===liveRoom.localParticipant;var nm=you?myName():(pt.name||pt.identity||'Member');
    var isHost=!!(window.liveStream&&pt.identity&&String(pt.identity).indexOf(String(liveStream.created_by))>-1);
-   out.push({id:pt.identity,name:nm,you:you,host:isHost,mic:!!pt.isMicrophoneEnabled,cam:!!pt.isCameraEnabled,hand:handFor(null,pt.identity)});seen[String(pt.identity)]=1;});
+   out.push({id:pt.identity,uid:uidOf(pt.identity),name:nm,you:you,host:isHost,mic:!!pt.isMicrophoneEnabled,cam:!!pt.isCameraEnabled,hand:handFor(null,pt.identity)});seen[String(pt.identity)]=1;});
  }
  (window.livePresencePeople||[]).forEach(function(x){
   var uid=x.uid||String(x.id).split(':')[0];
   var dup=out.some(function(o){return String(o.id)===String(x.id)||(x.device&&String(o.id).indexOf(x.device)>-1)});
   if(dup||seen[String(x.id)])return;seen[String(x.id)]=1;
   var you=!!(x.device&&x.device===devId());
-  out.push({id:x.id,name:x.name,you:you,host:!!(window.liveStream&&String(uid)===String(liveStream.created_by)&&!you||(window.liveStream&&String(uid)===String(liveStream.created_by)&&hostDevice())),mic:false,cam:false,hand:handFor(uid,null)});});
+  out.push({id:x.id,uid:uid,name:x.name,you:you,host:!!(window.liveStream&&String(uid)===String(liveStream.created_by)&&!you||(window.liveStream&&String(uid)===String(liveStream.created_by)&&hostDevice())),mic:false,cam:false,hand:handFor(uid,null)});});
  if(!out.length&&window.liveStream&&(liveJoinedId===liveStream.id||host())&&window.me)
-  out.push({id:String(me.id),name:myName(),you:true,host:host(),mic:false,cam:false,hand:handFor(me.id,null)});
+  out.push({id:String(me.id),uid:String(me.id),name:myName(),you:true,host:host(),mic:false,cam:false,hand:handFor(me.id,null)});
  out.sort(function(a,b){return (b.host-a.host)||(b.you-a.you)||String(a.name).localeCompare(String(b.name))});
  return out;
 }
+function peopleTop(){
+ var stage=document.querySelector('#s-live .stageimg');
+ if(!stage)return Math.round(window.innerHeight*0.45);
+ var r=stage.getBoundingClientRect();
+ return Math.max(0,Math.min(window.innerHeight-120,Math.round(r.bottom+8)));
+}
 function renderPeople(){
  var list=$('vcPeopleList');if(!list)return;
+ var el=$('vcPeople');if(el&&peopleOpen)el.style.top=peopleTop()+'px';
  var people=peopleData();
- var sig=people.map(function(x){return x.id+':'+x.name+':'+(x.mic?1:0)+(x.cam?1:0)+(x.hand?x.hand.status:'')}).join('|');
- var cnt=$('vcPeopleTitle');if(cnt)cnt.textContent='Participants ('+people.length+')';
+ ensurePhotos(people.map(function(x){return x.uid||x.id;}));
+ var sig=people.map(function(x){return x.id+':'+x.name+':'+(x.mic?1:0)+(x.cam?1:0)+(x.hand?x.hand.status:'')+':'+(photoCache[uidOf(x.uid||x.id)]?'p':'')}).join('|');
+ var cnt=$('vcPeopleTitle');if(cnt)cnt.textContent='Congregation ('+people.length+')';
  if(sig===peopleSig)return;peopleSig=sig;
+ /* preserve real camera video elements across re-render */
+ var saved={};list.querySelectorAll('video').forEach(function(v){saved[v.getAttribute('data-lk-participant')]=v;});
  list.innerHTML=people.length?people.map(function(x){
-  var sub=x.host?'Pastor / host':(x.hand?(x.hand.status==='approved'?'✋ Testifying':'✋ Hand raised — '+esc(x.hand.body||'')):'Member');
-  return '<div class="vcp-row"><span class="vcp-av">'+esc(initials(x.name))+'</span><span class="vcp-main"><b>'+esc(x.name)+(x.you?' (you)':'')+'</b><small>'+sub+'</small></span><span class="vcp-icons"><span class="'+(x.mic?'':'off')+'" title="Microphone">'+(x.mic?'🎤':'🔇')+'</span><span class="'+(x.cam?'':'off')+'" title="Camera">'+(x.cam?'🎥':'📷')+'</span>'+(x.hand?'<span title="Hand raised">✋</span>':'')+'</span></div>'}).join('')
-  :'<p style="text-align:center;color:#CDE8D6;padding:36px 10px">No one has joined yet.</p>';
+  var sub=x.host?'Pastor':(x.hand?(x.hand.status==='approved'?'✋ Testifying':'✋ Hand raised'):'Member');
+  return '<div class="vcp-tile'+(x.host?' vc-hosttile':'')+'" data-vctile="'+esc(x.id)+'">'+avHtml(x.name,x.uid||x.id,'vcp-photo')+(x.hand?'<span class="vc-hand">✋</span>':'')+'<span class="vcp-nm"><b>'+esc(x.name)+(x.you?' (you)':'')+'</b><small>'+sub+' '+(x.mic?'🎤':'🔇')+(x.cam?' 🎥':'')+'</small></span></div>'}).join('')
+  :'<p class="vcp-empty">No one has joined yet.</p>';
+ Object.keys(saved).forEach(function(id){var t=list.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');if(t)t.appendChild(saved[id]);});
 }
 function openPeople(){
  var el=$('vcPeople');if(!el)return;peopleOpen=true;peopleSig='';
+ el.style.top=peopleTop()+'px';
  el.hidden=false;document.body.classList.add('vc-peopleopen');
  var wrap=document.querySelector('#s-live .livewrap');if(wrap)wrap.classList.add('vc-peopleopen');
  renderPeople();
@@ -10144,14 +10156,15 @@ function closePeople(){
  document.body.classList.remove('vc-peopleopen');
  var wrap=document.querySelector('#s-live .livewrap');if(wrap)wrap.classList.remove('vc-peopleopen');
 }
-window.__vcOpenPeople=openPeople;window.__vcClosePeople=closePeople;
+window.__vcOpenPeople=openPeople;window.__vcClosePeople=closePeople;window.__vcPeopleTop=peopleTop;
+window.addEventListener('resize',function(){if(peopleOpen)renderPeople();});
 function build(){
  var wrap=document.querySelector('#s-live .livewrap');if(!wrap||$('vcBar'))return;
  var side=document.createElement('div');side.id='vcSide';
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGalleryHead"><b>Congregation</b><span id="vcGalleryCount"></span><button type="button" id="vcViewAll">View All</button></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v25</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v26</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10562,7 +10575,7 @@ function tick(){
  var hostPart=parts.filter(function(p){return window.liveStream&&p.identity&&String(p.identity).indexOf(String(liveStream.created_by))>-1})[0];
  var stageId=stageIdentity(); /* host or host-approved pinned member only */
  if(stageId&&stageId===liveRoom.localParticipant.identity&&!hostDevice()&&!window.__vcApprovedFront())stageId=null; /* my camera: tile unless owner device / approved this session */
- var savedVids={};document.querySelectorAll('#liveStage video,#vcGallery video,#vcTrackHolder video,#vcSplit video').forEach(function(v){savedVids[v.getAttribute('data-lk-participant')]=v});
+ var savedVids={};document.querySelectorAll('#liveStage video,#vcGallery video,#vcPeopleList video,#vcTrackHolder video,#vcSplit video').forEach(function(v){savedVids[v.getAttribute('data-lk-participant')]=v});
  var vc=$('viewerCount');if(vc)vc.textContent=liveRoom.numParticipants;syncHead(parts);
   var wide=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
      ensurePhotos(parts.map(function(p){return p.identity;}));
@@ -10592,12 +10605,12 @@ function tick(){
  Object.keys(savedVids).forEach(function(id){var v=savedVids[id];
    if(id&&approvedHand&&id===handIdentity(approvedHand)){var sp2=$('vcSplit');if(sp2&&v.parentNode!==sp2)sp2.appendChild(v);}
    else if(id&&(id===stageId||id===ownerIdentity())){var st=$('liveStage');if(st){st.hidden=false;if(v.parentNode!==st)st.appendChild(v);}}
-   else{var tile=g.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');if(tile&&v.parentNode!==tile)tile.appendChild(v);}});
+   else{var cont=peopleOpen?$('vcPeopleList'):g;var tile=cont&&cont.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');if(tile&&v.parentNode!==tile)tile.appendChild(v);}});
  document.querySelectorAll('#liveStage video, #vcGallery video, #vcTrackHolder video, #vcSplit video').forEach(function(v){
    var id=v.getAttribute('data-lk-participant');
    if(id&&approvedHand&&id===handIdentity(approvedHand)){var sp3=$('vcSplit');if(sp3&&v.parentNode!==sp3)sp3.appendChild(v);}
    else if(id&&(id===stageId||id===ownerIdentity())){var st=$('liveStage');if(st){st.hidden=false;if(v.parentNode!==st)st.appendChild(v);}}
-   else{var tile=g.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');
+   else{var cont2=peopleOpen?$('vcPeopleList'):g;var tile=cont2&&cont2.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');
      if(tile){if(v.parentNode!==tile)tile.appendChild(v);}
      else{var holder=$('vcTrackHolder');if(!holder){holder=document.createElement('div');holder.id='vcTrackHolder';holder.style.display='none';document.body.appendChild(holder);}if(v.parentNode!==holder)holder.appendChild(v);}}
  });
@@ -10840,6 +10853,53 @@ body.vc-split #vcFullBtn{bottom:10px}
 #s-live #liveInput{flex:1 1 auto!important;width:auto!important;min-width:0!important}
 #s-live #liveForm .field .iconbtn{flex:0 0 auto!important;margin-left:auto!important;
  width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center}
+</style>
+<style id="vcCongregation26">
+/* v26 congregation View All: stage stays top (pastor preaching),
+   gallery covers only from below stage to bottom. Square clear
+   photos/videos, endless scroll, real participants only. */
+#vcPeople{inset:auto 0 0 0!important;top:45dvh;z-index:95;
+ border-top:2px solid rgba(217,180,94,.65);border-radius:22px 22px 0 0;
+ box-shadow:0 -14px 40px rgba(0,0,0,.55);
+ padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))!important;
+ animation:vcPeopleUp .32s cubic-bezier(.22,.61,.36,1)}
+@keyframes vcPeopleUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+#vcPeople .vcp-head{padding:2px 2px 10px}
+#vcPeople .vcp-head b{font-size:17px}
+#vcPeopleList{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;align-content:start;overflow-y:auto!important;overflow-x:hidden;
+ -webkit-overflow-scrolling:touch;padding:10px 0 4px;scrollbar-width:none}
+.vcp-tile{position:relative;aspect-ratio:1/1;border-radius:16px;overflow:hidden;
+ background:linear-gradient(160deg,#14532D,#04180F);border:1px solid rgba(217,180,94,.35);
+ contain:layout paint}
+.vcp-tile.vc-hosttile{border-color:#D9B45E;box-shadow:inset 0 0 0 1px rgba(217,180,94,.7)}
+.vcp-tile .vcp-photo{position:absolute;inset:0;width:100%;height:100%;border-radius:0;
+ display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;
+ color:#F5D67A;background:linear-gradient(145deg,#1B6B45,#06281A);overflow:hidden}
+.vcp-tile .vcp-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vcp-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2}
+.vcp-tile .vc-hand{position:absolute;top:6px;right:6px;z-index:3;font-size:16px;
+ filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+.vcp-nm{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:14px 8px 6px;color:#fff;
+ background:linear-gradient(180deg,transparent,rgba(2,16,9,.88));pointer-events:none}
+.vcp-nm b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcp-nm small{display:block;font-size:10.5px;color:#F3D98B;font-weight:800;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcp-empty{grid-column:1/-1;text-align:center;color:#CDE8D6;padding:36px 10px;font-weight:700}
+@media(min-width:600px){#vcPeopleList{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:900px){#vcPeopleList{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+ #vcPeople{padding-left:16px!important;padding-right:16px!important}}
+@media(max-width:360px){#vcPeopleList{gap:6px}.vcp-nm b{font-size:11.5px}}
+/* while open: hide raised hands/chat/composer/bottom controls;
+   header, banner and pastor stage stay visible above gallery */
+#s-live .livewrap.vc-peopleopen #vcHands,
+#s-live .livewrap.vc-peopleopen #vcChatRow,
+#s-live .livewrap.vc-peopleopen #liveForm,
+#s-live .livewrap.vc-peopleopen #vcBar,
+#s-live .livewrap.vc-peopleopen .livecontrols,
+#s-live .livewrap.vc-peopleopen .liveactionbar{display:none!important}
+body.vc-peopleopen .bottomnav{display:none!important}
+@media(prefers-reduced-motion:reduce){#vcPeople{animation:none}}
 </style>
 </body>
 </html>

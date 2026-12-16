@@ -5508,6 +5508,9 @@ async function sendMessage(fields){
     sb.from('conversations').update({last_message_at:new Date().toISOString()})
       .eq('id',currentConv.id).then(function(){});
     renderChatList();
+    if(window.__apNotifyConv)__apNotifyConv(currentConv.id,myName(),
+      (row.body?String(row.body).slice(0,140):'Sent a '+(row.kind||'message')),
+      row.kind==='announcement'?'announcement':'message','/');
     return rows[0];
   }
   return null;
@@ -5652,6 +5655,7 @@ async function submitPrayer(){
     prayers.unshift(rows[0]);renderPrayers();renderIdentity();
     $('requestText').value='';$('requestForm').style.display='none';
     toast('Shared with your church family 🙏');
+    if(window.__apNotifyPrayer)__apNotifyPrayer(rows[0]);
   }
 }
 async function togglePray(prayerId,btn){
@@ -6565,6 +6569,7 @@ async function startLiveService(title,church,opts){
     await connectToRoom(t,'publish');
     setLiveStatus('You are live now 🔴');
     toast('You are live 🔴 '+title);
+    if(window.__apNotifyLive)__apNotifyLive(liveStream);
   }catch(e){
     var mm=micErrorMsg(e);
     toast(mm||('Could not go live: '+((e&&e.message)||e)));
@@ -6611,6 +6616,7 @@ window.__apPublishYouTube=async function(title,opts){
   try{await sb.from('module_records').update({status:'ended'}).eq('kind','livestream').eq('status','live').eq('created_by',me.id).neq('id',liveStream.id);}catch(e){}
   AP.show('live');await renderLive();joinLive();renderLiveActionBar();
   toast('You are live 🔴 '+title);
+  if(window.__apNotifyLive)__apNotifyLive(liveStream);
 };
 /* Reels-style feed: real live services first, then scheduled, then
    sermon replays — all from Supabase records, nothing invented. */
@@ -10097,7 +10103,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v28';
+window.__AP_VERSION='v29';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10170,7 +10176,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGalleryHead"><b>Congregation</b><span id="vcGalleryCount"></span><button type="button" id="vcViewAll">View All</button></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v28</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v29</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10337,7 +10343,7 @@ async function act(k,btn,confirmed){
    '<button class="opt" data-vcs="full">⛶ Full screen</button>'+
    '<button class="opt" data-vcs="prayer">🙏 Send a prayer request</button>'+
    (host()?'<button class="opt" data-vcs="announce">📣 Send announcement</button><button class="opt" data-vcs="muteall">🔇 Ask everyone to mute</button><button class="opt" data-vcs="end">⏹ End service</button>':'<button class="opt" data-vcs="leave">📞 Leave service</button>')+
-   '<p><small>Recording: not available yet — it needs recording storage connected. Push notifications: not connected yet.</small></p>');return}
+   '<p><small>Recording: not available yet — it needs recording storage connected. Push notifications: enable them in Notifications (phone permission required).</small></p>');return}
 }
 async function sheetClick(e){
  var b=e.target.closest('[data-vcs]');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-vcs');
@@ -10349,7 +10355,8 @@ async function sheetClick(e){
      var best=lv.filter(function(x){return convId&&x.meta&&String(x.meta.conv_id)===String(convId)})[0]||lv[0];
      if(best&&best.id!==liveStream.id&&window.__apSetLiveStream)__apSetLiveStream(best);}catch(e){}
    var rows=await insertLivestreamRecord({kind:'raise_hand',parent_id:liveStream.id,title:myName(),body:b.getAttribute('data-t'),status:'pending',created_by:me.id,church_id:liveStream.church_id||null,meta:{identity:liveRoom?liveRoom.localParticipant.identity:String(me.id),device:devId(),conv_id:(liveStream.meta&&liveStream.meta.conv_id)||(window.__apConvId?__apConvId():null),service_title:liveStream.title}},'Raising hand');
-   if(rows){myHand=rows[0];publishLiveData({type:'vc-hand',name:myName(),kind:b.getAttribute('data-t'),handId:myHand.id,device:devId(),parent_id:liveStream.id});toast('✋ Hand raised — waiting for the pastor');closeSheet();loadHands();}
+   if(rows){myHand=rows[0];publishLiveData({type:'vc-hand',name:myName(),kind:b.getAttribute('data-t'),handId:myHand.id,device:devId(),parent_id:liveStream.id});
+   if(window.__apNotifyMany)__apNotifyMany([liveStream.created_by],'✋ Hand raised',myName()+' — '+(b.getAttribute('data-t')||'Testimony'),'raise_hand','/');toast('✋ Hand raised — waiting for the pastor');closeSheet();loadHands();}
    else toast('Hand not sent — check connection and tap again');
    return}
  if(k==='endmine'){closeSheet();endTestimony();return}
@@ -10489,6 +10496,7 @@ async function loadHands(){
    if(r.error){toast('Could not update — try again');return}
    h.status=st;h.meta=Object.assign({},h.meta||{},{approved_at:st==='approved'?new Date().toISOString():null});
    publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by,identity:handIdentity(h),handId:h.id,device:h.meta&&h.meta.device,name:h.title,kind:h.body});
+   if(window.__apNotifyMany)__apNotifyMany([h.created_by],st==='approved'?'✅ Pastor approved you':'Pastor response',st==='approved'?'Come to the front — '+(h.body||'Testimony'):'The pastor could not take your request now 🙏','raise_approval','/');
    if(st==='approved'){approvedHand=h;setPinned(handIdentity(h));toast('✋ '+h.title+' approved — speaking with the pastor');}
    else if(pinned===handIdentity(h))setPinned(null);
    tick();loadHands();};});
@@ -10961,5 +10969,184 @@ body.vc-peopleopen .bottomnav{display:none!important}
  #vcPeople{padding-left:14px!important;padding-right:14px!important}}
 @media(max-width:360px){#vcPeopleList{gap:5px!important}.vcp-nm b{font-size:10px}}
 </style>
+
+<script id="apNotifications29">
+/* v29 notifications: real in-app events (live/message/prayer/raise/
+   approval) into the existing notifications table + realtime badge/
+   toast, existing centre/preferences preserved, Web Push opt-in on
+   tap only via /sw.js. Server sending: Supabase Edge Function
+   push-notifications (VAPID private key only in Supabase secrets). */
+(function(){
+var VAPID_PUBLIC='BCtF2rx9A15MXfGmlcFhO8HwGvqDKjls20RDbcJgHnlOCAbzokXyIsZd6okhkEpeVbZBVFkFwtzNdXswGHLZH8s';
+function $(id){return document.getElementById(id)}
+function toast2(m){try{if(window.AP&&AP.toast)AP.toast(m)}catch(e){}}
+function uniq(ids){var seen={},out=[];(ids||[]).forEach(function(id){
+ if(id&&window.me&&String(id)!==String(me.id)&&!seen[id]){seen[id]=1;out.push(id)}});return out}
+async function pushSend(ids,title,body,kind,url){
+ try{
+  var sess=await sb.auth.getSession();
+  var tok=sess&&sess.data&&sess.data.session?sess.data.session.access_token:null;
+  if(!tok)return;
+  var r=await fetch(SUPABASE_URL+'/functions/v1/push-notifications',{
+   method:'POST',headers:{'Authorization':'Bearer '+tok,'apikey':SUPABASE_KEY,
+   'Content-Type':'application/json'},
+   body:JSON.stringify({action:'send',recipients:ids,title:title,body:body,
+    kind:kind,url:url||'/'})});
+  window.__apPushServerReady=r.ok;
+ }catch(e){window.__apPushServerReady=false}
+}
+window.__apNotifyMany=async function(ids,title,body,kind,url){
+ ids=uniq(ids);if(!ids.length||!window.sb||!window.me)return;
+ try{
+  var rows=ids.map(function(id){return{profile_id:id,title:title,body:body,kind:kind||'general'}});
+  var r=await sb.from('notifications').insert(rows);
+  if(!r.error)pushSend(ids,title,body,kind,url);
+ }catch(e){}
+};
+window.__apNotifyConv=function(convId,title,body,kind,url){
+ var ids=(window.convMembers||[]).filter(function(m){
+  return String(m.conversation_id)===String(convId)&&m.status!=='removed'})
+  .map(function(m){return m.profile_id});
+ return window.__apNotifyMany(ids,title,body,kind,url);
+};
+window.__apNotifyLive=async function(stream){
+ if(!stream)return;
+ var title='🔴 Live now: '+(stream.title||'Live service');
+ var body=(stream.subtitle||'Your church')+' — tap to join the service.';
+ var convId=stream.meta&&stream.meta.conv_id;
+ if(convId)return window.__apNotifyConv(convId,title,body,'livestream','/');
+ if(stream.church_id&&window.sb){
+  try{var r=await sb.from('church_memberships').select('profile_id')
+   .eq('church_id',stream.church_id).eq('status','approved').limit(1000);
+   if(r.data)return window.__apNotifyMany(r.data.map(function(x){return x.profile_id}),
+    title,body,'livestream','/');}catch(e){}
+ }
+};
+window.__apNotifyPrayer=async function(row){
+ if(!row||row.is_journal)return;
+ var title=row.is_testimony?'🙏 New testimony':'🙏 Prayer request';
+ var body=(row.anonymous?'A member':(row.author||'A member'))+': '+
+  String(row.body||'').slice(0,140);
+ try{
+  if(row.visibility==='private'||row.visibility==='confidential'){
+   var pr=await sb.from('profiles').select('id').eq('account_type','pastor').limit(100);
+   if(pr.data)return window.__apNotifyMany(pr.data.map(function(x){return x.id}),
+    title,body,'prayer','/');
+   return;
+  }
+  var mine=(window.memberships||[]).map(function(m){return m.church_id}).filter(Boolean);
+  if(!mine.length)return;
+  var r=await sb.from('church_memberships').select('profile_id')
+   .in('church_id',mine).eq('status','approved').limit(1000);
+  if(r.data)return window.__apNotifyMany(r.data.map(function(x){return x.profile_id}),
+   title,body,'prayer','/');
+ }catch(e){}
+};
+/* realtime: new notification for me -> badge + gentle toast */
+var rtStarted=false;
+setInterval(function(){
+ if(rtStarted||!window.sb||!window.me)return;rtStarted=true;
+ try{
+  sb.channel('ap-notifications-'+me.id)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',
+    filter:'profile_id=eq.'+me.id},function(payload){
+     var n=payload.new;if(!n)return;
+     if(window.notifications&&!notifications.some(function(x){return x.id===n.id}))
+      notifications.unshift(n);
+     if(window.renderBadges)renderBadges();
+     toast2('🔔 '+n.title+(n.body?' — '+String(n.body).slice(0,80):''));
+    }).subscribe();
+ }catch(e){}
+},1500);
+/* ---- Web Push opt-in (permission only on tap) ---- */
+function b64ToU8(b64){var pad='='.repeat((4-b64.length%4)%4);
+ var raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+ var out=new Uint8Array(raw.length);
+ for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out}
+function pushSupported(){return 'serviceWorker' in navigator&&
+ 'PushManager' in window&&'Notification' in window}
+async function currentSub(){
+ if(!pushSupported())return null;
+ var reg=await navigator.serviceWorker.getRegistration('/');
+ if(!reg)return null;return reg.pushManager.getSubscription();
+}
+async function saveSub(sub){
+ var r=await sb.from('push_subscriptions').upsert({
+  profile_id:me.id,endpoint:sub.endpoint,
+  subscription:sub.toJSON(),user_agent:navigator.userAgent.slice(0,300),
+  updated_at:new Date().toISOString()},{onConflict:'endpoint'});
+ return !r.error;
+}
+window.__apEnablePush=async function(btn){
+ if(!window.me){toast2('Sign in first');return}
+ if(!pushSupported()){
+  toast2(/iphone|ipad/i.test(navigator.userAgent)?
+   'On iPhone: add AirPreaching to Home Screen first, open it from there, then enable notifications.':
+   'Push is not supported in this browser — in-app notifications still work.');
+  return}
+ if(btn){btn.disabled=true;btn.textContent='Enabling…'}
+ try{
+  var perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast2('Notifications not allowed — you can allow them in phone settings.');return}
+  var reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+  await navigator.serviceWorker.ready;
+  var sub=await reg.pushManager.getSubscription()||
+   await reg.pushManager.subscribe({userVisibleOnly:true,
+    applicationServerKey:b64ToU8(VAPID_PUBLIC)});
+  if(await saveSub(sub))toast2('🔔 Phone notifications on for this device');
+  else toast2('Permission on, but server storage is not set up yet — in-app notifications work; tap Enable again after setup.');
+ }catch(e){toast2('Could not enable push: '+((e&&e.message)||e))}
+ finally{if(btn){btn.disabled=false;renderPushCard()}}
+};
+window.__apDisablePush=async function(btn){
+ try{
+  var sub=await currentSub();
+  if(sub){
+   if(window.sb)await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);
+   await sub.unsubscribe();
+  }
+  toast2('Phone notifications off for this device');
+ }catch(e){toast2('Could not turn off push')}
+ renderPushCard();
+};
+async function renderPushCard(){
+ var cardEl=$('apPushCard');if(!cardEl)return;
+ var status=$('apPushStatus'),btn=$('apPushBtn');
+ if(!status||!btn)return;
+ if(!pushSupported()){
+  status.textContent=/iphone|ipad/i.test(navigator.userAgent)?
+   'iPhone: add AirPreaching to your Home Screen, open it from there, then enable. In-app notifications work everywhere.':
+   'This browser does not support phone push. In-app notifications still work.';
+  btn.style.display='none';return;
+ }
+ var sub=null;try{sub=await currentSub()}catch(e){}
+ if(sub&&Notification.permission==='granted'){
+  status.textContent='On for this device — live services, messages, prayer and approvals.';
+  btn.textContent='Turn off on this device';
+  btn.onclick=function(){window.__apDisablePush(btn)};
+ }else{
+  status.textContent=Notification.permission==='denied'?
+   'Blocked in phone/browser settings — allow notifications for AirPreaching there, then tap Enable.':
+   'Get alerted when your church goes live, messages, prayer and approvals — even when the app is closed.';
+  btn.textContent='🔔 Enable phone notifications';
+  btn.onclick=function(){window.__apEnablePush(btn)};
+ }
+}
+/* inject push card into existing Notifications centre */
+setInterval(function(){
+ if(window.currentModule!=='notifications')return;
+ var body=$('moduleBody');if(!body||$('apPushCard'))return;
+ var div=document.createElement('div');div.id='apPushCard';div.className='modcard';
+ div.innerHTML='<h3>Phone notifications</h3><p class="sub" id="apPushStatus">Checking this device…</p>'+
+  '<div class="btnrow"><button class="btn" id="apPushBtn">🔔 Enable phone notifications</button></div>'+
+  '<p class="sub">Android Chrome and iPhone Home-Screen app supported. Permission is asked only when you tap.</p>';
+ body.insertBefore(div,body.firstChild);renderPushCard();
+},800);
+/* if permission already granted, keep SW registered (no prompt) */
+if(pushSupported()&&Notification.permission==='granted'){
+ navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});
+}
+})();
+</script>
 </body>
 </html>

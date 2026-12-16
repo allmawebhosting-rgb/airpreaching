@@ -10097,7 +10097,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v23';
+window.__AP_VERSION='v24';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10151,7 +10151,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGalleryHead"><b>Congregation</b><span id="vcGalleryCount"></span><button type="button" id="vcViewAll">View All</button></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v23</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v24</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -10793,43 +10793,32 @@ body.vc-split #vcFullBtn{bottom:10px}
 #s-live #liveForm .field .iconbtn{background:transparent!important;color:#F3D98B!important}
 @media(prefers-reduced-motion:reduce){#vcBar button,#s-live #liveForm .field{transition:none!important}}
 </style>
-<style id="vcBoost23">
-/* v23 boost: Chat removed, so bottom live icons get real space.
-   Bigger icons/labels/touch targets, generous even spacing. UI only. */
-#vcBar{gap:8px!important;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))!important}
-#vcBar button{min-height:64px!important;padding:8px 2px!important;border-radius:16px!important;
- font-size:26px!important;line-height:1.1!important;text-align:center}
+<style id="vcSpace24">
+/* v24: v23 size boost reversed to v22 size; icons just spaced
+   evenly and organized. Chat stays removed, composer emerald. */
+#vcBar{gap:6px!important;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))!important;
+ align-items:stretch}
+#vcBar button{min-height:54px!important;padding:6px 1px!important;border-radius:14px!important;
+ font-size:18px!important;line-height:1.15!important;text-align:center;min-width:0}
 #vcBar button:not([data-vc="more"]):not([hidden]){display:flex!important;flex-direction:column;
- align-items:center;justify-content:center;gap:2px}
-#vcBar button span{display:block;margin-top:0;font-size:clamp(10px,2.9vw,12px)!important;
- font-weight:800;line-height:1.05;letter-spacing:-.2px;white-space:normal}
-#vcBar button.vc-endmine span{font-size:clamp(8.5px,2.4vw,10.5px)!important}
-/* End-testimony state adds a 7th mobile button: ease labels so
-   nothing squeezes or overflows. */
-#vcBar:has(button.vc-endmine:not([hidden])){gap:6px!important;
- grid-template-columns:1fr 1fr 1fr 1.45fr 1fr 1fr 1fr!important}
-#vcBar:has(button.vc-endmine:not([hidden])) button{font-size:23px!important}
-#vcBar:has(button.vc-endmine:not([hidden])) button span{font-size:10px!important}
-#vcBar:has(button.vc-endmine:not([hidden])) button.vc-endmine span{font-size:9px!important}
+ align-items:center;justify-content:center;gap:1px}
+#vcBar button span{display:block;margin-top:0;font-size:9.5px!important;font-weight:800;
+ line-height:1.1;letter-spacing:-.2px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#vcBar button.vc-endmine span{font-size:8px!important}
+#vcBar:has(button.vc-endmine:not([hidden])) button span{font-size:8.5px!important}
+#vcBar:has(button.vc-endmine:not([hidden])) button.vc-endmine span{font-size:7.5px!important}
 @media(max-width:360px){
- #vcBar{gap:6px!important;padding:8px 7px calc(8px + env(safe-area-inset-bottom,0px))!important}
- #vcBar button{min-height:60px!important;font-size:24px!important;border-radius:14px!important}
- #vcBar button span{font-size:10px!important}
- #vcBar:has(button.vc-endmine:not([hidden])) button{font-size:22px!important}
- #vcBar:has(button.vc-endmine:not([hidden])) button span{font-size:9px!important}
- #vcBar:has(button.vc-endmine:not([hidden])) button.vc-endmine span{font-size:8.5px!important}
+ #vcBar{gap:5px!important;padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px))!important}
+ #vcBar button span{font-size:8.5px!important}
+ #vcBar:has(button.vc-endmine:not([hidden])) button span{font-size:7.5px!important}
 }
 @media(min-width:900px){
- #vcBar{gap:12px!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))!important}
- #vcBar button{min-height:68px!important;font-size:28px!important;border-radius:18px!important;padding:9px 4px!important}
- #vcBar button span{font-size:12.5px!important}
- #vcBar button[data-vc="more"]{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px}
- #vcBar button.vc-endmine span{font-size:11.5px!important}
- #vcBar:has(button.vc-endmine:not([hidden])){gap:10px!important;
-  grid-template-columns:1fr 1fr 1fr 1.3fr 1fr 1fr 1fr 1fr!important}
- #vcBar:has(button.vc-endmine:not([hidden])) button{font-size:27px!important}
- #vcBar:has(button.vc-endmine:not([hidden])) button span{font-size:12px!important}
- #vcBar:has(button.vc-endmine:not([hidden])) button.vc-endmine span{font-size:11px!important}
+ #vcBar{gap:8px!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important}
+ #vcBar button{min-height:56px!important;font-size:20px!important}
+ #vcBar button span{font-size:11px!important}
+ #vcBar button[data-vc="more"]{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+ #vcBar button.vc-endmine span{font-size:9.5px!important}
+ #vcBar:has(button.vc-endmine:not([hidden])) button span{font-size:10px!important}
 }
 </style>
 </body>

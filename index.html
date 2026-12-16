@@ -10106,7 +10106,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v38';
+window.__AP_VERSION='v39';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -17917,6 +17917,821 @@ window.__apGroups38=true;
 window.__apGroups={open:openGroups,loadData:loadData,state:D,
  canSeeGroup:canSeeGroup,canSeeContent:canSeeContent,
  members:members,myRole:myRole};
+})();
+</script>
+
+<style id="apLegal39">
+#s-legal{background:linear-gradient(180deg,#F7F3E8,#FAF8F2 220px);overflow-y:auto}
+.lg-doc{max-width:820px;margin:0 auto}
+.lg-doc h3{font-size:22px;color:#123528;margin:4px 0}
+.lg-doc h4{font-size:16.5px;color:#14532D;margin:20px 0 6px}
+.lg-doc p,.lg-doc li{font-size:14.5px;line-height:1.65;color:#24382C}
+.lg-doc ul{margin:6px 0;padding-left:20px}
+.lg-toc{background:#FFFBEF;border:1px solid #E7CF8F;border-radius:16px;padding:12px 16px;margin:12px 0}
+.lg-toc a{display:block;color:#14532D;font-weight:800;font-size:13.5px;padding:4px 0;text-decoration:none}
+.lg-ph{background:#FFF3CD;border:1px dashed #B98F35;border-radius:6px;padding:0 5px;font-weight:800;color:#6B5518}
+.lg-meta{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.lg-links{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:14px 8px;font-size:13px}
+.lg-links button{background:none;border:0;color:#14532D;font-weight:900;text-decoration:underline;padding:4px}
+#lgCookie{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;background:#0B3D24;color:#fff;border:1px solid #D9B45E;border-radius:20px;padding:16px;box-shadow:0 18px 44px rgba(6,46,32,.4);max-width:640px;margin:0 auto}
+#lgCookie p{margin:0 0 10px;font-size:13.5px;line-height:1.55}
+#lgCookie .pa-check{color:#fff;border-top:1px solid rgba(255,255,255,.18)}
+.lg-consent{background:#FFFBEF;border:1px solid #E7CF8F;border-radius:16px;padding:6px 14px;margin-top:14px;text-align:left}
+.lg-consent .pa-check{font-size:13.5px}
+.lg-consent button.link{background:none;border:0;color:#14532D;font-weight:900;text-decoration:underline;padding:0;font-size:13.5px}
+</style>
+<script id="apLegal39">
+/* v39 Privacy, Legal & Trust Centre. Public legal pages (built-in
+   defaults, admin-published versions override), data-rights centre,
+   reporting centre, cookie consent, registration consent records,
+   legal administration. No invented entity/address/registration/
+   contact/payment/retention details: editable placeholders until
+   AirPreaching supplies them. Uganda Data Protection and Privacy
+   Act, 2019 is the core reference; documents require review by
+   qualified legal counsel and are not represented as certified.
+   Records: legal_document, legal_config, legal_consent,
+   cookie_pref, data_rights_request, legal_report, legal_audit. */
+(function(){
+'use strict';
+var PLACEHOLDERS={
+ ENTITY:'legal entity name',ADDRESS:'registered address',
+ REGNO:'company/organisation registration number',
+ GOVLAW:'governing law',JURISDICTION:'jurisdiction / courts',
+ SUPPORT:'general support contact',PRIVACY_CONTACT:'privacy contact',
+ LEGAL_CONTACT:'legal notices contact',DPO:'data protection contact',
+ COPYRIGHT_CONTACT:'copyright complaints contact',
+ SAFETY_CONTACT:'safety reports contact',
+ RETENTION:'approved retention periods',
+ PAYMENT:'payment providers, fees and payout terms',
+ REFUND:'refund and dispute periods and process'};
+function S(h){return[h].concat([].slice.call(arguments,1))}
+var DOCS=[
+{id:'privacy',icon:'🔒',title:'Privacy Policy',related:['data-rights','cookie','terms','contact'],sections:[
+ S('1. Who we are','AirPreaching (https://airpreaching.com) is a Christian messaging, church community, prayer and live-streaming platform with three account types: Personal Account, Pastor Account and Church Account. The operator is {{ENTITY}}, registration {{REGNO}}, address {{ADDRESS}}. Privacy contact: {{PRIVACY_CONTACT}}. Data protection contact: {{DPO}}.'),
+ S('2. Information we collect','Personal information: name, username, email address, phone number where provided, profile photo, country and city where provided, account information and authentication information.',
+  'Communication information: private messages, group messages, voice notes, video notes, photos, documents, audio and video calls where applicable, and message metadata (such as sender, time and delivery status).',
+  'Church and ministry information: church memberships, pastor affiliations, group memberships, ministry participation, membership applications, church invitations and church administration records.',
+  'Prayer and religious information: prayer requests, prayer journal entries, testimonies, religious preferences and affiliations where you supply them, and counselling and pastoral communication. This is sensitive information. It receives appropriate protection and is processed only under an applicable lawful basis under the Uganda Data Protection and Privacy Act, 2019 and other applicable law.',
+  'Other information: payment and transaction references where applicable, device information, technical logs, security records, notification preferences, and cookies and analytics data where enabled (see the Cookie Policy).'),
+ S('3. How we use information','We use information to: create and operate accounts; provide messaging; deliver prayer and pastoral services you request; manage church memberships; operate groups; provide live services; process payments through supported providers; deliver notifications; prevent abuse and fraud; maintain platform security; respond to support requests; and meet applicable legal obligations.',
+  'We do not sell personal information. We do not use private prayer requests, private conversations or sensitive religious information for advertising or unrelated profiling.'),
+ S('4. Prayer, counselling and confidentiality','Private prayer requests and personal prayer journals remain private unless you choose to share them. A prayer or counselling request sent to a pastor is available only to the authorised recipients involved in handling that request. A request shared with a church or prayer community is visible only according to the sharing settings you selected. You choose the intended recipient or audience when sharing sensitive information, including voice and video prayer requests, testimonies, and hospital or home visit requests.',
+  'Church administrators do not automatically access private personal conversations or private prayer journals. Absolute confidentiality cannot be guaranteed where disclosure is legally required or necessary to address a serious safety risk, subject to applicable law. Private prayer and counselling content is never used for advertising.'),
+ S('5. How information is shared','Information may be shared with: other users according to your privacy settings; churches within authorised membership and administrative functions; pastors when you intentionally submit a request to them; group leaders within their assigned permissions; payment service providers; hosting and storage providers; security and technical service providers; and authorities when legally required.',
+  'Private messages are between their participants. Church conversations are visible to authorised church administrators and participants. Group conversations are visible to group members. Public content (such as public church profiles and public announcements) is visible more widely. Choose carefully what you share in each space.'),
+ S('6. Data retention','Information is retained only for as long as necessary for its stated purposes, legal obligations, dispute resolution and security. The approved retention schedule for account records, messages, prayer requests, uploaded media, payment records, security logs and deleted accounts is: {{RETENTION}}. AirPreaching must configure and approve these periods before relying on them.'),
+ S('7. International transfers','AirPreaching may use service providers or infrastructure located in other countries. Where personal data is transferred internationally, applicable safeguards under the Uganda Data Protection and Privacy Act, 2019 and other applicable law must be applied, and any required consent or authorisation obtained. International transfers are not automatically compliant merely because a provider is well known.'),
+ S('8. Security','We apply access controls, role-based permissions and database security policies so that private messages, prayer records and church records are available only to authorised people. No system is perfectly secure; please protect your passcode and report suspected unauthorised access to {{PRIVACY_CONTACT}}.'),
+ S('9. Your rights','You have rights under applicable law, including to be informed, to access your personal data, to correct inaccurate information, to request deletion, to object to certain processing, to withdraw consent, to request restriction of processing, and to complain. Use the Data Protection and Privacy Rights page and the Data Rights Request Centre in this Legal Centre.'),
+ S('10. Children','See the Child Safety and Protection Policy for age eligibility, parental or guardian consent where required, and reporting.'),
+ S('11. Changes','We may update this policy. Material changes will be published here with a new version and effective date, and renewed acknowledgment or consent will be requested where legally necessary. Contact: {{PRIVACY_CONTACT}}.')
+]},
+{id:'terms',icon:'📜',title:'Terms of Service',related:['privacy','community','acceptable-use','church-pastor','suspension'],sections:[
+ S('1. Acceptance and operator','By creating an account or using AirPreaching you accept these Terms and the Privacy Policy. The operator is {{ENTITY}}, registration {{REGNO}}, address {{ADDRESS}}. Contact: {{SUPPORT}}.'),
+ S('2. Eligibility and accounts','You must meet the age eligibility in the Child Safety Policy and provide accurate information. AirPreaching has three account types: Personal, Pastor and Church. Ministries and departments are groups within churches, not separate account types. Keep your login credentials and passcode secret; you are responsible for activity under your account. Tell us promptly about unauthorised use.'),
+ S('3. Account responsibilities','Personal Accounts: use the platform respectfully and lawfully. Pastor Accounts: see the Church and Pastor Account Terms. Church Accounts: appoint authorised administrators, protect member information and manage memberships responsibly. Group participation must follow group rules and the Community Guidelines.'),
+ S('4. Messaging, content and live streaming','You are responsible for content you send or publish, including messages, voice and video notes, photos, documents and live streams. Do not send unlawful, abusive, fraudulent or infringing content (see Acceptable Use). Public content may be visible beyond your church or group. Live streaming must respect the rights and safety of everyone shown or heard.'),
+ S('5. Intellectual property','You keep ownership of your original content. You grant AirPreaching a limited permission to host, store and display it only as needed to operate the platform. See the Copyright and Intellectual Property Policy.'),
+ S('6. Donations and payments','Giving, offerings and fundraising are governed by the Donations, Giving and Payments Policy. Payment terms: {{PAYMENT}}. Refunds and disputes: {{REFUND}}.'),
+ S('7. Moderation, restriction, suspension and termination','AirPreaching may take proportionate action against accounts that violate platform rules, including warnings, content removal, feature restriction, suspension or termination, as described in the Content Moderation and Account Suspension policies. We will not use these Terms to remove rights that applicable law gives you.'),
+ S('8. Availability and third parties','The platform is provided on an available basis; features may change or be interrupted for maintenance or reasons beyond our control. Third-party services (such as hosting, payment or streaming providers) have their own terms.'),
+ S('9. Liability','To the extent permitted by applicable law, AirPreaching is not liable for indirect or consequential loss arising from use of the platform. Nothing in these Terms excludes liability that cannot lawfully be excluded, or waives user rights unfairly or unlawfully.'),
+ S('10. Disputes, governing law and changes','Please first contact {{LEGAL_CONTACT}} so we can try to resolve disputes. Governing law: {{GOVLAW}}. Jurisdiction: {{JURISDICTION}}. We may update these Terms; material changes will be published with a new version and effective date and, where legally necessary, renewed acknowledgment will be requested.')
+]},
+{id:'cookie',icon:'🍪',title:'Cookie Policy',related:['privacy','data-rights','contact'],sections:[
+ S('1. What cookies are','Cookies and similar local storage help AirPreaching sign you in, keep you secure, remember preferences and, only with your consent, understand usage.'),
+ S('2. Categories','Essential cookies: required for core functionality such as sign-in sessions and security. These remain available where necessary for the platform to work.',
+  'Authentication cookies: keep you signed in. Security cookies: help prevent fraud and abuse. Preference cookies: remember choices such as language or display settings.',
+  'Analytics cookies: help us understand usage. They are optional and are not activated before your consent. Advertising cookies: not currently used; if ever implemented, they will be optional and off until you consent.'),
+ S('3. Your choices','Use the cookie banner to Accept All, Reject Optional, or Customize Preferences. Optional categories are never pre-selected and we do not use dark patterns. You can change your preferences at any time in the Cookies & Consent section of this Legal Centre or Privacy Settings. Rejecting optional cookies does not block essential platform functionality.'),
+ S('4. Contact','Questions: {{PRIVACY_CONTACT}}.')
+]},
+{id:'community',icon:'🤝',title:'Community Guidelines',related:['acceptable-use','moderation','child-safety','contact'],sections:[
+ S('1. Respectful community','AirPreaching is for worship, prayer, fellowship and church life. Religious discussion and disagreement are welcome when respectful. Speak to others as you would in church: honestly, kindly and without coercion.'),
+ S('2. Prohibited behaviour','The following are prohibited: harassment; bullying; threats; hate and targeted abuse; fraud; impersonation; spam; scams; sexual exploitation; child exploitation; unauthorised disclosure of private information; malicious links; illegal content; unauthorised fundraising; and misleading church or pastor identities.'),
+ S('3. Reporting','Report users, pastors, churches, groups, messages, live streams or other content through the Reporting Centre in this Legal Centre or in-app report options. Reports are handled under the Content Moderation and Reporting Policy.'),
+ S('4. Consequences','Violations may lead to warnings, content removal, restriction, suspension or termination, proportionate to the harm and any repetition. Contact: {{SAFETY_CONTACT}}.')
+]},
+{id:'data-rights',icon:'🗂️',title:'Data Protection and Privacy Rights',related:['privacy','cookie','contact'],sections:[
+ S('1. Your rights','Under the Uganda Data Protection and Privacy Act, 2019 and other applicable law, you may have rights to: be informed about processing; access your personal data; correct inaccurate information; request deletion; object to certain processing; withdraw consent; request restriction of processing; and raise a complaint with AirPreaching and, where applicable, the regulator.'),
+ S('2. Data Rights Request Centre','Submit access, correction, deletion, consent-withdrawal, privacy-complaint and data-export requests in the My Rights section of this Legal Centre. Each request receives a status: Submitted, Under Review, Additional Information Required, Approved, Declined or Completed. Authorised privacy administrators process requests, record reasons for decisions, and keep a secure audit trail. We may need to verify your identity before acting, to protect your data.'),
+ S('3. Sensitive information','Religious beliefs, prayer requests, journals, testimonies and counselling communication are sensitive. They are processed only under an applicable lawful basis, shared only as you direct or as law requires, and never used for advertising or unrelated profiling.'),
+ S('4. Complaints and contact','Privacy enquiries: {{PRIVACY_CONTACT}}. Data protection contact: {{DPO}}. If we cannot resolve your complaint, you may complain to the competent data protection authority under applicable law.')
+]},
+{id:'child-safety',icon:'🧒',title:'Child Safety and Protection Policy',related:['community','moderation','privacy','contact'],sections:[
+ S('1. Age eligibility','AirPreaching accounts are for users who meet the minimum age required by applicable law and platform rules. Users must not misrepresent their age. Where parental or guardian consent is required, it must be obtained before the relevant processing or feature use; parental consent alone may not be sufficient for every processing activity, and additional safeguards may be required.'),
+ S('2. Protection rules','Inappropriate contact with children, grooming and any form of child exploitation are strictly prohibited and may be reported to authorities. Unauthorised adults must not access children\u2019s private information. Features involving children require appropriate safeguards before implementation, including in live services and group communities.'),
+ S('3. Reporting and escalation','Report child safety concerns immediately through the Reporting Centre (category: Child safety) or to {{SAFETY_CONTACT}}. Reports are restricted to authorised personnel, moderated urgently, and escalated under applicable law, including handling of suspected child exploitation material by not copying or redistributing it and referring it as required.'),
+ S('4. Churches and groups','Churches and group leaders must maintain safeguarding procedures for activities involving children, supervise interactions appropriately, and obtain appropriate consent before sharing a child\u2019s information or image.')
+]},
+{id:'acceptable-use',icon:'✅',title:'Acceptable Use Policy',related:['community','terms','moderation','suspension'],sections:[
+ S('1. Lawful and honest use','Use AirPreaching only lawfully and honestly. Provide accurate identity, church and pastor information. Do not impersonate any person, pastor or church.'),
+ S('2. Prohibited uses','You must not: harass, threaten or abuse others; commit fraud or scams; send spam or malicious links; upload illegal or infringing content; disclose others\u2019 private information without authority; run unauthorised fundraising; interfere with platform security or other users\u2019 accounts; scrape or misuse data; or use private prayer or counselling information for any unauthorised purpose.'),
+ S('3. Enforcement','Breaches may result in content removal, warnings, restriction, suspension or termination under the Moderation and Suspension policies, and referral to authorities where required. Contact: {{SAFETY_CONTACT}}.')
+]},
+{id:'copyright',icon:'©️',title:'Copyright and Intellectual Property Policy',related:['terms','acceptable-use','contact'],sections:[
+ S('1. Your content','You own your original sermons, songs, videos, images and written content. Uploading content does not transfer ownership to AirPreaching. You grant AirPreaching a limited permission to host, store, reproduce technically and display your content only as needed to operate the platform and as your sharing settings direct.'),
+ S('2. Respecting others\u2019 rights','Only upload content you have the right to share. Respect copyright in music, recordings, broadcasts, books and images, including during live services.'),
+ S('3. Complaints','Submit copyright complaints through the Reporting Centre (category: Copyright infringement) or to {{COPYRIGHT_CONTACT}}, identifying the work, the infringing material and your authority to act. We may remove or disable infringing material and, for repeat infringement, restrict or terminate accounts. AirPreaching names, logos and branding are protected; do not use them to mislead.')
+]},
+{id:'church-pastor',icon:'⛪',title:'Church and Pastor Account Terms',related:['terms','privacy','donations','child-safety'],sections:[
+ S('1. Pastor responsibilities','Pastors must provide accurate identity and affiliation information, maintain confidentiality, respect members, use pastoral services responsibly, handle counselling and prayer requests appropriately, avoid misusing private information, and respect church permissions.'),
+ S('2. Church responsibilities','Churches must provide accurate registration and identity information where required, appoint authorised administrators, protect member information, manage memberships responsibly, use church communication tools appropriately, obtain appropriate consent before sharing member information, and maintain appropriate safeguarding procedures.'),
+ S('3. Verification limits','A verified Church Account does not automatically mean every individual associated with it is independently verified. Pastor verification confirms only the information actually checked. Do not claim verification, registration or endorsement that has not actually occurred.'),
+ S('4. Not emergency or professional services','AirPreaching is a communication platform, not a substitute for professional medical, legal or emergency services. Pastoral counselling is not a replacement for qualified professional healthcare or emergency support. In an emergency, contact local emergency services.'),
+ S('5. Confidentiality','Pastoral and counselling information must be handled under the Privacy Policy. Church administrators do not automatically access private pastor-member conversations or private prayer journals.')
+]},
+{id:'donations',icon:'💝',title:'Donations, Giving and Payments Policy',related:['terms','church-pastor','privacy','contact'],sections:[
+ S('1. Types of giving','Church offerings, donations, fundraising contributions and any platform service fees are different things and will be labelled as such where they apply. How offerings work, how fundraising causes are submitted, and how verification works will be described in the giving flow for each eligible church or cause.'),
+ S('2. Verification','Not all churches or fundraising causes are verified. Fundraising and live offerings are restricted to eligible churches with the required registration and supporting documents. Funds are handled according to the configured validation and payout process. Do not give to a cause that cannot show its verification status.'),
+ S('3. Payments, fees, payouts, refunds','Payment providers, fees and payout terms: {{PAYMENT}}. Refunds and disputes: {{REFUND}}. Transaction records are kept for accounting, security and legal obligations. Payouts may be delayed or rejected where validation, fraud checks or legal requirements are not met. No refund period, fee or payout date applies unless stated in the configured policy above or required by law.'),
+ S('4. Contact','Giving questions: {{SUPPORT}}. Report unauthorised fundraising through the Reporting Centre.')
+]},
+{id:'moderation',icon:'🛡️',title:'Content Moderation and Reporting Policy',related:['community','acceptable-use','child-safety','suspension'],sections:[
+ S('1. Reporting','Users can report privacy violations, harassment, fraud, fake churches, fake pastors, abusive groups, copyright infringement, child safety concerns, unauthorised fundraising and other legal concerns through the Reporting Centre, with a private case reference and status tracking. Sensitive reports are accessible only to authorised personnel.'),
+ S('2. How we moderate','We review reports proportionately, considering harm, evidence, context and repetition. Actions may include no action, warnings, content removal, feature restriction, suspension or termination, and referral to authorities where required. Group and church leaders may moderate within their assigned permissions; platform decisions remain with AirPreaching administrators.'),
+ S('3. Appeals','If you believe a moderation decision was wrong, contact {{SAFETY_CONTACT}} with your case reference. We will review and record the outcome.')
+]},
+{id:'suspension',icon:'⏸️',title:'Account Suspension and Termination Policy',related:['terms','moderation','acceptable-use','contact'],sections:[
+ S('1. Grounds','Accounts may be restricted, suspended or terminated for serious or repeated violations of the Terms, Community Guidelines, Acceptable Use, Child Safety or other policies, for fraud or impersonation, or where required by law or safety.'),
+ S('2. Process','Action should be proportionate. Depending on severity we may warn first, restrict features, suspend temporarily, or terminate. Urgent safety risks may require immediate action. We record reasons and, where appropriate, notify the account holder.'),
+ S('3. Effects and appeals','Suspension limits access; termination ends the account, subject to data retention and legal obligations in the Privacy Policy. Appeal to {{LEGAL_CONTACT}} with relevant details. Nothing here removes rights given by applicable law.')
+]},
+{id:'contact',icon:'✉️',title:'Contact and Legal Enquiries',related:['privacy','data-rights','copyright','moderation'],sections:[
+ S('1. Contact details','General support: {{SUPPORT}}. Privacy enquiries: {{PRIVACY_CONTACT}}. Data protection requests: {{DPO}}. Legal notices: {{LEGAL_CONTACT}}. Copyright complaints: {{COPYRIGHT_CONTACT}}. Safety reports: {{SAFETY_CONTACT}}. Operator: {{ENTITY}}, registration {{REGNO}}, address {{ADDRESS}}.'),
+ S('2. Before details are published','Where a placeholder is shown, AirPreaching has not yet supplied that official detail in this Legal Centre. Use the in-app Reporting Centre and Data Rights Request Centre, which create tracked cases, until official contacts are published.'),
+ S('3. Legal review notice','These documents are provided for transparency and require review by qualified legal counsel familiar with the jurisdictions where AirPreaching operates, including Uganda. They are not represented as legally certified or guaranteed compliant, and no registration or regulatory approval is claimed.')
+]}];
+var KINDS=['legal_document','legal_config','legal_consent','cookie_pref',
+ 'data_rights_request','legal_report','legal_audit'];
+var D={loaded:false,loading:false,records:[],tab:'docs',docId:null,
+ adminDoc:null,compareId:null};
+function $(id){return document.getElementById(id)}
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){if(window.AP&&AP.toast)AP.toast(m)}
+function meId(){return window.me?String(me.id):null}
+function isAdminMe(){return !!(window.profile&&profile.is_admin)}
+function meta(r){return (r&&r.meta)||{}}
+function val(id){var e=$(id);return e?e.value.trim():''}
+function checked(id){var e=$(id);return !!(e&&e.checked)}
+function fmt(ts){if(!ts)return'—';var d=new Date(ts);
+ return d.toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})}
+function field(id,label,v,type){return '<label class="pa-label">'+label+'</label>'+
+ '<input class="pa-input" id="'+id+'" type="'+(type||'text')+'" value="'+esc(v||'')+'">'}
+function area(id,label,v){return '<label class="pa-label">'+label+'</label>'+
+ '<textarea class="pa-area" id="'+id+'">'+esc(v||'')+'</textarea>'}
+function sel(id,label,opts,v){return '<label class="pa-label">'+label+'</label>'+
+ '<select class="pa-select" id="'+id+'">'+opts.map(function(o){
+  var a=Array.isArray(o)?o[0]:o,b=Array.isArray(o)?o[1]:o;
+  return '<option value="'+esc(a)+'"'+(String(v)===String(a)?' selected':'')+
+  '>'+esc(b)+'</option>'}).join('')+'</select>'}
+function recs(kind){return D.records.filter(function(r){return r.kind===kind})}
+function config(){var r=recs('legal_config').filter(function(x){
+ return x.status==='active'})[0];return r?meta(r):{}}
+function fillPlaceholders(text){
+ var cfg=config();
+ return esc(text).replace(/\{\{([A-Z_]+)\}\}/g,function(m,k){
+  if(cfg[k])return esc(cfg[k]);
+  return '<span class="lg-ph">[TO BE SUPPLIED BY AIRPREACHING: '+
+   esc(PLACEHOLDERS[k]||k.toLowerCase())+']</span>'});
+}
+/* published DB version overrides built-in; scheduled future versions
+   do not replace current until effective */
+function docVersion(id){
+ var now=Date.now();
+ var pubs=recs('legal_document').filter(function(r){
+  var m=meta(r);return m.doc_id===id&&r.status==='published'&&
+   (!m.effective_date||new Date(m.effective_date).getTime()<=now)});
+ pubs.sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)});
+ if(pubs.length){var m=meta(pubs[0]);
+  return{title:pubs[0].title,version:m.version||'1.0',
+   updated:m.updated_date||pubs[0].created_at,
+   effective:m.effective_date||pubs[0].created_at,
+   sections:m.sections||[],rec:pubs[0]}}
+ return{version:'1.0',updated:'2026-12-16',effective:'2026-12-16',
+  sections:null,rec:null};
+}
+function getDoc(id){var d=DOCS.filter(function(x){return x.id===id})[0];
+ if(!d)return null;var v=docVersion(id);
+ return{id:d.id,icon:d.icon,title:v.title||d.title,related:d.related,
+  version:v.version,updated:v.updated,effective:v.effective,
+  sections:v.sections&&v.sections.length?v.sections:d.sections}}
+async function loadData(force){
+ if(D.loading||(D.loaded&&!force))return;D.loading=true;
+ try{
+  if(window.sb){
+   var r=await sb.from('module_records').select('*').in('kind',KINDS)
+    .order('created_at',{ascending:false}).limit(1000);
+   if(!r.error)D.records=r.data||[];
+  }
+  D.loaded=true;
+ }catch(e){}
+ finally{D.loading=false}
+}
+async function insertRec(kind,fields){
+ var row=Object.assign({kind:kind,created_by:me.id,status:'active',meta:{}},
+  fields||{});
+ var r=await sb.from('module_records').insert(row).select().limit(1);
+ if(r.error)throw r.error;D.records.unshift(r.data[0]);return r.data[0]}
+async function updateRec(r,fields){
+ var up=await sb.from('module_records').update(fields).eq('id',r.id)
+  .select().limit(1);
+ if(up.error)throw up.error;
+ var i=D.records.findIndex(function(x){return String(x.id)===String(r.id)});
+ if(i>-1&&up.data&&up.data[0])D.records[i]=up.data[0];
+ return up.data&&up.data[0]}
+async function audit(action,detail){
+ try{await insertRec('legal_audit',{title:action,body:detail||'',
+  status:'recorded',meta:{actor:meId(),at:new Date().toISOString()}})}catch(e){}
+}
+function caseRef(prefix,id){return prefix+'-'+String(id).padStart(6,'0')}
+function ensureScreen(){
+ if($('s-legal'))return;
+ var s=document.createElement('section');
+ s.id='s-legal';s.className='screen';
+ s.innerHTML='<div class="pa-wrap" id="lgWrap"></div>';
+ (document.querySelector('main')||document.body).appendChild(s);
+ s.addEventListener('click',onClick);
+}
+async function openLegal(tab,docId){
+ ensureScreen();if(tab)D.tab=tab;if(docId!==undefined)D.docId=docId;
+ if(window.AP)AP.show('legal');
+ render();await loadData(true);render();
+ var w=$('s-legal');if(w)w.scrollTop=0;
+}
+function tabs(){
+ var t=[['docs','⚖️ Documents'],['rights','🗂️ My Rights'],
+  ['report','🛡️ Report'],['cookies','🍪 Cookies & Consent']];
+ if(isAdminMe())t.push(['admin','🔐 Legal Admin']);
+ return t;
+}
+function render(){
+ var w=$('lgWrap');if(!w)return;
+ var head='<div class="pa-head"><button class="pa-back" data-lg="back">‹</button>'+
+  '<div><h2>⚖️ Privacy, Legal & Trust Centre</h2>'+
+  '<p>Personal • Pastor • Church — your rights, safety and trust</p></div>'+
+  '<span class="pa-ver">v39</span></div>'+
+  '<div class="pa-note">These documents require review by qualified legal '+
+  'counsel (including Uganda law) before being relied on as final. They are '+
+  'not represented as legally certified. Highlighted placeholders must be '+
+  'supplied by AirPreaching — no company details have been invented.</div>';
+ var body;
+ if(D.docId)body=docHtml(getDoc(D.docId));
+ else body=({docs:docsHtml,rights:rightsHtml,report:reportHtml,
+  cookies:cookiesHtml,admin:adminHtml}[D.tab]||docsHtml)();
+ w.innerHTML=head+'<div class="pa-tabs">'+tabs().map(function(t){
+  return '<button class="pa-tab'+(D.tab===t[0]&&!D.docId?' on':'')+
+  '" data-lg="tab" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('')+
+  '</div>'+body;
+}
+function docsHtml(){
+ return '<div class="pa-grid">'+DOCS.map(function(d){
+  var v=docVersion(d.id);
+  return '<div class="pa-card"><h3>'+d.icon+' '+esc(d.title)+'</h3>'+
+   '<p class="pa-sub">Version '+esc(v.version)+' • Effective '+
+   fmt(v.effective)+'</p><div class="pa-btns">'+
+   '<button class="pa-btn small" data-lg="doc" data-id="'+d.id+'">Read</button>'+
+   '</div></div>'}).join('')+'</div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>🛡️ Safety & Legal Reporting Centre</h3>'+
+  '<p class="pa-sub">Privacy, harassment, fraud, fake churches/pastors, copyright, child safety, unauthorised fundraising.</p>'+
+  '<div class="pa-btns"><button class="pa-btn gold small" data-lg="tab" data-tab="report">Make a report</button>'+
+  '<button class="pa-btn ghost small" data-lg="tab" data-tab="rights">My data rights</button></div></div>';
+}
+function docHtml(d){
+ if(!d)return '<div class="pa-card pa-empty">Document not found.</div>';
+ var cfg=config();
+ var toc='<div class="lg-toc"><b>Contents</b>'+d.sections.map(function(s,i){
+  return '<a href="#lg-sec-'+i+'" data-lg="toc" data-i="'+i+'">'+esc(s[0])+'</a>'}).join('')+'</div>';
+ var secs=d.sections.map(function(s,i){
+  var paras=s.slice(1).map(function(p){
+   if(p.indexOf('\n• ')===0||p.indexOf('• ')===0)
+    return '<ul>'+p.split('\n').map(function(li){
+     return '<li>'+fillPlaceholders(li.replace(/^•\s*/,''))+'</li>'}).join('')+'</ul>';
+   return '<p>'+fillPlaceholders(p)+'</p>'}).join('');
+  return '<h4 id="lg-sec-'+i+'">'+esc(s[0])+'</h4>'+paras}).join('');
+ var related=d.related.map(function(id){var r=getDoc(id);
+  return r?'<button class="pa-btn ghost small" data-lg="doc" data-id="'+id+'">'+
+   r.icon+' '+esc(r.title)+'</button>':''}).join('');
+ return '<div class="pa-card lg-doc"><button class="pa-btn ghost small" data-lg="docs">‹ All documents</button>'+
+  '<h3>'+d.icon+' '+esc(d.title)+'</h3>'+
+  '<div class="lg-meta"><span class="pa-badge gold">Version '+esc(d.version)+'</span>'+
+  '<span class="pa-badge">Last updated '+fmt(d.updated)+'</span>'+
+  '<span class="pa-badge blue">Effective '+fmt(d.effective)+'</span></div>'+
+  '<p class="pa-sub">Contact: '+fillPlaceholders('{{PRIVACY_CONTACT}}')+
+  ' • Legal: '+fillPlaceholders('{{LEGAL_CONTACT}}')+'</p>'+
+  toc+secs+
+  '<h4>Related documents</h4><div class="pa-btns">'+related+'</div></div>';
+}
+/* ---- data rights ---- */
+var RIGHT_TYPES=[['access','Access my data'],['correction','Correct my data'],
+ ['deletion','Delete my data'],['consent_withdrawal','Withdraw consent'],
+ ['privacy_complaint','Privacy complaint'],['export','Export my data']];
+var RIGHT_STATUSES=['Submitted','Under Review','Additional Information Required',
+ 'Approved','Declined','Completed'];
+function myRights(){return recs('data_rights_request').filter(function(r){
+ return String(meta(r).user_id)===meId()||String(r.created_by)===meId()})}
+function rightsHtml(){
+ if(!window.me)return '<div class="pa-card pa-empty">Sign in to submit a data rights request, or read the <b>Data Protection and Privacy Rights</b> document first.<div class="pa-btns" style="justify-content:center"><button class="pa-btn small" data-lg="doc" data-id="data-rights">Read rights</button></div></div>';
+ var mine=myRights();
+ return '<div class="pa-card"><h3>🗂️ Data Rights Request Centre</h3>'+
+  '<p class="pa-sub">Access, correction, deletion, consent withdrawal, privacy complaints and data export. We may verify your identity before acting.</p>'+
+  sel('lgRightType','Request type',RIGHT_TYPES,'access')+
+  area('lgRightBody','Details (what data, what change, or your complaint)','')+
+  '<div class="pa-btns"><button class="pa-btn" data-lg="right-submit">Submit request</button></div></div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>My requests</h3>'+
+  (mine.length?mine.map(function(r){var m=meta(r);
+   return '<div class="pa-row"><div class="pa-grow"><b>'+
+    esc((RIGHT_TYPES.filter(function(t){return t[0]===m.type})[0]||[])[1]||m.type)+
+    '</b> <span class="pa-badge gold">'+esc(r.status)+'</span>'+
+    '<p class="pa-sub">'+caseRef('AP-DATA',r.id)+' • '+fmt(r.created_at)+
+    (m.decision_reason?' • Decision: '+esc(m.decision_reason):'')+'</p>'+
+    '<p class="pa-sub">'+esc(r.body||'')+'</p></div></div>'}).join('')
+   :'<p class="pa-sub">No requests yet.</p>')+'</div>';
+}
+/* ---- reporting ---- */
+var REPORT_CATS=[['privacy','Privacy violation'],['harassment','Harassment'],
+ ['fraud','Fraud / scam'],['fake_church','Fake church'],
+ ['fake_pastor','Fake pastor'],['abusive_group','Abusive group'],
+ ['copyright','Copyright infringement'],['child_safety','Child safety concern'],
+ ['fundraising','Unauthorised fundraising'],['other','Other legal concern']];
+function myReports(){return recs('legal_report').filter(function(r){
+ return String(meta(r).reporter)===meId()||String(r.created_by)===meId()})}
+function reportHtml(){
+ if(!window.me)return '<div class="pa-card pa-empty">Sign in to make a report so we can give you a private case reference and status updates. For urgent child safety concerns, contact local authorities and see the Child Safety Policy.<div class="pa-btns" style="justify-content:center"><button class="pa-btn small" data-lg="doc" data-id="child-safety">Child Safety Policy</button></div></div>';
+ var mine=myReports();
+ return '<div class="pa-card"><h3>🛡️ Safety & Legal Reporting Centre</h3>'+
+  '<p class="pa-sub">Sensitive reports are restricted to authorised personnel. You will receive a private case reference.</p>'+
+  sel('lgRepCat','Report category',REPORT_CATS,'privacy')+
+  field('lgRepTarget','Relevant account / church / group / content (name or link)','')+
+  area('lgRepBody','Description — what happened?','')+
+  '<label class="pa-label">Supporting attachment (optional)</label>'+
+  '<input class="pa-input" id="lgRepFile" type="file">'+
+  '<div class="pa-btns"><button class="pa-btn danger" data-lg="report-submit">Submit report</button></div></div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>My reports</h3>'+
+  (mine.length?mine.map(function(r){var m=meta(r);
+   return '<div class="pa-row"><div class="pa-grow"><b>'+
+    esc((REPORT_CATS.filter(function(t){return t[0]===m.category})[0]||[])[1]||m.category)+
+    '</b> <span class="pa-badge gold">'+esc(r.status)+'</span>'+
+    '<p class="pa-sub">'+esc(m.case_ref||caseRef('AP-LEGAL',r.id))+' • '+
+    fmt(r.created_at)+(m.decision_reason?' • '+esc(m.decision_reason):'')+
+    '</p><p class="pa-sub">'+esc(r.body||'')+'</p></div></div>'}).join('')
+   :'<p class="pa-sub">No reports yet.</p>')+'</div>';
+}
+/* ---- cookies & consent ---- */
+function cookiePref(){
+ try{return JSON.parse(localStorage.getItem('ap_cookie_pref')||'null')}catch(e){return null}
+}
+async function saveCookiePref(p,method){
+ p.at=new Date().toISOString();p.method=method||'banner';
+ try{localStorage.setItem('ap_cookie_pref',JSON.stringify(p))}catch(e){}
+ var b=$('lgCookie');if(b)b.remove();
+ if(window.me&&window.sb){
+  try{await insertRec('cookie_pref',{title:'Cookie preferences',
+   meta:Object.assign({user_id:meId()},p)});
+   await recordConsent('analytics_cookies',!!p.analytics,method);
+   await recordConsent('marketing',!!p.marketing,method);
+  }catch(e){}
+ }
+ toast('Cookie preferences saved ✓');
+}
+function showCookieBanner(){
+ if(cookiePref()||$('lgCookie'))return;
+ var b=document.createElement('div');b.id='lgCookie';
+ b.setAttribute('role','dialog');b.setAttribute('aria-label','Cookie consent');
+ b.innerHTML='<p><b>🍪 Cookies on AirPreaching.</b> Essential cookies keep '+
+  'you signed in and secure. Optional analytics/marketing cookies stay '+
+  '<b>off</b> unless you choose them. See the Cookie Policy.</p>'+
+  '<div id="lgCookieCustom" style="display:none">'+
+  '<label class="pa-check"><input type="checkbox" checked disabled>'+
+  '<span><b>Essential</b> — always on where necessary</span></label>'+
+  '<label class="pa-check"><input type="checkbox" id="lgCkAnalytics">'+
+  '<span><b>Analytics</b> (optional)</span></label>'+
+  '<label class="pa-check"><input type="checkbox" id="lgCkMarketing">'+
+  '<span><b>Marketing</b> (optional)</span></label></div>'+
+  '<div class="pa-btns"><button class="pa-btn gold small" data-lgck="all">Accept All</button>'+
+  '<button class="pa-btn ghost small" data-lgck="reject">Reject Optional</button>'+
+  '<button class="pa-btn ghost small" data-lgck="custom">Customize Preferences</button>'+
+  '<button class="pa-btn small" data-lgck="save" style="display:none" id="lgCkSave">Save choices</button>'+
+  '<button class="pa-btn ghost small" data-lgck="policy">Cookie Policy</button></div>';
+ document.body.appendChild(b);
+ b.addEventListener('click',function(e){
+  var btn=e.target.closest('[data-lgck]');if(!btn)return;
+  var a=btn.getAttribute('data-lgck');
+  if(a==='all')saveCookiePref({essential:true,analytics:true,marketing:true},'banner-accept-all');
+  else if(a==='reject')saveCookiePref({essential:true,analytics:false,marketing:false},'banner-reject-optional');
+  else if(a==='custom'){$('lgCookieCustom').style.display='block';
+   $('lgCkSave').style.display='';}
+  else if(a==='save')saveCookiePref({essential:true,
+   analytics:checked('lgCkAnalytics'),marketing:checked('lgCkMarketing')},'banner-customize');
+  else if(a==='policy')openLegal('docs','cookie');
+ });
+}
+function myConsents(){return recs('legal_consent').filter(function(r){
+ return String(meta(r).user_id)===meId()})}
+function latestConsent(type){
+ var list=myConsents().filter(function(r){return meta(r).type===type});
+ list.sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)});
+ return list[0]||null}
+async function recordConsent(type,granted,method){
+ if(!window.me||!window.sb)return;
+ var docId=type==='terms'?'terms':(type==='privacy'?'privacy':null);
+ await insertRec('legal_consent',{title:'Consent: '+type,
+  status:granted?'granted':'withdrawn',
+  meta:{user_id:meId(),type:type,granted:!!granted,
+   document:docId,version:docId?docVersion(docId).version:null,
+   timestamp:new Date().toISOString(),method:method||'in-app',
+   account_type:(window.profile&&profile.account_type)||'personal'}});
+}
+function cookiesHtml(){
+ var p=cookiePref()||{essential:true,analytics:false,marketing:false};
+ var cons=myConsents();
+ var needReack=needsReack();
+ return (needReack?'<div class="pa-note">⚠️ Our Terms or Privacy Policy '+
+   'has materially changed (new version). Please review and acknowledge '+
+   'below to continue with full use.</div>':'')+
+  '<div class="pa-card"><h3>🍪 Cookie preferences</h3>'+
+  '<label class="pa-check"><input type="checkbox" checked disabled><span><b>Essential</b> — always on where necessary</span></label>'+
+  '<label class="pa-check"><input type="checkbox" id="lgPrefAnalytics"'+(p.analytics?' checked':'')+'><span><b>Analytics</b> (optional)</span></label>'+
+  '<label class="pa-check"><input type="checkbox" id="lgPrefMarketing"'+(p.marketing?' checked':'')+'><span><b>Marketing</b> (optional)</span></label>'+
+  '<div class="pa-btns"><button class="pa-btn small" data-lg="cookie-save">Save preferences</button>'+
+  '<button class="pa-btn ghost small" data-lg="doc" data-id="cookie">Cookie Policy</button></div></div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>✅ My consent records</h3>'+
+  (window.me?(cons.length?cons.map(function(r){var m=meta(r);
+    return '<div class="pa-row"><div class="pa-grow"><b>'+esc(m.type)+'</b> '+
+     '<span class="pa-badge '+(m.granted?'':'red')+'">'+
+     (m.granted?'Granted':'Withdrawn')+'</span>'+
+     '<p class="pa-sub">'+fmt(r.created_at)+' • version '+
+     esc(m.version||'—')+' • '+esc(m.method||'')+' • '+
+     esc(m.account_type||'')+'</p></div>'+
+     (m.granted&&['marketing','analytics_cookies'].indexOf(m.type)>-1?
+      '<button class="pa-btn ghost small" data-lg="consent-withdraw" data-type="'+esc(m.type)+'">Withdraw</button>':'')+
+     '</div>'}).join(''):'<p class="pa-sub">No consent records yet.</p>')+
+   '<div class="pa-btns"><button class="pa-btn small" data-lg="consent-ack">I acknowledge current Terms & Privacy Policy</button></div>'
+   :'<p class="pa-sub">Sign in to see and manage your consent records.</p>')+
+  '</div>';
+}
+function needsReack(){
+ if(!window.me||!D.loaded)return false;
+ var t=latestConsent('terms'),p=latestConsent('privacy');
+ if(!t&&!p)return false;
+ return (t&&meta(t).version!==docVersion('terms').version)||
+  (p&&meta(p).version!==docVersion('privacy').version);
+}
+/* ---- legal admin ---- */
+function sectionsToText(sections){
+ return (sections||[]).map(function(s){
+  return '## '+s[0]+'\n'+s.slice(1).join('\n\n')}).join('\n\n')}
+function textToSections(text){
+ var out=[],cur=null;
+ String(text||'').split(/\n\s*\n/).forEach(function(block){
+  block=block.trim();if(!block)return;
+  var m=block.match(/^##\s+([^\n]+)\n?([\s\S]*)$/);
+  if(m){cur=[m[1].trim()];out.push(cur);
+   if(m[2].trim())cur.push(m[2].trim());}
+  else if(cur)cur.push(block);
+  else{cur=['Section',block];out.push(cur)}
+ });
+ return out;
+}
+function adminHtml(){
+ if(!isAdminMe())return '<div class="pa-card pa-empty">Legal administration is restricted to authorised AirPreaching administrators.</div>';
+ var cfg=config();
+ var docId=D.adminDoc||'privacy';var d=getDoc(docId);
+ var versions=recs('legal_document').filter(function(r){
+  return meta(r).doc_id===docId});
+ var rights=recs('data_rights_request');
+ var reports=recs('legal_report');
+ var consents=recs('legal_consent');
+ var audits=recs('legal_audit');
+ var phFields=Object.keys(PLACEHOLDERS).map(function(k){
+  return field('lgCfg_'+k,PLACEHOLDERS[k]+' ('+k+')',cfg[k]||'')}).join('');
+ return '<div class="pa-card"><h3>🔐 Legal Administration</h3>'+
+  '<p class="pa-sub">Only authorised administrators may publish. Every published document needs a version, publication date and effective date. Historical versions are kept for audit.</p>'+
+  sel('lgAdminDoc','Document',DOCS.map(function(x){return[x.id,x.title]}),docId)+
+  '<div class="pa-btns"><button class="pa-btn ghost small" data-lg="admin-load">Load document</button></div>'+
+  field('lgDocTitle','Title',d.title)+
+  field('lgDocVersion','Version number',d.version)+
+  field('lgDocEffective','Effective date (YYYY-MM-DD)',String(d.effective).slice(0,10),'date')+
+  field('lgDocSchedule','Schedule publish date (optional, YYYY-MM-DD)','','date')+
+  area('lgDocBody','Content — start each section with ## Heading, blank line between paragraphs',sectionsToText(d.sections))+
+  '<div class="pa-btns">'+
+  '<button class="pa-btn ghost small" data-lg="admin-draft">Save draft</button>'+
+  '<button class="pa-btn ghost small" data-lg="admin-preview">Preview</button>'+
+  '<button class="pa-btn small" data-lg="admin-publish">Publish</button>'+
+  '<button class="pa-btn ghost small" data-lg="admin-archive">Archive current</button>'+
+  '<button class="pa-btn ghost small" data-lg="admin-compare">Compare with previous</button></div>'+
+  '<div id="lgAdminOut"></div>'+
+  '<h4>Versions of this document</h4>'+
+  (versions.length?versions.map(function(r){var m=meta(r);
+   return '<div class="pa-row"><div class="pa-grow"><b>v'+esc(m.version||'?')+
+    '</b> <span class="pa-badge gold">'+esc(r.status)+'</span>'+
+    '<p class="pa-sub">Published '+fmt(m.published_date||r.created_at)+
+    ' • Effective '+fmt(m.effective_date)+
+    (m.scheduled_for?' • Scheduled '+fmt(m.scheduled_for):'')+'</p></div></div>'}).join('')
+   :'<p class="pa-sub">Built-in v1.0 only — no published versions yet.</p>')+
+  '</div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>⚙️ Contacts, entity, retention & cookie configuration</h3>'+
+  '<p class="pa-sub">Fill only verified official details. Blank fields stay as clearly marked placeholders in public documents. Retention periods and payment/refund terms must be approved before publication.</p>'+
+  phFields+
+  '<div class="pa-btns"><button class="pa-btn small" data-lg="admin-config">Save configuration</button></div></div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>🗂️ Data rights requests ('+rights.length+')</h3>'+
+  (rights.length?rights.map(function(r){var m=meta(r);
+   return '<div class="pa-row"><div class="pa-grow"><b>'+esc(m.type)+'</b> '+
+    '<span class="pa-badge gold">'+esc(r.status)+'</span>'+
+    '<p class="pa-sub">'+caseRef('AP-DATA',r.id)+' • user '+esc(m.user_id||'')+
+    ' • '+fmt(r.created_at)+'</p><p class="pa-sub">'+esc(r.body||'')+'</p>'+
+    sel('lgRightStatus_'+r.id,'Status',RIGHT_STATUSES,r.status)+
+    field('lgRightReason_'+r.id,'Decision reason',m.decision_reason||'')+
+    '<button class="pa-btn small" data-lg="admin-right" data-id="'+r.id+'">Save decision</button>'+
+    '</div></div>'}).join(''):'<p class="pa-sub">None yet.</p>')+'</div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>🛡️ Reports ('+reports.length+')</h3>'+
+  (reports.length?reports.map(function(r){var m=meta(r);
+   return '<div class="pa-row"><div class="pa-grow"><b>'+esc(m.category)+'</b> '+
+    '<span class="pa-badge gold">'+esc(r.status)+'</span>'+
+    '<p class="pa-sub">'+esc(m.case_ref||caseRef('AP-LEGAL',r.id))+' • '+
+    esc(m.target||'')+' • '+fmt(r.created_at)+'</p>'+
+    '<p class="pa-sub">'+esc(r.body||'')+'</p>'+
+    sel('lgRepStatus_'+r.id,'Status',['Submitted','Under Review','Additional Information Required','Approved','Declined','Completed'],r.status)+
+    field('lgRepReason_'+r.id,'Decision / outcome note',m.decision_reason||'')+
+    '<button class="pa-btn small" data-lg="admin-report" data-id="'+r.id+'">Save outcome</button>'+
+    '</div></div>'}).join(''):'<p class="pa-sub">None yet.</p>')+'</div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>✅ Acceptance records ('+consents.length+')</h3>'+
+  (consents.slice(0,50).map(function(r){var m=meta(r);
+   return '<div class="pa-row"><div class="pa-grow"><b>'+esc(m.type)+'</b> '+
+    (m.granted?'granted':'withdrawn')+
+    '<p class="pa-sub">user '+esc(m.user_id||'')+' • v'+esc(m.version||'—')+
+    ' • '+fmt(r.created_at)+' • '+esc(m.method||'')+'</p></div></div>'}).join('')||
+   '<p class="pa-sub">None yet.</p>')+'</div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>🧾 Legal audit trail</h3>'+
+  (audits.slice(0,50).map(function(r){
+   return '<div class="pa-row"><div class="pa-grow"><b>'+esc(r.title)+'</b>'+
+    '<p class="pa-sub">'+esc(r.body||'')+' • '+fmt(r.created_at)+'</p></div></div>'}).join('')||
+   '<p class="pa-sub">No audit entries yet.</p>')+'</div>';
+}
+async function saveDoc(status){
+ var docId=val('lgAdminDoc')||D.adminDoc||'privacy';
+ var schedule=val('lgDocSchedule');
+ var sections=textToSections(val('lgDocBody'));
+ if(!sections.length){toast('Add at least one ## section');return}
+ var rec=await insertRec('legal_document',{
+  title:val('lgDocTitle')||getDoc(docId).title,status:status,
+  meta:{doc_id:docId,version:val('lgDocVersion')||'1.0',
+   effective_date:schedule||val('lgDocEffective')||new Date().toISOString().slice(0,10),
+   updated_date:new Date().toISOString().slice(0,10),
+   published_date:status==='published'?new Date().toISOString():null,
+   scheduled_for:schedule||null,sections:sections}});
+ await audit('Legal document '+status,docId+' v'+meta(rec).version);
+ toast(status==='published'?(schedule?'Scheduled ✓':'Published ✓'):'Draft saved ✓');
+ render();
+}
+function compareHtml(docId){
+ var versions=recs('legal_document').filter(function(r){
+  return meta(r).doc_id===docId&&r.status==='published'});
+ versions.sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)});
+ var cur=getDoc(docId);
+ var prev=versions[1]?meta(versions[1]).sections:
+  (DOCS.filter(function(x){return x.id===docId})[0]||{}).sections;
+ var curText=sectionsToText(cur.sections),prevText=sectionsToText(prev||[]);
+ var curLines=curText.split('\n'),prevSet={};
+ prevText.split('\n').forEach(function(l){prevSet[l]=1});
+ var added=curLines.filter(function(l){return l.trim()&&!prevSet[l]});
+ return '<div class="pa-note"><b>Compare:</b> current v'+esc(cur.version)+
+  ' ('+curText.length+' chars) vs previous ('+prevText.length+' chars). '+
+  added.length+' new/changed lines.'+
+  (added.length?'<br>'+added.slice(0,20).map(esc).join('<br>'):'')+'</div>';
+}
+/* ---- actions ---- */
+async function onClick(e){
+ var btn=e.target.closest('[data-lg]');if(!btn)return;
+ var act=btn.getAttribute('data-lg'),id=btn.getAttribute('data-id');
+ try{
+  if(act==='back'){D.docId=null;
+   if(window.AP)AP.show(window.me?'chats':'account');return}
+  if(act==='tab'){D.tab=btn.getAttribute('data-tab');D.docId=null;
+   render();await loadData(true);render();return}
+  if(act==='doc'){D.docId=id;render();
+   var s=$('s-legal');if(s)s.scrollTop=0;return}
+  if(act==='docs'){D.docId=null;D.tab='docs';render();return}
+  if(act==='toc'){e.preventDefault();
+   var el=$('lg-sec-'+btn.getAttribute('data-i'));
+   if(el)el.scrollIntoView({behavior:'smooth'});return}
+  if(act==='right-submit'){
+   if(!val('lgRightBody')){toast('Please add details');return}
+   var rr=await insertRec('data_rights_request',{
+    title:'Data rights: '+val('lgRightType'),body:val('lgRightBody'),
+    status:'Submitted',meta:{user_id:meId(),type:val('lgRightType')}});
+   await audit('Data rights request submitted',caseRef('AP-DATA',rr.id));
+   toast('Request submitted ✓ '+caseRef('AP-DATA',rr.id));render();return}
+  if(act==='report-submit'){
+   if(!val('lgRepBody')){toast('Please describe what happened');return}
+   var attachPath=null;var f=$('lgRepFile');
+   if(f&&f.files&&f.files[0]){
+    var file=f.files[0];
+    attachPath=meId()+'/legal-'+Date.now()+'-'+file.name.replace(/[^\w.\-]/g,'_');
+    var up=await sb.storage.from('message-attachments')
+     .upload(attachPath,file);
+    if(up.error)throw up.error;
+   }
+   var rep=await insertRec('legal_report',{
+    title:'Report: '+val('lgRepCat'),body:val('lgRepBody'),
+    status:'Submitted',meta:{reporter:meId(),category:val('lgRepCat'),
+     target:val('lgRepTarget'),attachment_path:attachPath}});
+   var ref=caseRef('AP-LEGAL',rep.id);
+   await updateRec(rep,{meta:Object.assign({},meta(rep),{case_ref:ref})});
+   await audit('Legal report submitted',ref+' '+val('lgRepCat'));
+   toast('Report submitted ✓ Case '+ref);render();return}
+  if(act==='cookie-save'){
+   await saveCookiePref({essential:true,
+    analytics:checked('lgPrefAnalytics'),
+    marketing:checked('lgPrefMarketing')},'privacy-settings');
+   render();return}
+  if(act==='consent-withdraw'){
+   await recordConsent(btn.getAttribute('data-type'),false,'withdraw-in-app');
+   toast('Consent withdrawn ✓');render();return}
+  if(act==='consent-ack'){
+   await recordConsent('terms',true,'acknowledge-current');
+   await recordConsent('privacy',true,'acknowledge-current');
+   await recordConsent('data_processing',true,'acknowledge-current');
+   toast('Acknowledged ✓');render();return}
+  if(act==='admin-load'){D.adminDoc=val('lgAdminDoc');render();return}
+  if(act==='admin-draft'){await saveDoc('draft');return}
+  if(act==='admin-publish'){await saveDoc('published');return}
+  if(act==='admin-preview'){
+   var docId=val('lgAdminDoc')||'privacy';
+   var secs=textToSections(val('lgDocBody'));
+   $('lgAdminOut').innerHTML='<div class="pa-note"><b>Preview:</b> '+
+    esc(val('lgDocTitle'))+' v'+esc(val('lgDocVersion'))+' — '+
+    secs.length+' sections: '+
+    secs.map(function(s){return esc(s[0])}).join(' • ')+'</div>';return}
+  if(act==='admin-archive'){
+   var cur=docVersion(val('lgAdminDoc')||'privacy').rec;
+   if(!cur){toast('No published version to archive');return}
+   await updateRec(cur,{status:'archived'});
+   await audit('Legal document archived',meta(cur).doc_id+' v'+meta(cur).version);
+   toast('Archived ✓');render();return}
+  if(act==='admin-compare'){
+   $('lgAdminOut').innerHTML=compareHtml(val('lgAdminDoc')||'privacy');return}
+  if(act==='admin-config'){
+   var cfg={};Object.keys(PLACEHOLDERS).forEach(function(k){
+    cfg[k]=val('lgCfg_'+k)});
+   var existing=recs('legal_config').filter(function(r){
+    return r.status==='active'})[0];
+   if(existing)await updateRec(existing,{meta:cfg});
+   else await insertRec('legal_config',{title:'Legal configuration',meta:cfg});
+   await audit('Legal configuration updated',
+    Object.keys(cfg).filter(function(k){return cfg[k]}).join(', '));
+   toast('Configuration saved ✓');render();return}
+  if(act==='admin-right'||act==='admin-report'){
+   var rec=D.records.filter(function(r){
+    return String(r.id)===String(id)})[0];if(!rec)return;
+   var pre=act==='admin-right'?'lgRight':'lgRep';
+   await updateRec(rec,{status:val(pre+'Status_'+id),
+    meta:Object.assign({},meta(rec),
+     {decision_reason:val(pre+'Reason_'+id),
+      decided_by:meId(),decided_at:new Date().toISOString()})});
+   await audit((act==='admin-right'?'Data rights':'Report')+' decision',
+    id+' → '+val(pre+'Status_'+id));
+   try{await sb.from('notifications').insert({
+    profile_id:meta(rec).user_id||meta(rec).reporter,
+    title:'⚖️ Your case was updated',
+    body:'Status: '+val(pre+'Status_'+id),kind:'legal'})}catch(e2){}
+   toast('Saved ✓');render();return}
+ }catch(err){toast('Something went wrong: '+((err&&err.message)||err))}
+}
+/* ---- registration consent (separate choices, no blanket checkbox) ---- */
+function consentBlockHtml(){
+ return '<div class="lg-consent" id="lgConsent">'+
+  '<label class="pa-check"><input type="checkbox" id="lgC_terms">'+
+  '<span>I agree to the <button type="button" class="link" data-lgopen="terms">Terms of Service</button> (required)</span></label>'+
+  '<label class="pa-check"><input type="checkbox" id="lgC_privacy">'+
+  '<span>I have read the <button type="button" class="link" data-lgopen="privacy">Privacy Policy</button> (required)</span></label>'+
+  '<label class="pa-check"><input type="checkbox" id="lgC_data">'+
+  '<span>I consent to processing of my personal data to operate my account, including prayer/religious information I choose to share (required)</span></label>'+
+  '<label class="pa-check"><input type="checkbox" id="lgC_marketing">'+
+  '<span>Send me marketing communications (optional)</span></label>'+
+  '<label class="pa-check"><input type="checkbox" id="lgC_analytics">'+
+  '<span>Allow optional analytics cookies (optional)</span></label></div>';
+}
+function injectConsent(){
+ var form=$('phoneJoin');
+ if(form&&!$('lgConsent')){
+  var btn=$('pjCreate');
+  var div=document.createElement('div');div.innerHTML=consentBlockHtml();
+  if(btn)form.insertBefore(div.firstChild,btn);
+ }
+ var acct=document.querySelector('#s-account .acct');
+ if(acct&&!$('lgAcctLinks')){
+  var links=document.createElement('div');
+  links.id='lgAcctLinks';links.className='lg-links';
+  links.innerHTML='<button data-lgopen="privacy">Privacy Policy</button>'+
+   '<button data-lgopen="terms">Terms</button>'+
+   '<button data-lgopen="cookie">Cookies</button>'+
+   '<button data-lgopen="child-safety">Child Safety</button>'+
+   '<button data-lgopen="contact">Legal Centre</button>';
+  acct.appendChild(links);
+ }
+ ['s-signin','s-welcome'].forEach(function(sid){
+  var scr=$(sid);if(!scr||scr.querySelector('.lg-links'))return;
+  var l=document.createElement('div');l.className='lg-links';
+  l.innerHTML='<button data-lgopen="privacy">Privacy</button>'+
+   '<button data-lgopen="terms">Terms</button>'+
+   '<button data-lgopen="contact">Legal Centre</button>';
+  scr.appendChild(l);
+ });
+ /* gate phone signup on required consents */
+ var create=$('pjCreate');
+ if(create&&$('lgConsent')){
+  var ok=checked('lgC_terms')&&checked('lgC_privacy')&&checked('lgC_data');
+  if(!ok&&!create.disabled){create.disabled=true;
+   create.title='Please agree to the Terms, Privacy Policy and data processing first';}
+  else if(ok&&create.disabled&&create.title){create.disabled=false;create.title='';}
+ }
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-lgopen]');
+ if(b){e.preventDefault();openLegal('docs',b.getAttribute('data-lgopen'));return}
+ if(e.target.closest&&e.target.closest('#pjCreate')){
+  if(!(checked('lgC_terms')&&checked('lgC_privacy')&&checked('lgC_data'))){
+   toast('Please agree to the Terms, Privacy Policy and data processing first');
+   return}
+  try{localStorage.setItem('ap_pending_consent',JSON.stringify({
+   terms:true,privacy:true,data_processing:true,
+   marketing:checked('lgC_marketing'),
+   analytics_cookies:checked('lgC_analytics'),
+   method:'registration-phone',at:new Date().toISOString()}))}catch(e2){}
+ }
+ if(e.target.closest&&e.target.closest('[data-google-signin]')){
+  try{localStorage.setItem('ap_pending_consent',JSON.stringify({
+   terms:checked('lgC_terms'),privacy:checked('lgC_privacy'),
+   data_processing:checked('lgC_data'),
+   marketing:checked('lgC_marketing'),
+   analytics_cookies:checked('lgC_analytics'),
+   method:'registration-google',at:new Date().toISOString()}))}catch(e3){}
+ }
+},true);
+var consentFlushed=false;
+async function flushPendingConsent(){
+ if(consentFlushed||!window.me||!window.sb)return;
+ var raw=null;try{raw=localStorage.getItem('ap_pending_consent')}catch(e){}
+ if(!raw)return;consentFlushed=true;
+ try{
+  var p=JSON.parse(raw);await loadData(true);
+  var types=['terms','privacy','data_processing','marketing','analytics_cookies'];
+  for(var i=0;i<types.length;i++){
+   if(p[types[i]]!==undefined)
+    await recordConsent(types[i],!!p[types[i]],p.method||'registration');
+  }
+  localStorage.removeItem('ap_pending_consent');
+ }catch(e){consentFlushed=false}
+}
+/* ---- entry points ---- */
+function injectEntries(){
+ var list=$('chatList');
+ if(list&&list.parentNode&&!$('lgEntryChats')){
+  var b=document.createElement('button');
+  b.id='lgEntryChats';b.className='pa-entry';b.type='button';
+  b.innerHTML='<span style="font-size:26px">⚖️</span><span>'+
+   '<b>Privacy, Legal & Trust Centre</b>'+
+   '<small>Privacy, terms, child safety, your data rights, reporting.</small></span>'+
+   '<span class="go">Open</span>';
+  b.addEventListener('click',function(){openLegal('docs',null)});
+  var gr=$('grEntryChats');
+  list.parentNode.insertBefore(b,gr?gr.nextSibling:list);
+ }
+ var menu=document.querySelector('#s-profile .menu');
+ if(menu&&!$('lgEntryProfile')){
+  var pb=document.createElement('button');
+  pb.id='lgEntryProfile';pb.type='button';
+  pb.innerHTML='<span class="mic" style="background:#FBF3DC;color:#8A6D2F">⚖️</span>'+
+   'Privacy & Legal Centre<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+  pb.addEventListener('click',function(){openLegal('docs',null)});
+  menu.insertBefore(pb,menu.firstChild);
+ }
+ /* giving / payment pages link */
+ var mb=$('moduleBody'),mt=$('moduleTitle');
+ if(mb&&mt&&/giving/i.test(mt.textContent)&&!$('lgGiveLink')){
+  var gl=document.createElement('div');gl.className='lg-links';gl.id='lgGiveLink';
+  gl.innerHTML='<button data-lgopen="donations">Donations, Giving & Payments Policy</button>'+
+   '<button data-lgopen="privacy">Privacy Policy</button>';
+  mb.appendChild(gl);
+ }
+ injectConsent();
+}
+setInterval(function(){
+ injectEntries();flushPendingConsent();
+ var v=document.querySelector('#vcVer');
+ if(v&&v.textContent!=='v39')v.textContent='v39';
+},1200);
+ensureScreen();injectEntries();showCookieBanner();
+loadData(false).then(function(){
+ if(needsReack())toast('⚠️ Terms/Privacy updated — review in Legal Centre → Cookies & Consent');
+});
+window.__apLegal39=true;
+window.__apLegal={open:openLegal,docs:DOCS,getDoc:getDoc,
+ fillPlaceholders:fillPlaceholders,cookiePref:cookiePref,
+ textToSections:textToSections,sectionsToText:sectionsToText,
+ caseRef:caseRef,state:D};
 })();
 </script>
 

@@ -10103,7 +10103,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v31';
+window.__AP_VERSION='v32';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10147,7 +10147,7 @@ function renderPeople(){
  ensurePhotos(people.map(function(x){return x.uid||x.id;}));
  var sig=people.map(function(x){return x.id+':'+x.name+':'+(x.mic?1:0)+(x.cam?1:0)+(x.hand?x.hand.status:'')+':'+(photoCache[uidOf(x.uid||x.id)]?'p':'')}).join('|');
  var cnt=$('vcPeopleTitle');if(cnt)cnt.textContent='Congregation ('+people.length+')';
- list.className=people.length<=2?'vcp-few':'';list.id='vcPeopleList';
+ var n=people.length;list.className=n<=2?'vcp-few vcp-d2':n<=6?'vcp-d3':n<=12?'vcp-d4':n<=24?'vcp-d5':'vcp-d6';list.id='vcPeopleList';list.setAttribute('data-count',n);
  ['vcEyeCount','vcPeopleCount'].forEach(function(id){var e=$(id);if(e&&window.liveStream)e.textContent=Math.max(+e.textContent||0,people.length)});
  var gc2=$('vcGalleryCount');if(gc2&&window.liveStream)gc2.textContent=people.length+' attending';
  if(sig===peopleSig)return;peopleSig=sig;
@@ -10181,7 +10181,7 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGalleryHead"><b>Congregation</b><span id="vcGalleryCount"></span><button type="button" id="vcViewAll">View All</button></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v31</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v32</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
@@ -11234,6 +11234,44 @@ if(pushSupported()&&Notification.permission==='granted'){
 @media(min-width:900px){
  #s-live .livewrap.vc-peopleopen .stageimg{flex:none!important}
  #vcPeople{padding:0 4px 8px!important}
+}
+</style>
+<style id="vcCongregation32">
+/* v32 dynamic square size by member count (Allan): many members ->
+   smaller boxes like the strip before View All, few -> comfortable.
+   Mobile: <=2 centered max120, 3-6:3col, 7-12:4col, 13-24:5col,
+   >24:6col. Desktop gets more columns. Clean v31 flow preserved. */
+#vcPeopleList.vcp-d2{grid-template-columns:repeat(2,minmax(0,120px))!important;justify-content:center!important;gap:8px!important}
+#vcPeopleList.vcp-d2 .vcp-tile:only-child{grid-column:1/-1;width:120px;justify-self:center}
+#vcPeopleList.vcp-d3{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+#vcPeopleList.vcp-d4{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+#vcPeopleList.vcp-d5{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important}
+#vcPeopleList.vcp-d6{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important}
+#vcPeopleList .vcp-tile{aspect-ratio:1/1!important;width:100%;height:auto}
+#vcPeopleList.vcp-d4 .vcp-tile,#vcPeopleList.vcp-d5 .vcp-tile,#vcPeopleList.vcp-d6 .vcp-tile{border-radius:10px!important}
+#vcPeopleList.vcp-d4 .vcp-nm{padding:4px 6px!important;border-radius:9px!important;left:4px!important;right:4px!important;bottom:4px!important}
+#vcPeopleList.vcp-d4 .vcp-nm b{font-size:10px!important;line-height:1.15}
+#vcPeopleList.vcp-d4 .vcp-nm small{font-size:8.5px!important;line-height:1.15}
+#vcPeopleList.vcp-d5 .vcp-nm,#vcPeopleList.vcp-d6 .vcp-nm{padding:3px 5px!important;border-radius:8px!important;left:3px!important;right:3px!important;bottom:3px!important}
+#vcPeopleList.vcp-d5 .vcp-nm b,#vcPeopleList.vcp-d6 .vcp-nm b{font-size:9px!important;line-height:1.1;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#vcPeopleList.vcp-d5 .vcp-nm small,#vcPeopleList.vcp-d6 .vcp-nm small{font-size:7.5px!important;line-height:1.1;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#vcPeopleList.vcp-d5 .vcp-photo,#vcPeopleList.vcp-d6 .vcp-photo{font-size:14px!important;border-width:1px}
+#vcPeopleList.vcp-d5 .vc-hand,#vcPeopleList.vcp-d6 .vc-hand{font-size:10px;top:2px;right:2px}
+@media(min-width:600px){
+ #vcPeopleList.vcp-d2{grid-template-columns:repeat(2,minmax(0,140px))!important}
+ #vcPeopleList.vcp-d3{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #vcPeopleList.vcp-d4{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ #vcPeopleList.vcp-d5{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+ #vcPeopleList.vcp-d6{grid-template-columns:repeat(8,minmax(0,1fr))!important}
+}
+@media(min-width:900px){
+ #vcPeopleList.vcp-d2{grid-template-columns:repeat(2,minmax(0,160px))!important}
+ #vcPeopleList.vcp-d3{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px!important}
+ #vcPeopleList.vcp-d4{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px!important}
+ #vcPeopleList.vcp-d5{grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:7px!important}
+ #vcPeopleList.vcp-d6{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:6px!important}
+ #vcPeopleList.vcp-d5 .vcp-nm b,#vcPeopleList.vcp-d6 .vcp-nm b{font-size:10px!important}
+ #vcPeopleList.vcp-d5 .vcp-nm small,#vcPeopleList.vcp-d6 .vcp-nm small{font-size:8.5px!important}
 }
 </style>
 </body>

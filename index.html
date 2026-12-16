@@ -10106,7 +10106,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v41';
+window.__AP_VERSION='v42';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -18663,7 +18663,7 @@ function injectEntries(){
 setInterval(function(){
  injectEntries();flushPendingConsent();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v41')v.textContent='v41';
+ if(v&&v.textContent!=='v42')v.textContent='v42';
 },1200);
 ensureScreen();injectEntries();showCookieBanner();
 loadData(false).then(function(){
@@ -18758,7 +18758,7 @@ function fixNames(){
 }
 setInterval(function(){wrapToast();compactEntries();guidedChrome();fixNames();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v41')v.textContent='v41';},900);
+ if(v&&v.textContent!=='v42')v.textContent='v42';},900);
 wrapToast();compactEntries();
 window.__apFix40=true;
 })();
@@ -18835,9 +18835,400 @@ document.addEventListener('click',function(e){
 },true);
 setInterval(function(){purgeChats();churchesRows();chatMenuRows();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v41')v.textContent='v41';},700);
+ if(v&&v.textContent!=='v42')v.textContent='v42';},700);
 purgeChats();churchesRows();
 window.__apFix41=true;
+})();
+</script>
+<style id="apFix42">
+/* v42: choose account type first — Personal / Pastor / Church.
+   Chats stays conversations only; setup lives in chat context. */
+#ap42Choice{width:100%;text-align:left;margin-top:20px}
+#ap42Choice h3{margin:0 0 4px;font-size:21px;color:#123528;letter-spacing:-.3px}
+#ap42Choice p{margin:0 0 14px;color:#6B7A6E;font-size:14px;line-height:1.5}
+.ap42-opt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;
+ background:#fff;border:2px solid rgba(20,83,45,.16);border-radius:20px;
+ padding:18px 16px;margin:0 0 12px;min-height:84px;cursor:pointer;
+ box-shadow:0 8px 24px rgba(6,46,32,.07);-webkit-tap-highlight-color:transparent}
+.ap42-opt:active{transform:scale(.99)}
+.ap42-opt .ic42{width:54px;height:54px;border-radius:50%;flex:none;display:flex;
+ align-items:center;justify-content:center;font-size:27px;background:#EAF4EC}
+.ap42-opt b{display:block;font-size:19px;color:#123528}
+.ap42-opt small{display:block;margin-top:3px;font-size:14px;line-height:1.45;color:#6B7A6E}
+.ap42-opt .chev{margin-left:auto;font-size:24px;color:#B98F35;font-weight:900}
+.ap42-opt.sel{border-color:#D9B45E;background:#FDF9EC}
+#ap42Chosen{display:none;align-items:center;gap:10px;width:100%;margin-top:18px;
+ background:#EAF4EC;border:1.5px solid rgba(20,83,45,.2);border-radius:999px;
+ padding:10px 16px;font-weight:900;color:#14532D;font-size:15px}
+#ap42Chosen button{margin-left:auto;border:0;background:none;color:#8A6D2F;
+ font-weight:900;font-size:14px;cursor:pointer;padding:4px}
+#s-ap42setup{background:linear-gradient(180deg,#F7F3E8,#FAF8F2 220px);overflow-y:auto}
+.ap42-wrap{max-width:520px;margin:0 auto;width:100%;box-sizing:border-box;
+ padding:calc(18px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px))}
+.ap42-wrap h2{font-size:28px;line-height:1.15;margin:8px 0 6px;color:#123528;letter-spacing:-.4px}
+.ap42-wrap .lead{color:#6B7A6E;font-size:15px;line-height:1.55;margin:0 0 16px}
+.ap42-step{color:#B98F35;font-weight:900;font-size:12.5px;letter-spacing:.7px}
+.ap42-row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;
+ border:1.5px solid rgba(20,83,45,.14);border-radius:16px;padding:13px 14px;margin:0 0 10px;cursor:pointer}
+.ap42-row b{display:block;color:#123528;font-size:16px}
+.ap42-row small{color:#6B7A6E;font-size:13px}
+.ap42-row.sel{border-color:#D9B45E;background:#FDF9EC}
+.ap42-row .tick{margin-left:auto;color:#14532D;font-weight:900}
+.ap42-check{display:flex;gap:11px;align-items:center;background:#fff;border:1.5px solid rgba(20,83,45,.14);
+ border-radius:14px;padding:13px 14px;margin:0 0 9px;font-size:15px;font-weight:700;color:#24382C;cursor:pointer}
+.ap42-check input{width:21px;height:21px;accent-color:#14532D;flex:none}
+.ap42-wrap .btn{width:100%}
+.ap42-skip{display:block;margin:14px auto 0;border:0;background:none;color:#6B7A6E;
+ font-weight:800;font-size:14.5px;cursor:pointer;padding:8px}
+.ap42-note{background:#FBF3DC;border:1px solid #E7CF8F;border-radius:14px;
+ padding:12px 14px;font-size:13.5px;line-height:1.55;color:#5C4A14;margin:14px 0}
+</style>
+<script id="apFix42">
+/* v42 Allan: signup chooses Personal / Pastor / Church FIRST.
+   Personal -> phone/PIN -> name -> join church/invite -> Chats.
+   Pastor   -> phone/PIN -> name -> pastor profile + church + services -> Chats.
+   Church   -> phone/PIN -> admin name -> church registration -> Chats.
+   Existing sign-in unchanged; existing users straight to Chats.
+   Phone/PIN no SMS and legal consent preserved. No cards on Chats. */
+(function(){
+'use strict';
+function $(id){return document.getElementById(id);}
+function toast(m){if(window.AP&&window.AP.toast)window.AP.toast(m);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var TYPES={
+ personal:{icon:'👤',title:'Personal',line:'For you — join your church, pray and chat with your people.'},
+ pastor:{icon:'🕊️',title:'Pastor',line:'For pastors — care for members with guided prayer and counselling.'},
+ church:{icon:'⛪',title:'Church',line:'For a church — official church account, members and announcements.'}};
+var chosen=null;
+try{chosen=localStorage.getItem('ap42_type')||null;}catch(e){}
+if(chosen&&!TYPES[chosen])chosen=null;
+var setupDone=false,churchesCache=null,selectedChurch=null;
+
+function saveType(t){chosen=t;
+ try{localStorage.setItem('ap42_type',t);
+     sessionStorage.setItem('ap42_type',t);}catch(e){}}
+function signedIn(){return !!window.me;}
+function incomplete(){return signedIn()&&window.profile&&
+ !window.profile.onboarding_complete&&!window.profile.is_admin;}
+
+/* ---------- first screen: 3 big choices before phone/PIN/Google ---------- */
+function buildChoice(){
+ var acct=document.querySelector('#s-account .acct');
+ if(!acct||$('ap42Choice'))return;
+ var box=document.createElement('div');box.id='ap42Choice';
+ box.innerHTML='<h3>Who is joining?</h3>'+
+  '<p>Choose one. Everything after this is set up for that account.</p>'+
+  Object.keys(TYPES).map(function(k){var t=TYPES[k];
+   return '<button type="button" class="ap42-opt'+(chosen===k?' sel':'')+
+    '" data-ap42-type="'+k+'"><span class="ic42">'+t.icon+'</span><span><b>'+
+    t.title+'</b><small>'+t.line+'</small></span><span class="chev">›</span></button>';
+  }).join('');
+ var chip=document.createElement('div');chip.id='ap42Chosen';
+ chip.innerHTML='<span id="ap42ChosenTxt"></span>'+
+  '<button type="button" id="ap42Change">Change</button>';
+ var pj=$('phoneJoin');
+ if(pj){acct.insertBefore(box,pj);acct.insertBefore(chip,pj);}
+ else{acct.appendChild(box);acct.appendChild(chip);}
+}
+function showChoice(){
+ buildChoice();
+ var c=$('ap42Choice'),chip=$('ap42Chosen'),pj=$('phoneJoin'),
+     g=$('accountGoogle'),qj=$('quickJoin');
+ if(c)c.style.display='block';
+ if(chip)chip.style.display='none';
+ if(pj)pj.style.display='none';
+ if(g)g.style.display='none';
+ if(qj)qj.style.display='none';
+ var sub=g&&g.nextElementSibling;
+ if(sub&&/fastest way/.test(sub.textContent))sub.style.display='none';
+ document.querySelectorAll('[data-ap42-type]').forEach(function(b){
+  b.classList.toggle('sel',b.getAttribute('data-ap42-type')===chosen);});
+}
+function showForm(){
+ buildChoice();
+ var c=$('ap42Choice'),chip=$('ap42Chosen'),pj=$('phoneJoin'),
+     g=$('accountGoogle'),qj=$('quickJoin'),t=TYPES[chosen];
+ if(c)c.style.display='none';
+ if(chip){chip.style.display='flex';
+  $('ap42ChosenTxt').textContent=t.icon+' '+t.title+' account';}
+ if(incomplete()){
+  /* signed in, finishing: name step only, type already chosen */
+  if(pj)pj.style.display='none';
+  if(g)g.style.display='none';
+  if(qj){qj.style.display='block';
+   var head=qj.querySelector('.authdivider');
+   if(head)head.textContent=chosen==='church'?'Your name (church admin)':'Your name';
+   var roles=$('qjRoles');if(roles)roles.style.display='none';
+   var note=qj.querySelector('p.sub:last-of-type');
+   if(note)note.textContent=chosen==='personal'?
+    'Next: join your church and invite your people — or skip straight to Chats.':
+    chosen==='pastor'?
+    'Next: your pastor profile, your church and your services.':
+    'Next: register your church. You will be its first admin.';
+   var fin=$('qjFinish');if(fin)fin.textContent='Continue →';
+   var n=$('qjName');
+   if(n&&!n.value&&window.profile)
+    n.value=window.profile.full_name||window.profile.display_name||'';
+   var p=$('qjPhone');
+   if(p&&!p.value&&window.me.user_metadata&&window.me.user_metadata.phone)
+    p.value=window.me.user_metadata.phone;
+  }
+ }else{
+  if(qj)qj.style.display='none';
+  if(pj){pj.style.display='block';
+   var note2=pj.querySelector('p.sub');
+   if(note2)note2.textContent='That is all — no email, no long forms, no SMS code. '+
+    'Keep your passcode safe: we cannot send a reset code yet, so a forgotten '+
+    'passcode cannot be recovered for now.';}
+  if(g)g.style.display='';
+  var sub=g&&g.nextElementSibling;
+  if(sub&&/fastest way/.test(sub.textContent))sub.style.display='';
+ }
+}
+/* Keep the account screen in the right state. Existing signed-in users
+   (onboarding complete) are never touched — straight to Chats as before. */
+function tick(){
+ var acct=$('s-account');
+ if(!acct||!acct.classList.contains('active'))return;
+ buildChoice();
+ if(signedIn()&&!incomplete())return;
+ if(!chosen){showChoice();return;}
+ /* chosen: form (signed-out) or name step (signed-in incomplete).
+    Only re-apply when something else flipped visibility. */
+ var pj=$('phoneJoin'),qj=$('quickJoin'),c=$('ap42Choice');
+ var need=incomplete()?(qj&&qj.style.display==='none'):
+  (pj&&pj.style.display==='none');
+ if(need||(c&&c.style.display!=='none'))showForm();
+ var v=document.querySelector('#vcVer');
+ if(v&&v.textContent!=='v42')v.textContent='v42';
+}
+
+/* ---------- name step: save account_type, then type setup ---------- */
+function normPhone(s){var d=String(s||'').replace(/\D/g,'');
+ if(d.charAt(0)==='0')d='256'+d.slice(1);
+ else if(d.length===9&&d.charAt(0)==='7')d='256'+d;return d;}
+async function saveNameAndSetup(){
+ if(!window.me||!window.sb){toast('Sign in first');return;}
+ if(!chosen){showChoice();toast('Choose Personal, Pastor or Church first');return;}
+ var name=String(($('qjName')||{}).value||'').trim();
+ if(!name){toast('Enter your name');return;}
+ var raw=String(($('qjPhone')||{}).value||'').trim();
+ var patch={full_name:name,display_name:name,account_type:chosen};
+ if(raw)patch.phone='+'+normPhone(raw);
+ var r=await sb.from('profiles').update(patch).eq('id',me.id).select('id');
+ if(r.error){toast('Could not save — check connection and try again');return;}
+ if(window.profile)Object.assign(window.profile,patch);
+ try{sessionStorage.removeItem('ap_new_signup');}catch(e){}
+ renderSetup();
+}
+async function finishOnboarding(msg){
+ try{
+  var r=await sb.from('profiles').update(
+   {account_type:chosen,onboarding_complete:true}).eq('id',me.id);
+  if(r.error)throw r.error;
+  if(window.profile){window.profile.account_type=chosen;
+   window.profile.onboarding_complete=true;}
+ }catch(e){toast('Could not finish — check connection and try again');return false;}
+ setupDone=true;
+ try{localStorage.removeItem('ap42_type');}catch(e){}
+ toast(msg||'Welcome to AirPreaching 🙏');
+ if(window.AP)window.AP.show('chats');
+ return true;
+}
+
+/* ---------- setup screen (one per type) ---------- */
+function ensureSetupScreen(){
+ if($('s-ap42setup'))return;
+ var s=document.createElement('section');
+ s.className='screen';s.id='s-ap42setup';
+ s.innerHTML='<div class="ap42-wrap" id="ap42Wrap"></div>';
+ var phone=$('phone');(phone||document.body).appendChild(s);
+}
+async function loadChurches(){
+ if(churchesCache)return churchesCache;
+ try{
+  var r=await sb.from('churches').select('id,name,city,location')
+   .order('member_count',{ascending:false}).limit(60);
+  churchesCache=(r.data||[]);
+ }catch(e){churchesCache=[];}
+ return churchesCache;
+}
+function churchRowsHtml(list){
+ if(!list.length)return '<p class="lead">No church found. You can skip and find your church later in Churches.</p>';
+ return list.map(function(c){
+  return '<button type="button" class="ap42-row'+
+   (selectedChurch===c.id?' sel':'')+'" data-ap42-church="'+c.id+'"><span><b>'+
+   esc(c.name)+'</b><small>'+esc(c.city||c.location||'')+'</small></span>'+
+   (selectedChurch===c.id?'<span class="tick">✓</span>':'')+'</button>';
+ }).join('');
+}
+var WA='https://wa.me/?text='+encodeURIComponent(
+ 'Join me on AirPreaching — our church community app. Sign up with just '+
+ 'your phone number and a passcode: https://airpreaching.com');
+async function renderSetup(){
+ ensureSetupScreen();selectedChurch=null;
+ var w=$('ap42Wrap');if(window.AP)window.AP.show('ap42setup');
+ if(chosen==='personal'){
+  w.innerHTML='<div class="ap42-step">PERSONAL — STEP 2 OF 2</div>'+
+   '<h2>Join your church</h2>'+
+   '<p class="lead">Tap your church to request to join. Your pastor approves you, then the church chat is yours.</p>'+
+   '<input class="finput" id="ap42Search" placeholder="Search your church" style="margin-bottom:12px">'+
+   '<div id="ap42ChurchList"><p class="lead">Loading churches…</p></div>'+
+   '<button class="btn gold" id="ap42Join" disabled>Request to join →</button>'+
+   '<a class="btn" href="'+WA+'" target="_blank" rel="noopener" '+
+   'style="text-decoration:none;margin-top:11px;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center">Invite people on WhatsApp</a>'+
+   '<button class="ap42-skip" data-ap42-skip>Skip — go to Chats</button>';
+  var list=await loadChurches();
+  var el=$('ap42ChurchList');if(el)el.innerHTML=churchRowsHtml(list);
+ }else if(chosen==='pastor'){
+  var svcs=[['prayer','🙏 Prayer requests'],['counselling','💬 Counselling'],
+   ['appointment','📅 Appointments'],['hospital','🏠 Hospital & home visits'],
+   ['testimony','✨ Testimonies']];
+  w.innerHTML='<div class="ap42-step">PASTOR — STEP 2 OF 2</div>'+
+   '<h2>Your pastor profile</h2>'+
+   '<p class="lead">Members will find you inside your church chat. Guidance stays private between you and each member.</p>'+
+   '<label class="fl" style="margin-top:0">Pastoral position</label>'+
+   '<input class="finput" id="ap42Position" placeholder="e.g. Senior Pastor">'+
+   '<label class="fl">Services you offer</label>'+
+   svcs.map(function(s){return '<label class="ap42-check"><input type="checkbox" '+
+    'class="ap42Svc" value="'+s[0]+'" checked>'+s[1]+'</label>';}).join('')+
+   '<label class="fl">Your church</label>'+
+   '<input class="finput" id="ap42Search" placeholder="Search your church" style="margin-bottom:12px">'+
+   '<div id="ap42ChurchList"><p class="lead">Loading churches…</p></div>'+
+   '<div class="ap42-note">Church not listed? Create it below — verification comes later, creating does not auto-verify.</div>'+
+   '<label class="fl">Create my church (name)</label>'+
+   '<input class="finput" id="ap42NewChurch" placeholder="e.g. New Life Church">'+
+   '<label class="fl">City / town</label>'+
+   '<input class="finput" id="ap42NewCity" placeholder="e.g. Jinja">'+
+   '<button class="btn gold" id="ap42PastorDone" style="margin-top:16px">Finish — go to Chats →</button>'+
+   '<button class="ap42-skip" data-ap42-skip>Skip — finish later in Profile</button>';
+  var list2=await loadChurches();
+  var el2=$('ap42ChurchList');if(el2)el2.innerHTML=churchRowsHtml(list2);
+ }else{
+  w.innerHTML='<div class="ap42-step">CHURCH — STEP 2 OF 2</div>'+
+   '<h2>Register your church</h2>'+
+   '<p class="lead">This creates your official church account and church chat. You are its first admin. Verification comes later — registering does not auto-verify.</p>'+
+   '<label class="fl" style="margin-top:0">Church name</label>'+
+   '<input class="finput" id="ap42ChurchName" placeholder="e.g. New Life Church">'+
+   '<label class="fl">City / town</label>'+
+   '<input class="finput" id="ap42ChurchCity" placeholder="e.g. Jinja">'+
+   '<label class="fl">Senior pastor</label>'+
+   '<input class="finput" id="ap42Senior" placeholder="Senior pastor full name">'+
+   '<button class="btn gold" id="ap42ChurchDone" style="margin-top:16px">Create church — go to Chats →</button>'+
+   '<button class="ap42-skip" data-ap42-skip>Skip — finish later in Profile</button>';
+ }
+}
+async function createChurch(name,city,senior){
+ var ins=await sb.from('churches').insert({name:name,city:city||'',
+  location:city||'',owner_profile_id:me.id}).select().limit(1);
+ if(ins.error||!ins.data||!ins.data[0])return null;
+ var church=ins.data[0];
+ try{await sb.from('church_memberships').insert({church_id:church.id,
+  profile_id:me.id,member_name:(window.profile&&profile.full_name)||'',
+  member_email:me.email||'',role:chosen==='pastor'?'Senior Pastor':'church_admin',
+  status:'approved',source:'registration'});}catch(e){}
+ try{await sb.from('module_records').insert({kind:'church_admin',
+  church_id:church.id,created_by:me.id,status:'active',
+  title:(window.profile&&profile.full_name)||'Admin',
+  meta:{profile_id:me.id,name:(window.profile&&profile.full_name)||'',
+   role:'Church Administrator',
+   perms:['profile','admins','pastors','membership','invite','groups',
+    'announce','events','conversations','finance','reports','live']}});}catch(e){}
+ if(senior){try{await sb.from('module_records').insert(
+  {kind:'church_profile_config',church_id:church.id,created_by:me.id,
+   status:'active',title:name,meta:{senior_pastor:senior,city:city||''}});}catch(e){}}
+ return church;
+}
+async function joinSelected(role,status){
+ if(!selectedChurch)return false;
+ var r=await sb.from('church_memberships').insert({church_id:selectedChurch,
+  profile_id:me.id,member_name:(window.profile&&profile.full_name)||'',
+  member_email:me.email||'',role:role,status:status,source:'request'});
+ return !r.error;
+}
+document.addEventListener('click',function(e){
+ if(!e.target.closest)return;
+ var t=e.target.closest('[data-ap42-type]');
+ if(t){e.preventDefault();saveType(t.getAttribute('data-ap42-type'));
+  if(signedIn()&&incomplete())showForm();else showForm();return;}
+ if(e.target.closest('#ap42Change')){e.preventDefault();showChoice();return;}
+ if(e.target.closest('#qjFinish')&&chosen){
+  e.preventDefault();e.stopPropagation();saveNameAndSetup();return;}
+ var row=e.target.closest('[data-ap42-church]');
+ if(row){selectedChurch=+row.getAttribute('data-ap42-church');
+  document.querySelectorAll('[data-ap42-church]').forEach(function(x){
+   x.classList.toggle('sel',+x.getAttribute('data-ap42-church')===selectedChurch);});
+  var j=$('ap42Join');if(j)j.disabled=false;return;}
+ if(e.target.closest('[data-ap42-skip]')){
+  e.preventDefault();finishOnboarding('Welcome to AirPreaching 🙏');return;}
+ if(e.target.closest('#ap42Join')){
+  e.preventDefault();
+  joinSelected('member','pending').then(function(ok){
+   finishOnboarding(ok?'Request sent — your pastor will approve you 🙏':
+    'Welcome to AirPreaching 🙏');});return;}
+ if(e.target.closest('#ap42PastorDone')){
+  e.preventDefault();(async function(){
+   var position=String(($('ap42Position')||{}).value||'').trim()||'Pastor';
+   var picked={};document.querySelectorAll('.ap42Svc').forEach(function(c){
+    picked[c.value]=c.checked;});
+   var churchId=selectedChurch;
+   var newName=String(($('ap42NewChurch')||{}).value||'').trim();
+   if(!churchId&&newName){
+    var ch=await createChurch(newName,
+     String(($('ap42NewCity')||{}).value||'').trim(),'');
+    if(ch)churchId=ch.id;
+    else toast('Church saved for review — finish in Church Account');
+   }else if(churchId){await joinSelected(position,'pending');}
+   var services={};
+   [['prayer','Prayer request'],['counselling','Personal counselling'],
+    ['appointment','Appointment'],['hospital','Hospital visit'],['homevisit','Home visit'],
+    ['testimony','Testimony']].forEach(function(s){
+     services[s[0]]={enabled:(s[0]==='homevisit'?picked.hospital:picked[s[0]])!==false,description:'',
+      questions:'',availability:'',
+      methods:['Text','Voice note','Video note'],autoAccept:false};});
+   try{await sb.from('module_records').insert({kind:'pastor_service_config',
+    title:(window.profile&&profile.full_name)||'Pastor',status:'active',
+    church_id:churchId||null,created_by:me.id,
+    meta:{welcome:'',position:position,
+     availability:'Available for pastoral care',
+     appointmentDays:'Monday to Saturday',
+     appointmentTimes:'9:00 AM, 11:00 AM, 2:00 PM, 4:00 PM',
+     services:services}});}catch(err){}
+   finishOnboarding('Welcome, Pastor 🙏 Your guidance lives inside the church chat.');
+  })();return;}
+ if(e.target.closest('#ap42ChurchDone')){
+  e.preventDefault();(async function(){
+   var name=String(($('ap42ChurchName')||{}).value||'').trim();
+   if(!name){toast('Enter your church name');return;}
+   var ch=await createChurch(name,
+    String(($('ap42ChurchCity')||{}).value||'').trim(),
+    String(($('ap42Senior')||{}).value||'').trim());
+   if(!ch){
+    try{await sb.from('church_applications').insert({
+     public_id:'AP-'+Date.now().toString(36).toUpperCase(),method:'new',
+     applicant_profile_id:me.id,
+     applicant_name:(window.profile&&profile.full_name)||'',
+     applicant_email:me.email||'',common_name:name,official_name:name,
+     city:String(($('ap42ChurchCity')||{}).value||'').trim(),
+     senior_pastor:String(($('ap42Senior')||{}).value||'').trim(),
+     status:'submitted'});}catch(err){}
+    finishOnboarding('Church application submitted — verification next 🙏');
+    return;}
+   finishOnboarding('⛪ '+name+' is on AirPreaching — welcome!');
+  })();return;}
+},true);
+document.addEventListener('input',function(e){
+ if(e.target.id!=='ap42Search'||!churchesCache)return;
+ var q=e.target.value.trim().toLowerCase();
+ var list=churchesCache.filter(function(c){
+  return !q||(c.name+' '+(c.city||'')+' '+(c.location||''))
+   .toLowerCase().indexOf(q)>-1;});
+ var el=$('ap42ChurchList');if(el)el.innerHTML=churchRowsHtml(list);
+});
+setInterval(tick,500);tick();
+window.__apFix42=true;
+window.__ap42={types:TYPES,chosen:function(){return chosen;}};
 })();
 </script>
 </body>

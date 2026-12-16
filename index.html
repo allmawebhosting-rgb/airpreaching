@@ -10156,7 +10156,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v47';
+window.__AP_VERSION='v48';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -19302,6 +19302,50 @@ function tick47(){
   window.__apLegal.showCookieBanner();
 }
 setInterval(tick47,400);tick47();})();
+</script>
+<style id="apSimple48css">
+/* v48 Allan lost: one prayer entry in church chat, clean Pastoral Care */
+#s-churchchat .prayerbar{display:none!important}
+#paGuidedBar{display:none!important}
+#s-pastoral .pa-ver,#s-pastoral #paHeadSub{display:none!important}
+#s-pastoral .pa-wrap{padding-top:10px}
+#s-pastoral .pa-head{padding:2px 2px 8px}
+#s-pastoral .pa-head h2{font-size:22px}
+#s-pastoral .pa-tabs{padding:2px 2px 10px}
+#s-pastoral .pa-tab{padding:8px 14px;font-size:13px}
+#s-pastoral .pa-card{padding:13px 14px;border-radius:18px}
+#s-pastoral .pa-av{width:48px;height:48px;font-size:16px}
+#s-pastoral .pa-sub{line-height:1.45}
+#s-pastoral .pa-btns{margin-top:10px}
+#s-pastoral .pa-btn{min-height:42px;padding:10px 15px}
+#churchGateBar .btn.gold{width:100%}
+</style>
+<script id="apSimple48js">
+(function(){
+function clean48(){
+ var v=document.querySelector('#vcVer');
+ if(v&&v.textContent!=='v48')v.textContent='v48';
+ document.querySelectorAll('#s-churchchat .prayerbar,#paGuidedBar').forEach(function(el){el.hidden=true;el.style.display='none'});
+ document.querySelectorAll('#s-pastoral .pa-ver,#s-pastoral #paHeadSub').forEach(function(el){el.remove()});
+}
+document.addEventListener('click',async function(e){
+ var b=e.target.closest&&e.target.closest('#prayerToPastorBtn');
+ if(!b)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ if(!window.__apPastoral)return;
+ var conv=window.currentConv,owner=null;
+ if(conv&&conv.church_id&&window.churches){
+  var ch=window.churches.filter(function(c){return String(c.id)===String(conv.church_id)})[0];
+  if(ch)owner=ch.owner_profile_id;
+ }
+ await window.__apPastoral.open('pastors');
+ var st=window.__apPastoral.state;
+ if(owner&&st&&st.pastors&&st.pastors[owner]&&String(owner)!==String(window.me&&window.me.id))
+  window.__apPastoral.startGuided(owner);
+},true);
+setInterval(clean48,500);clean48();
+window.__apFix48=true;
+})();
 </script>
 </body>
 </html>

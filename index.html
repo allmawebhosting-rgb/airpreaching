@@ -6102,10 +6102,9 @@ function ytApiCard(v,isLive){
 async function renderLive(){
   var streams=me?await moduleRecords('livestream'):[] ;
   var lives=streams.filter(function(s){return s.status==='live';});
-  liveStream=lives.filter(function(s){return liveStream&&s.id===liveStream.id;})[0]||
-    lives.filter(function(s){return currentConv&&s.meta&&String(s.meta.conv_id)===String(currentConv.id);})[0]||
+  liveStream=lives.filter(function(s){return currentConv&&s.meta&&String(s.meta.conv_id)===String(currentConv.id);})[0]||
+    lives.filter(function(s){return liveStream&&s.id===liveStream.id&&isLiveHost();})[0]||
     lives.filter(function(s){return currentConv&&s.subtitle===currentConv.title;})[0]||
-    lives.filter(function(s){return currentConv&&currentConv.church_id&&s.church_id===currentConv.church_id;})[0]||
     lives[0]||null;
   var wrap=document.querySelector('#s-live .livewrap');if(!wrap)return;
   var badge=wrap.querySelector('.livebadge');
@@ -6176,20 +6175,22 @@ async function renderLiveChat(){
 }
 function joinLivePresence(){
   if(!liveStream||!me)return;
-  if(livePresence&&livePresence.topic==='realtime:live-'+liveStream.id&&liveJoinedId===liveStream.id){try{livePresence.track({name:myName()});}catch(e){}}
+  if(livePresence&&livePresence.topic==='realtime:live-'+liveStream.id&&liveJoinedId===liveStream.id){try{livePresence.track({name:myName(),uid:me.id,device:apDeviceId});}catch(e){}}
   if(livePresence&&livePresence.topic==='realtime:live-'+liveStream.id)return;
   if(livePresence){try{sb.removeChannel(livePresence);}catch(e){}}
-  livePresence=sb.channel('live-'+liveStream.id,{config:{presence:{key:me.id}}});
+  livePresence=sb.channel('live-'+liveStream.id,{config:{presence:{key:me.id+':'+apDeviceId},broadcast:{self:false}}});
   livePresence.on('presence',{event:'sync'},function(){
     var state=livePresence.presenceState();
     livePresencePeople=Object.keys(state).map(function(k){
-      var v=(state[k]&&state[k][0])||{};return {id:k,name:v.name||'Member'};});
+      var v=(state[k]&&state[k][0])||{};return {id:k,uid:v.uid||String(k).split(':')[0],device:v.device||'',name:v.name||'Member'};});
     var count=liveAttending();
     var vc=$('viewerCount');if(vc)vc.textContent=count;
     var bv=$('liveBarViewers');if(bv)bv.textContent=count;
+  }).on('broadcast',{event:'vc'},function(msg){
+    if(msg&&msg.payload&&window.__vcOnData)window.__vcOnData(msg.payload,null);
   }).subscribe(async function(status){
     if(status==='SUBSCRIBED'&&liveJoinedId===liveStream.id)
-      await livePresence.track({name:myName()});
+      await livePresence.track({name:myName(),uid:me.id,device:apDeviceId});
   });
 }
 
@@ -6202,6 +6203,8 @@ function joinLivePresence(){
 var LIVE_TOKEN_URL=SUPABASE_URL+'/functions/v1/livekit-token';
 var liveRoom=null, liveMode=null, liveBusy=false, lkLoading=null;
 var liveJoinedId=null,livePresencePeople=[];
+var apDeviceId='';try{apDeviceId=localStorage.getItem('ap_device_id')||'';if(!apDeviceId){apDeviceId='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('ap_device_id',apDeviceId);}}catch(e){apDeviceId='d'+Math.random().toString(36).slice(2,10);}
+window.__apDeviceId=apDeviceId;
 function isLiveHost(){try{return !!(liveStream&&me&&liveStream.created_by===me.id&&sessionStorage.getItem('ap_host_stream')===String(liveStream.id));}catch(e){return false;}}
 function markLiveHost(id){try{sessionStorage.setItem('ap_host_stream',String(id));}catch(e){}liveJoinedId=id;}
 function liveAttending(){var n=livePresencePeople.length;if(liveRoom)n=Math.max(n,liveRoom.numParticipants||0);if(liveStream&&liveJoinedId===liveStream.id)n=Math.max(n,1);return n;}
@@ -6230,7 +6233,7 @@ async function fetchLiveToken(churchId,mode){
     res=await fetch(LIVE_TOKEN_URL,{method:'POST',
       headers:{'Authorization':'Bearer '+access,'apikey':SUPABASE_KEY,
         'Content-Type':'application/json'},
-      body:JSON.stringify({churchId:churchId||null,mode:mode})});
+      body:JSON.stringify({churchId:churchId||null,mode:mode,deviceId:apDeviceId})});
   }catch(e){
     return {error:'Could not reach the live service. Check your connection and try again.',status:0};}
   var data=null;try{data=await res.json();}catch(e){}
@@ -6280,6 +6283,8 @@ function attachLiveTrack(track,participant){
   if(track.kind==='video'&&stageId&&id!==stageId){/* member: tile path below, never stage */}
   var el=track.attach();
   el.setAttribute('data-lk-participant',id);
+  if(track.kind==='video'&&window.__vcSplitIdentity&&window.__vcSplitIdentity()&&id===window.__vcSplitIdentity()){
+    var sp=document.getElementById('vcSplit');if(sp){sp.hidden=false;sp.appendChild(el);if(window.__vcTick)setTimeout(window.__vcTick,0);return;}}
   if(track.kind==='video'&&id!==stageId){
     var tile=document.querySelector('#vcGallery [data-vctile="'+CSS.escape(id||'')+'"]');
     if(tile){tile.appendChild(el);}
@@ -6350,6 +6355,7 @@ function renderLiveActionBar(){
   bar.innerHTML=html;
 }
 function publishLiveData(obj){
+  try{if(livePresence)livePresence.send({type:'broadcast',event:'vc',payload:obj});}catch(e){}
   if(!liveRoom)return;
   try{
     var p=liveRoom.localParticipant.publishData(
@@ -6540,6 +6546,7 @@ async function startLiveService(title,church,opts){
       'Starting livestream');
     if(!srows){liveBusy=false;return;}
     liveStream=srows[0];markLiveHost(liveStream.id);
+    try{await sb.from('module_records').update({status:'ended'}).eq('kind','livestream').eq('status','live').eq('created_by',me.id).neq('id',liveStream.id);}catch(e){}
     AP.show('live');await renderLive();
     await connectToRoom(t,'publish');
     setLiveStatus('You are live now 🔴');
@@ -6587,6 +6594,7 @@ window.__apPublishYouTube=async function(title,opts){
     'Publishing YouTube live');
   if(!srows)return;
   liveStream=srows[0];markLiveHost(liveStream.id);
+  try{await sb.from('module_records').update({status:'ended'}).eq('kind','livestream').eq('status','live').eq('created_by',me.id).neq('id',liveStream.id);}catch(e){}
   AP.show('live');await renderLive();joinLive();renderLiveActionBar();
   toast('You are live 🔴 '+title);
 };
@@ -9086,6 +9094,8 @@ function checkSession(){
   window.disconnectLive=disconnectLive;window.attachLiveTrack=attachLiveTrack;
   window.renderLive=renderLive;window.joinLive=joinLive;window.openModuleB=openModuleB;window.copyText=copyText;
   window.renderChurchLiveBar=renderChurchLiveBar;
+  window.__apSetLiveStream=function(s2){liveStream=s2;if(s2)liveJoinedId=s2.id;joinLivePresence();renderLiveActionBar();};
+  window.__apConvId=function(){return currentConv?currentConv.id:null;};
   window.__apPostLiveComment=async function(text){
     if(!me||!liveStream)return false;
     publishLiveData({type:'chat',name:myName(),text:text});
@@ -9945,8 +9955,11 @@ body.vc-kb #vcBar{display:none!important}
 
 <script>
 (function(){
-var hands=[],myHand=null,pinned=null,pinnedStream=null,pinnedAt=0,galleryView=false,approved=false,handsAt=0,handsBusy=false,galSig='',handStreamId=undefined,frontBusy=false,frontFor=null;
-function resetHandForStream(){var sid=window.liveStream?liveStream.id:null;if(sid!==handStreamId){var firstSeen=handStreamId===undefined;handStreamId=sid;if(firstSeen)return;myHand=null;approved=false;frontFor=null;pinned=null;pinnedStream=null;pinnedAt=0;hands=[];handsAt=0;galSig='';var hb=document.querySelector('[data-vc="hand"] span');if(hb)hb.textContent='Raise Hand';var hbtn=document.querySelector('[data-vc="hand"]');if(hbtn)hbtn.classList.remove('on');}}
+var hands=[],myHand=null,pinned=null,pinnedStream=null,pinnedAt=0,galleryView=false,approved=false,handsAt=0,handsBusy=false,handsBusyAt=0,galSig='',handStreamId=undefined,frontBusy=false,frontFor=null,approvedHand=null;
+function devId(){return window.__apDeviceId||''}
+function handMine(h){return h&&((h.meta&&h.meta.device)?h.meta.device===devId():(window.me&&String(h.created_by)===String(me.id)))}
+function handIdentity(h){return h?((h.meta&&h.meta.identity)||String(h.created_by||'')):null}
+function resetHandForStream(){var sid=window.liveStream?liveStream.id:null;if(sid!==handStreamId){var firstSeen=handStreamId===undefined;handStreamId=sid;if(firstSeen)return;myHand=null;approved=false;frontFor=null;approvedHand=null;pinned=null;pinnedStream=null;pinnedAt=0;hands=[];handsAt=0;galSig='';var hb=document.querySelector('[data-vc="hand"] span');if(hb)hb.textContent='Raise Hand';var hbtn=document.querySelector('[data-vc="hand"]');if(hbtn)hbtn.classList.remove('on');}}
 function $(id){return document.getElementById(id)}
 function host(){try{var ih=window.isLiveHost;var isH=(typeof ih==='function')?!!ih():!!ih;return !!(window.liveStream&&window.me&&(isH||(window.profile&&profile.is_admin&&liveJoinedId===liveStream.id)))}catch(e){return !!(window.liveStream&&window.me&&window.profile&&profile.is_admin&&liveJoinedId===liveStream.id)}}
 /* Stage ownership is stricter than host controls: an admin who merely
@@ -9970,7 +9983,7 @@ function ownerIdentity(){
 }
 function pinnedValid(){
  if(!pinned||!window.liveStream||pinnedStream!==liveStream.id)return false;
- var rec=hands.some(function(h){return h.status==='approved'&&h.meta&&h.meta.identity===pinned});
+ var rec=hands.some(function(h){return h.status==='approved'&&handIdentity(h)===pinned})||(approvedHand&&handIdentity(approvedHand)===pinned);
  if(rec)return true;
  /* brief grace for the approve data-message arriving before its record */
  return Date.now()-pinnedAt<30000;
@@ -9984,7 +9997,8 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v17';
+window.__AP_VERSION='v18';
+window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
 var peopleOpen=false,peopleSig='';
@@ -9998,10 +10012,11 @@ function peopleData(){
    out.push({id:pt.identity,name:nm,you:you,host:isHost,mic:!!pt.isMicrophoneEnabled,cam:!!pt.isCameraEnabled,hand:handFor(null,pt.identity)});seen[String(pt.identity)]=1;});
  }
  (window.livePresencePeople||[]).forEach(function(x){
-  var dup=out.some(function(o){return String(o.id).indexOf(String(x.id))>-1||String(x.id)===String(o.id)});
+  var uid=x.uid||String(x.id).split(':')[0];
+  var dup=out.some(function(o){return String(o.id)===String(x.id)||(x.device&&String(o.id).indexOf(x.device)>-1)});
   if(dup||seen[String(x.id)])return;seen[String(x.id)]=1;
-  var you=window.me&&String(x.id)===String(me.id);
-  out.push({id:x.id,name:x.name,you:you,host:!!(window.liveStream&&String(x.id)===String(liveStream.created_by)),mic:false,cam:false,hand:handFor(x.id,null)});});
+  var you=!!(x.device&&x.device===devId());
+  out.push({id:x.id,name:x.name,you:you,host:!!(window.liveStream&&String(uid)===String(liveStream.created_by)&&!you||(window.liveStream&&String(uid)===String(liveStream.created_by)&&hostDevice())),mic:false,cam:false,hand:handFor(uid,null)});});
  if(!out.length&&window.liveStream&&(liveJoinedId===liveStream.id||host())&&window.me)
   out.push({id:String(me.id),name:myName(),you:true,host:host(),mic:false,cam:false,hand:handFor(me.id,null)});
  out.sort(function(a,b){return (b.host-a.host)||(b.you-a.you)||String(a.name).localeCompare(String(b.name))});
@@ -10036,12 +10051,14 @@ function build(){
  side.innerHTML='<div id="vcAnnounce" hidden></div><div id="vcGallery" aria-label="Congregation"></div><div id="vcHands"><h3>✋ <span id="vcHandTitle">Raised Hands</span> <span id="vcHandCount"></span><button type="button" class="vc-view" id="vcHandView">View ›</button></h3><div class="vc-havatars" id="vcHandAvatars"></div><div id="vcHandList"><small>Hands raised for testimony, prayer or a question appear here.</small></div></div>';
  var chat=$('liveChat');wrap.insertBefore(side,chat);
  var header=document.createElement('div');header.id='vcHeader';
- header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v17</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
+ header.innerHTML='<button class="vc-back" data-vchd="back" aria-label="Back">‹</button><span class="vc-logo">🕊️</span><span class="vc-htitle"><b id="vcHeadTitle">AirPreaching</b><span id="vcVer">v18</span><small id="vcHeadSub"><span class="vc-mobtag">Pray • Worship • Fellowship</span></small></span><span class="vc-desk"><button class="vc-hbtn" data-vchd="people" aria-label="Participants">👥 <span id="vcPeopleCount">0</span></button><button class="vc-hbtn" data-vchd="hands" aria-label="Raised hands">✋<span id="vcHandBadge"></span></button><button class="vc-hbtn" data-vchd="chat" aria-label="Chat">💬</button><button class="vc-hbtn" data-vchd="more" aria-label="More">•••</button></span><span class="vc-livepill"><i></i><span id="vcLiveLabel">LIVE</span> 👁 <span id="vcEyeCount">0</span></span>';
  wrap.insertBefore(header,wrap.firstChild);
  var banner=document.createElement('div');banner.id='vcBanner';
  banner.innerHTML='<span>⛪</span><span class="vc-bmain"><b id="vcBannerChurch">Church</b><small id="vcBannerService">Live service</small></span><span id="vcTimer">00:00:00</span>';
  var stage=wrap.querySelector('.stageimg');wrap.insertBefore(banner,stage);
  var sn=document.createElement('div');sn.id='vcStageName';sn.innerHTML='<span id="vcStagePerson">Pastor</span><small id="vcStageRole">Live service</small>';stage.appendChild(sn);
+ var split=document.createElement('div');split.id='vcSplit';split.hidden=true;split.innerHTML='<span class="vc-av" id="vcSplitAv">✋</span><span id="vcSplitName">Testifying</span><small id="vcSplitKind"></small><button type="button" id="vcEndTestimony" hidden>End testimony</button>';stage.appendChild(split);
+ split.querySelector('#vcEndTestimony').addEventListener('click',function(e){e.stopPropagation();endTestimony();});
  var fb=document.createElement('button');fb.id='vcFullBtn';fb.type='button';fb.textContent='⛶';fb.setAttribute('aria-label','Full screen');stage.appendChild(fb);
  fb.addEventListener('click',function(){act('full')});
  header.addEventListener('click',function(e){var b=e.target.closest('[data-vchd]');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-vchd');
@@ -10066,7 +10083,7 @@ function build(){
  bar.addEventListener('click',function(e){var b=e.target.closest('[data-vc]');if(!b)return;e.preventDefault();e.stopPropagation();act(b.getAttribute('data-vc'),b)});
  sheet.addEventListener('click',sheetClick);
  var hv=$('vcHandView');if(hv)hv.addEventListener('click',function(){var h=$('vcHands');if(h){var open=h.classList.toggle('vc-open');hv.textContent=open?'Hide ›':'View ›';}});
- setInterval(tick,1200);setInterval(loadHands,6000);
+ setInterval(tick,1200);setInterval(loadHands,3000);
  /* Keyboard: size the room to the visual viewport so the stage
     shrinks and stays on screen and the composer sits above the
     keyboard instead of the page scrolling the stage away. */
@@ -10124,7 +10141,7 @@ function build(){
 function sheet(html){var s=$('vcSheet');if(!s){s=document.createElement('div');s.id='vcSheet';document.body.appendChild(s);s.addEventListener('click',sheetClick)}if(s.parentNode!==document.body)document.body.appendChild(s);s.innerHTML=html+'<button class="opt" data-vcs="close">Close</button>';s.style.zIndex='120';s.style.pointerEvents='auto';s.hidden=false;var first=s.querySelector('button.opt,input,textarea,select');if(first)setTimeout(function(){try{first.focus({preventScroll:true})}catch(e){}},60)}
 function closeSheet(){$('vcSheet').hidden=true}
 async function act(k,btn){
- if(k==='leave'){closePeople();closeSheet();handStreamId=null;myHand=null;approved=false;setPinned(null);hands=[];galleryView=false;galSig='';if(window.AP)AP.show('churchchat');toast('You left the live service');if(window.disconnectLive)disconnectLive();return}
+ if(k==='leave'){closePeople();closeSheet();handStreamId=null;myHand=null;approved=false;approvedHand=null;setPinned(null);hands=[];galleryView=false;galSig='';if(window.AP)AP.show('churchchat');toast('You left the live service');if(window.disconnectLive)disconnectLive();return}
  if(k==='chat'){var c=$('liveChat'),row=$('vcChatRow'),f=$('liveForm'),i=$('liveInput');try{(row||c||f).scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}if(c){c.scrollTop=c.scrollHeight;c.classList.add('vc-flash');setTimeout(function(){c.classList.remove('vc-flash')},1400)}if(f){f.classList.add('vc-flash');setTimeout(function(){f.classList.remove('vc-flash')},1400)}if(i)setTimeout(function(){try{i.focus({preventScroll:true})}catch(e){i.focus()}},80);return}
  if(k==='mic'||k==='cam'){
    if(!window.liveStream||liveJoinedId!==liveStream.id){toast('Tap Join Live first');return}
@@ -10143,6 +10160,7 @@ async function act(k,btn){
    if(!window.me){toast('Please sign in first');return}
    if(liveJoinedId!==liveStream.id){toast('Tap Join Live first, then raise your hand');return}
    if(myHand&&myHand.status==='pending'){sheet('<h3>✋ Your hand is raised</h3><p>Waiting for the pastor.</p><button class="opt" data-vcs="lower">Lower hand</button>');return}
+   if(myHand&&myHand.status==='approved'){sheet('<h3>✋ You are testifying</h3><p>You are on the stage with the pastor.</p><button class="opt" data-vcs="lower">End my testimony</button>');return}
    sheet('<h3>✋ Raise your hand</h3>'+['Testimony','Prayer request','Question to the pastor','Scripture contribution','General contribution']
      .map(function(t){return '<button class="opt" data-vcs="raise" data-t="'+t+'">'+t+'</button>'}).join(''));return}
  if(k==='bible'){sheet('<h3>📖 Bible</h3>'+[
@@ -10166,10 +10184,15 @@ async function sheetClick(e){
  if(k==='close'){closeSheet();return}
  if(k==='retry-mic'||k==='retry-cam'){closeSheet();act(k==='retry-mic'?'mic':'cam');return}
  if(k==='raise'){
-   var rows=await insertLivestreamRecord({kind:'raise_hand',parent_id:liveStream.id,title:myName(),body:b.getAttribute('data-t'),status:'pending',created_by:me.id,church_id:liveStream.church_id||null,meta:{identity:liveRoom?liveRoom.localParticipant.identity:String(me.id)}},'Raising hand');
-   if(rows){myHand=rows[0];publishLiveData({type:'vc-hand',name:myName(),kind:b.getAttribute('data-t')});toast('✋ Hand raised — waiting for the pastor');loadHands();}
-   closeSheet();return}
- if(k==='lower'&&myHand){var lr=await sb.from('module_records').update({status:'lowered'}).eq('id',myHand.id);if(lr.error){toast('Could not lower hand — try again');return}myHand=null;if(pinned&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)setPinned(null);returnMeToTile();closeSheet();loadHands();return}
+   try{var ls2=await moduleRecords('livestream');var lv=ls2.filter(function(x){return x.status==='live'});
+     var convId=window.__apConvId?__apConvId():(liveStream.meta&&liveStream.meta.conv_id);
+     var best=lv.filter(function(x){return convId&&x.meta&&String(x.meta.conv_id)===String(convId)})[0]||lv[0];
+     if(best&&best.id!==liveStream.id&&window.__apSetLiveStream)__apSetLiveStream(best);}catch(e){}
+   var rows=await insertLivestreamRecord({kind:'raise_hand',parent_id:liveStream.id,title:myName(),body:b.getAttribute('data-t'),status:'pending',created_by:me.id,church_id:liveStream.church_id||null,meta:{identity:liveRoom?liveRoom.localParticipant.identity:String(me.id),device:devId(),conv_id:(liveStream.meta&&liveStream.meta.conv_id)||(window.__apConvId?__apConvId():null),service_title:liveStream.title}},'Raising hand');
+   if(rows){myHand=rows[0];publishLiveData({type:'vc-hand',name:myName(),kind:b.getAttribute('data-t'),handId:myHand.id,device:devId(),parent_id:liveStream.id});toast('✋ Hand raised — waiting for the pastor');closeSheet();loadHands();}
+   else toast('Hand not sent — check connection and tap again');
+   return}
+ if(k==='lower'&&myHand){var lh=myHand;var lr=await sb.from('module_records').update({status:'lowered'}).eq('id',lh.id);if(lr.error){toast('Could not lower hand — try again');return}publishLiveData({type:'vc-end',handId:lh.id,device:devId(),identity:handIdentity(lh)});myHand=null;if(approvedHand&&approvedHand.id===lh.id)approvedHand=null;setPinned(null);returnMeToTile();closeSheet();tick();loadHands();return}
  if(k==='verse'){if(!window.liveStream||!window.me){toast('Join the live service first');closeSheet();return}var ok=window.__apPostLiveComment?await __apPostLiveComment('📖 '+b.getAttribute('data-t')):false;toast(ok?'Verse shared in live chat 📖':'Could not share verse — try again');closeSheet();return}
  if(k==='givetype'){document.querySelectorAll('.vc-givetype').forEach(function(x){x.classList.toggle('on',x===b)});return}
  if(k==='pledge'){var gt=(document.querySelector('.vc-givetype.on')||{}).getAttribute?document.querySelector('.vc-givetype.on').getAttribute('data-t'):'Offering';if(!window.me){toast('Please sign in first');closeSheet();return}var amt=($('vcPledgeAmt')||{}).value||'';if(!/^[0-9][0-9, ]*$/.test(amt.trim())){toast('Enter a pledge amount in UGX');return}var pr=await insertLivestreamRecord({kind:'giving_pledge',parent_id:liveStream?liveStream.id:null,title:myName(),body:gt+': UGX '+amt.trim(),status:'pledged',meta:{giving_type:gt,amount:amt.trim()},created_by:me.id,church_id:liveStream?liveStream.church_id:null},'Recording pledge');toast(pr?'Pledge recorded — church will follow up 🙏':'Could not record pledge — try again');if(pr)closeSheet();return}
@@ -10187,7 +10210,7 @@ async function sheetClick(e){
 }
 function showAnnounce(t){var el=$('vcAnnounce');if(el){el.textContent='📣 '+t;el.hidden=false}}
 async function bringMeToFront(){
- if(frontBusy)return;frontBusy=true;
+ if(frontBusy)return;frontBusy=true;approved=true;
  try{
   if(window.liveStream&&window.liveJoinedId!==liveStream.id){toast('✅ Pastor approved — tap Join Live, then Turn On');return}
   if(!window.liveRoom||(liveRoom.localParticipant.permissions&&liveRoom.localParticipant.permissions.canPublish===false)){
@@ -10208,51 +10231,79 @@ function returnMeToTile(msg){
   liveRoom.localParticipant.setMicrophoneEnabled(false).catch(function(){});
  tick();if(msg)toast(msg);
 }
+async function endTestimony(){
+ var h=approvedHand;if(!h){loadHands();return}
+ if(!host()&&!handMine(h)){toast('Only the pastor can end the testimony');return}
+ var r=await sb.from('module_records').update({status:'ended',meta:Object.assign({},h.meta||{},{ended_at:new Date().toISOString()})}).eq('id',h.id);
+ if(r.error){toast('Could not end testimony — try again');return}
+ publishLiveData({type:'vc-end',handId:h.id,device:h.meta&&h.meta.device,identity:handIdentity(h)});
+ if(handMine(h)){myHand=null;returnMeToTile('Testimony ended — thank you 🙏');}
+ approvedHand=null;setPinned(null);toast('Testimony ended 🙏');tick();loadHands();
+}
+window.__vcEndTestimony=endTestimony;
 window.__vcOnData=function(obj){
  if(obj.type==='vc-announce')showAnnounce(obj.text);
- if(obj.type==='vc-hand'){toast('✋ '+obj.name+' raised a hand — '+obj.kind);loadHands();}
- if(obj.type==='vc-approve'){if(obj.identity)setPinned(obj.identity);if(window.me&&obj.for===me.id){approved=true;frontFor=obj.identity||'me';bringMeToFront();}tick();}
- if(obj.type==='vc-decline'){if(obj.identity&&pinned===obj.identity)setPinned(null);if(window.me&&obj.for===me.id)returnMeToTile('Pastor could not take your request now 🙏');tick();}
+ if(obj.type==='vc-hand'){if(obj.device!==devId())toast('✋ '+obj.name+' raised a hand — '+obj.kind);loadHands();}
+ if(obj.type==='vc-approve'){
+   approvedHand={id:obj.handId,title:obj.name||'Member',body:obj.kind||'Testimony',status:'approved',created_by:obj.for,meta:{identity:obj.identity,device:obj.device,approved_at:new Date().toISOString()}};
+   if(obj.identity)setPinned(obj.identity);
+   if(obj.device?obj.device===devId():(window.me&&String(obj.for)===String(me.id)&&myHand)){approved=true;frontFor=obj.handId||'me';bringMeToFront();}
+   tick();loadHands();}
+ if(obj.type==='vc-end'||obj.type==='vc-decline'){
+   if(approvedHand&&(!obj.handId||String(approvedHand.id)===String(obj.handId)))approvedHand=null;
+   if(obj.identity&&pinned===obj.identity)setPinned(null);
+   if(obj.device?obj.device===devId():(window.me&&String(obj.for)===String(me.id)&&myHand)){myHand=null;returnMeToTile(obj.type==='vc-end'?'Testimony ended — thank you 🙏':'Pastor could not take your request now 🙏');}
+   tick();loadHands();}
  if(obj.type==='vc-muteall'&&liveRoom&&!host()){liveRoom.localParticipant.setMicrophoneEnabled(false).catch(function(){});toast('Pastor asked everyone to mute 🔇')}
 };
 async function loadHands(){
  resetHandForStream();
- if(!window.liveStream||!window.me||handsBusy)return;handsBusy=true;handsAt=Date.now();var forId=liveStream.id;
- try{var fetched=await moduleRecords('raise_hand',function(q){return q.eq('parent_id',forId).order('created_at',{ascending:true})});if(!window.liveStream||liveStream.id!==forId){handsBusy=false;return}hands=fetched;}catch(e){handsBusy=false;return}
- var pend=[];hands.filter(function(h){return h.status==='pending'}).forEach(function(h){var i=pend.findIndex(function(x){return String(x.created_by)===String(h.created_by)});if(i>-1)pend[i]=h;else pend.push(h);});
- var appr=hands.filter(function(h){return h.status==='approved'&&h.meta&&h.meta.identity}).pop();
- var mine=hands.filter(function(h){return h.created_by===me.id}).pop();
+ if(!window.liveStream||!window.me)return;
+ if(handsBusy&&Date.now()-handsBusyAt<8000)return;
+ handsBusy=true;handsBusyAt=Date.now();handsAt=Date.now();var forId=liveStream.id;
+ var convId2=(liveStream.meta&&liveStream.meta.conv_id)||(window.__apConvId?__apConvId():null);
+ try{var fetched=await moduleRecords('raise_hand',function(q){
+   return convId2?q.or('parent_id.eq.'+forId+',meta->>conv_id.eq.'+convId2):q.eq('parent_id',forId);});
+  if(!window.liveStream||liveStream.id!==forId){handsBusy=false;return}
+  hands=fetched.filter(function(h){return String(h.parent_id)===String(forId)||(convId2&&h.meta&&String(h.meta.conv_id)===String(convId2));})
+    .sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});}catch(e){handsBusy=false;return}
+ var pend=[];hands.filter(function(h){return h.status==='pending'}).forEach(function(h){var key=(h.meta&&h.meta.device)||String(h.created_by);var i=pend.findIndex(function(x){return ((x.meta&&x.meta.device)||String(x.created_by))===key});if(i>-1)pend[i]=h;else pend.push(h);});
+ var appr=hands.filter(function(h){return h.status==='approved'}).pop();
+ var mine=hands.filter(handMine).pop();
  /* Never let a reload un-pin someone the pastor just approved (data
     message can arrive before the record is readable): only an
     approved record, a decline/lower, or leaving clears the front. */
- var apprTs=appr&&appr.meta&&appr.meta.approved_at?appr.meta.approved_at:(appr?appr.created_at:null);var apprFresh=appr&&apprTs&&Date.now()-new Date(apprTs)<5*60*1000;
- if(appr&&(pinned===appr.meta.identity||apprFresh))setPinned(appr.meta.identity);
- else if(mine&&mine.status==='approved'&&((mine.meta&&mine.meta.approved_at)?Date.now()-new Date(mine.meta.approved_at)<5*60*1000:(mine.created_at&&Date.now()-new Date(mine.created_at)<5*60*1000)))setPinned((mine.meta&&mine.meta.identity)||(window.liveRoom?liveRoom.localParticipant.identity:pinned));
- else if(!pinnedValid()){setPinned(null);approved=false;frontFor=null;}
+ var apprTs=appr&&appr.meta&&appr.meta.approved_at?appr.meta.approved_at:(appr?appr.created_at:null);
+ var apprFresh=appr&&apprTs&&Date.now()-new Date(apprTs)<2*60*60*1000;
+ if(appr&&apprFresh){approvedHand=appr;setPinned(handIdentity(appr));}
+ else if(!pinnedValid()){approvedHand=null;setPinned(null);approved=false;frontFor=null;}
  myHand=mine||null;
- if(mine){if(mine.status==='approved'&&frontFor!==mine.id&&(!mine.created_at||Date.now()-new Date(mine.created_at)<30*60*1000)){approved=true;frontFor=mine.id;bringMeToFront();}
-   else if((mine.status==='declined'||mine.status==='lowered')&&approved){returnMeToTile(mine.status==='declined'?'Pastor could not take your request now 🙏':null);}}
+ if(mine){var mTs=(mine.meta&&mine.meta.approved_at)||mine.created_at;
+   if(mine.status==='approved'&&frontFor!==mine.id&&mTs&&Date.now()-new Date(mTs)<30*60*1000){approved=true;frontFor=mine.id;bringMeToFront();}
+   else if((mine.status==='declined'||mine.status==='lowered'||mine.status==='ended')&&approved){returnMeToTile(mine.status==='declined'?'Pastor could not take your request now 🙏':null);}}
  var c=$('vcHandCount');if(c)c.textContent='';
  var ht=$('vcHandTitle');if(ht)ht.textContent=pend.length?pend.length+(pend.length===1?' person has':' people have')+' raised hands':'Raised Hands';
  var hb2=$('vcHandBadge');if(hb2)hb2.textContent=pend.length?' '+pend.length:'';
  var av=$('vcHandAvatars');if(av)av.innerHTML=pend.slice(0,6).map(function(h){return '<span><i>'+esc(initials(h.title))+'</i>'+esc(String(h.title||'Member').split(' ')[0])+' ✋</span>'}).join('');
  var list=$('vcHandList');if(!list){handsBusy=false;return}
- var hSig=pend.map(function(h){return h.id+':'+h.status}).join('|')+'#'+(host()?1:0);
+ var hSig=pend.map(function(h){return h.id+':'+h.status}).join('|')+'#'+(host()?1:0)+'#'+(approvedHand?approvedHand.id:'');
  if(list.getAttribute('data-sig')===hSig){handsBusy=false;return;}
  list.setAttribute('data-sig',hSig);
- list.innerHTML=pend.length?pend.map(function(h){
+ list.innerHTML=((approvedHand?'<div class="vc-hrow vc-testifying"><span style="flex:1"><b>✋ '+esc(approvedHand.title)+'</b><br><small>'+esc(approvedHand.body||'Testimony')+' — on stage now</small></span>'+(host()?'<button class="vc-no" data-vch="end" data-id="'+approvedHand.id+'">End testimony</button>':'<small>testifying</small>')+'</div>':'')+
+  (pend.length?pend.map(function(h){
    return '<div class="vc-hrow"><span style="flex:1"><b>'+esc(h.title)+'</b><br><small>'+esc(h.body)+'</small></span>'+
    (host()?'<button class="vc-ok" data-vch="approve" data-id="'+h.id+'">Approve</button><button class="vc-no" data-vch="decline" data-id="'+h.id+'">Decline</button>':'<small>waiting</small>')+'</div>'}).join('')
-  :'<small>No hands raised right now.</small>';
+  :(approvedHand?'':'<small>No hands raised right now.</small>')));
  list.querySelectorAll('[data-vch]').forEach(function(btn){btn.onclick=async function(){
+   if(btn.getAttribute('data-vch')==='end'){endTestimony();return}
    var h=hands.find(function(x){return String(x.id)===btn.getAttribute('data-id')});if(!h)return;
    var st=btn.getAttribute('data-vch')==='approve'?'approved':'declined';
    var r=await sb.from('module_records').update({status:st,meta:Object.assign({},h.meta||{},{approved_at:st==='approved'?new Date().toISOString():null})}).eq('id',h.id);
    if(r.error){toast('Could not update — try again');return}
-   h.status=st;
-   publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by,identity:h.meta&&h.meta.identity});
-   if(st==='approved')setPinned(h.meta&&h.meta.identity);
-   else if(pinned===(h.meta&&h.meta.identity))setPinned(null);
+   h.status=st;h.meta=Object.assign({},h.meta||{},{approved_at:st==='approved'?new Date().toISOString():null});
+   publishLiveData({type:st==='approved'?'vc-approve':'vc-decline',for:h.created_by,identity:handIdentity(h),handId:h.id,device:h.meta&&h.meta.device,name:h.title,kind:h.body});
+   if(st==='approved'){approvedHand=h;setPinned(handIdentity(h));toast('✋ '+h.title+' is on stage — split screen');}
+   else if(pinned===handIdentity(h))setPinned(null);
    tick();loadHands();};});
  handsBusy=false;
 }
@@ -10293,28 +10344,40 @@ function tick(){
  var barEl=$('vcBar');if(barEl){var wideBar=window.innerWidth>=900;barEl.style.gridTemplateColumns='repeat('+(wideBar?8:7)+',minmax(0,1fr))';var moreB=barEl.querySelector('[data-vc="more"]');if(moreB)moreB.style.display=wideBar?'block':'none';}
  var active=document.querySelector('#s-live.active');
  if(!active)return;
- syncHead();if(Date.now()-handsAt>5000)loadHands(); if(peopleOpen)renderPeople();
+ syncHead();if(Date.now()-handsAt>2500)loadHands(); if(peopleOpen)renderPeople();
+  (function(){var sp=$('vcSplit');var on=!!approvedHand;
+   document.body.classList.toggle('vc-split',on);
+   if(sp){sp.hidden=!on;
+    if(on){var nm=$('vcSplitName');if(nm)nm.textContent=approvedHand.title||'Member';
+     var kd=$('vcSplitKind');if(kd)kd.textContent='✋ '+(approvedHand.body||'Testimony');
+     var av=$('vcSplitAv');if(av)av.textContent=initials(approvedHand.title);
+     var eb=$('vcEndTestimony');if(eb)eb.hidden=!host();
+     var sid2=handIdentity(approvedHand);
+     document.querySelectorAll('#liveStage video,#vcGallery video,#vcTrackHolder video').forEach(function(v){
+       if(v.getAttribute('data-lk-participant')===sid2&&v.parentNode!==sp)sp.appendChild(v);});}
+    else{sp.querySelectorAll('video').forEach(function(v){var holder=$('vcTrackHolder');if(!holder){holder=document.createElement('div');holder.id='vcTrackHolder';holder.style.display='none';document.body.appendChild(holder);}holder.appendChild(v);});}}
+  })();
   /* Definitive stage guard every tick, even with no room: any video
      sitting on the main stage that is not the strict stage identity
      (creator, or currently host-approved) is moved to its tile/holder. */
-  (function(){var sid=stageIdentity();if(sid&&window.liveRoom&&sid===liveRoom.localParticipant.identity&&!hostDevice()&&!window.__vcApprovedFront())sid=null;document.querySelectorAll('#liveStage video').forEach(function(v){
+  (function(){var sid=stageIdentity();if(sid&&window.liveRoom&&sid===liveRoom.localParticipant.identity&&!hostDevice()&&!window.__vcApprovedFront())sid=null;var own=ownerIdentity();document.querySelectorAll('#liveStage video').forEach(function(v){
     var vid=v.getAttribute('data-lk-participant');
-    if(!sid||vid!==sid){var tile=g.querySelector('[data-vctile="'+CSS.escape(vid||'')+'"]');
+    if((!sid||vid!==sid)&&vid!==own){var tile=g.querySelector('[data-vctile="'+CSS.escape(vid||'')+'"]');
       if(tile)tile.appendChild(v);
       else{var holder=$('vcTrackHolder');if(!holder){holder=document.createElement('div');holder.id='vcTrackHolder';holder.style.display='none';document.body.appendChild(holder);}holder.appendChild(v);}}});
    var stg=$('liveStage');if(stg)stg.hidden=!stg.querySelector('video');})();
   if(!window.liveRoom){
    var people=(window.livePresencePeople||[]).slice();
-   if(window.liveStream&&(liveJoinedId===liveStream.id||host())&&window.me&&!people.some(function(x){return String(x.id)===String(me.id)}))
-     people.unshift({id:String(me.id),name:myName()});
+   if(window.liveStream&&(liveJoinedId===liveStream.id||host())&&window.me&&!people.some(function(x){return x.device&&x.device===devId()}))
+     people.unshift({id:String(me.id)+':'+devId(),uid:String(me.id),device:devId(),name:myName()});
    var wide0=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
    var shown0=galleryView?people:(wide0?people.slice(0,people.length>6?5:6):people.slice(0,people.length>4?3:4));
    var extra0=people.length-shown0.length;
    var sig0=people.map(function(x){return x.id+':'+x.name}).join('|')+'#'+wide0+'#'+galleryView+'#'+(window.liveStream&&liveJoinedId===liveStream.id?1:0)+'#'+hands.filter(function(h){return h.status==='pending'}).map(function(h){return h.created_by}).join(',');
    if(sig0!==galSig){galSig=sig0;
    g.innerHTML=people.length?shown0.map(function(x){
-     var you=window.me&&String(x.id)===String(me.id);
-     var hand=hands.some(function(h){return h.status==='pending'&&String(h.created_by)===String(x.id)});
+     var you=!!(x.device&&x.device===devId());
+     var hand=hands.some(function(h){return h.status==='pending'&&((h.meta&&h.meta.device&&x.device)?h.meta.device===x.device:String(h.created_by)===String(x.uid||x.id))});
      return '<div class="vc-tile" data-vctile="'+esc(x.id)+'"><span class="vc-av">'+esc(initials(x.name))+'</span>'+(hand?'<span class="vc-hand">✋</span>':'')+'<span class="vc-nm">'+esc(x.name)+(you?' (you)':'')+' 🔇</span></div>'}).join('')+(extra0>0?'<button type="button" class="vc-tile" id="vcMoreTiles"><span style="text-align:center"><b style="font-size:20px">👥 +'+extra0+'</b><br><small>Participants</small></span></button>':'')
     :'<div class="vc-tile vc-empty"><span class="vc-av">🙏</span><span class="vc-nm">Tap Join Live</span></div>';
    if(!galleryView){var target0=wide0?6:4;g.innerHTML+=emptyTiles(Math.max(0,target0-Math.max(shown0.length,1)-(extra0>0?1:0)));}
@@ -10329,7 +10392,7 @@ function tick(){
  var hostPart=parts.filter(function(p){return window.liveStream&&p.identity&&String(p.identity).indexOf(String(liveStream.created_by))>-1})[0];
  var stageId=stageIdentity(); /* host or host-approved pinned member only */
  if(stageId&&stageId===liveRoom.localParticipant.identity&&!hostDevice()&&!window.__vcApprovedFront())stageId=null; /* my camera: tile unless owner device / approved this session */
- var savedVids={};document.querySelectorAll('#liveStage video,#vcGallery video,#vcTrackHolder video').forEach(function(v){savedVids[v.getAttribute('data-lk-participant')]=v});
+ var savedVids={};document.querySelectorAll('#liveStage video,#vcGallery video,#vcTrackHolder video,#vcSplit video').forEach(function(v){savedVids[v.getAttribute('data-lk-participant')]=v});
  var vc=$('viewerCount');if(vc)vc.textContent=liveRoom.numParticipants;syncHead(parts);
   var wide=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
   var ordered=parts.slice().sort(function(a,b){
@@ -10350,11 +10413,13 @@ function tick(){
   }
   /* move real video elements: stage participant stays on stage, others into tiles */
  Object.keys(savedVids).forEach(function(id){var v=savedVids[id];
-   if(id&&id===stageId){var st=$('liveStage');if(st){st.hidden=false;if(v.parentNode!==st)st.appendChild(v);}}
+   if(id&&approvedHand&&id===handIdentity(approvedHand)){var sp2=$('vcSplit');if(sp2&&v.parentNode!==sp2)sp2.appendChild(v);}
+   else if(id&&(id===stageId||id===ownerIdentity())){var st=$('liveStage');if(st){st.hidden=false;if(v.parentNode!==st)st.appendChild(v);}}
    else{var tile=g.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');if(tile&&v.parentNode!==tile)tile.appendChild(v);}});
- document.querySelectorAll('#liveStage video, #vcGallery video, #vcTrackHolder video').forEach(function(v){
+ document.querySelectorAll('#liveStage video, #vcGallery video, #vcTrackHolder video, #vcSplit video').forEach(function(v){
    var id=v.getAttribute('data-lk-participant');
-   if(id&&id===stageId){var st=$('liveStage');if(st){st.hidden=false;if(v.parentNode!==st)st.appendChild(v);}}
+   if(id&&approvedHand&&id===handIdentity(approvedHand)){var sp3=$('vcSplit');if(sp3&&v.parentNode!==sp3)sp3.appendChild(v);}
+   else if(id&&(id===stageId||id===ownerIdentity())){var st=$('liveStage');if(st){st.hidden=false;if(v.parentNode!==st)st.appendChild(v);}}
    else{var tile=g.querySelector('[data-vctile="'+CSS.escape(id||'')+'"]');
      if(tile){if(v.parentNode!==tile)tile.appendChild(v);}
      else{var holder=$('vcTrackHolder');if(!holder){holder=document.createElement('div');holder.id='vcTrackHolder';holder.style.display='none';document.body.appendChild(holder);}if(v.parentNode!==holder)holder.appendChild(v);}}
@@ -10376,6 +10441,19 @@ window.__vcTick=tick;document.addEventListener('DOMContentLoaded',build);build()
 })();
 </script>
 
+<style id="vcTestify18">
+/* v18 testify: split stage, pastor/testifier side by side */
+#vcSplit{position:absolute;top:0;right:0;bottom:0;width:50%;z-index:3;background:linear-gradient(160deg,#0B3D2A,#04180F);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;border-left:2px solid #D9B45E;overflow:hidden}
+#vcSplit[hidden]{display:none!important}
+#vcSplit video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#vcSplit .vc-av{width:64px;height:64px;border-radius:18px;background:#14532D;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#F5D67A;z-index:1}
+#vcSplitName{font-weight:800;font-size:16px;z-index:1;text-shadow:0 2px 8px #000;text-align:center;padding:0 8px}
+#vcSplitKind{color:#F5D67A;font-weight:700;z-index:1;text-shadow:0 2px 8px #000}
+#vcEndTestimony{z-index:2;margin-top:8px;background:#B91C1C;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:800;min-height:44px}
+body.vc-split #s-live .yt-stage,body.vc-split #s-live .livestage{right:50%!important;width:50%!important}
+body.vc-split #vcStageName{max-width:46%}
+.vc-hrow.vc-testifying{background:rgba(217,180,94,.14);border-radius:12px;padding:8px}
+</style>
 <style id="vcPolish17">
 /* v17 polish: square member tiles, one-tap buttons, light/smooth */
 #vcGallery{display:flex!important;flex-wrap:nowrap;gap:7px}

@@ -10106,7 +10106,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v42';
+window.__AP_VERSION='v43';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -11450,7 +11450,7 @@ window.__apPhoneSignup33=true;
 #pjCreate,#qjFinish,#s-signin .btn{min-height:60px;font-size:18px;font-weight:900;border-radius:999px}
 #s-account .googlebtn,#s-signin .googlebtn{min-height:58px;font-size:17px;border:1.5px solid rgba(20,83,45,.14);
  box-shadow:0 8px 24px rgba(6,46,32,.08)}
-#qjRoles{display:grid!important;grid-template-columns:1fr;gap:10px}
+#qjRoles{display:none!important}
 #qjRoles button{min-height:58px;border-radius:18px!important;font-size:17px;font-weight:900;
  border:2px solid rgba(20,83,45,.16)!important;background:#fff!important;color:#123528!important}
 #qjRoles button.on{background:linear-gradient(135deg,#14532D,#1E6B43)!important;color:#fff!important;
@@ -18663,7 +18663,7 @@ function injectEntries(){
 setInterval(function(){
  injectEntries();flushPendingConsent();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v42')v.textContent='v42';
+ if(v&&v.textContent!=='v43')v.textContent='v43';
 },1200);
 ensureScreen();injectEntries();showCookieBanner();
 loadData(false).then(function(){
@@ -18758,7 +18758,7 @@ function fixNames(){
 }
 setInterval(function(){wrapToast();compactEntries();guidedChrome();fixNames();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v42')v.textContent='v42';},900);
+ if(v&&v.textContent!=='v43')v.textContent='v43';},900);
 wrapToast();compactEntries();
 window.__apFix40=true;
 })();
@@ -18835,7 +18835,7 @@ document.addEventListener('click',function(e){
 },true);
 setInterval(function(){purgeChats();churchesRows();chatMenuRows();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v42')v.textContent='v42';},700);
+ if(v&&v.textContent!=='v43')v.textContent='v43';},700);
 purgeChats();churchesRows();
 window.__apFix41=true;
 })();
@@ -18959,7 +18959,7 @@ function showForm(){
   if(qj){qj.style.display='block';
    var head=qj.querySelector('.authdivider');
    if(head)head.textContent=chosen==='church'?'Your name (church admin)':'Your name';
-   var roles=$('qjRoles');if(roles)roles.style.display='none';
+   var roles=$('qjRoles');if(roles)roles.remove();
    var note=qj.querySelector('p.sub:last-of-type');
    if(note)note.textContent=chosen==='personal'?
     'Next: join your church and invite your people — or skip straight to Chats.':
@@ -18970,6 +18970,8 @@ function showForm(){
    var n=$('qjName');
    if(n&&!n.value&&window.profile)
     n.value=window.profile.full_name||window.profile.display_name||'';
+   if(n&&/^(member|pastor|church leader|user)$/i.test(n.value.trim())){
+    n.value='';n.placeholder='Your full name';}
    var p=$('qjPhone');
    if(p&&!p.value&&window.me.user_metadata&&window.me.user_metadata.phone)
     p.value=window.me.user_metadata.phone;
@@ -18996,18 +18998,31 @@ function tick(){
  if(!chosen){showChoice();return;}
  /* chosen: form (signed-out) or name step (signed-in incomplete).
     Only re-apply when something else flipped visibility. */
- var pj=$('phoneJoin'),qj=$('quickJoin'),c=$('ap42Choice');
- var need=incomplete()?(qj&&qj.style.display==='none'):
-  (pj&&pj.style.display==='none');
- if(need||(c&&c.style.display!=='none'))showForm();
+ var roles=$('qjRoles');if(roles)roles.remove();
+ showForm();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v42')v.textContent='v42';
+ if(v&&v.textContent!=='v43')v.textContent='v43';
 }
 
 /* ---------- name step: save account_type, then type setup ---------- */
 function normPhone(s){var d=String(s||'').replace(/\D/g,'');
  if(d.charAt(0)==='0')d='256'+d.slice(1);
  else if(d.length===9&&d.charAt(0)==='7')d='256'+d;return d;}
+async function updateProfile(patch){
+ var r=await sb.from('profiles').update(patch).eq('id',me.id).select('id');
+ if(!r.error&&r.data&&r.data.length)return{ok:true,patch:patch};
+ /* v43: live check constraint may still only allow member/pastor/team.
+    Retry once with legacy value, preserving exact type in roles. */
+ var legacy={personal:'member',church:'team',pastor:'pastor'}[chosen];
+ if(legacy&&patch.account_type&&patch.account_type!==legacy){
+  var p2=Object.assign({},patch,{account_type:legacy,roles:[chosen]});
+  var r2=await sb.from('profiles').update(p2).eq('id',me.id).select('id');
+  if(!r2.error&&r2.data&&r2.data.length)return{ok:true,patch:p2};
+  r=r2;}
+ /* one plain retry for a transient connection drop */
+ var r3=await sb.from('profiles').update(patch).eq('id',me.id).select('id');
+ if(!r3.error&&r3.data&&r3.data.length)return{ok:true,patch:patch};
+ return{ok:false,error:(r3&&r3.error)||(r&&r.error)};}
 async function saveNameAndSetup(){
  if(!window.me||!window.sb){toast('Sign in first');return;}
  if(!chosen){showChoice();toast('Choose Personal, Pastor or Church first');return;}
@@ -19016,17 +19031,19 @@ async function saveNameAndSetup(){
  var raw=String(($('qjPhone')||{}).value||'').trim();
  var patch={full_name:name,display_name:name,account_type:chosen};
  if(raw)patch.phone='+'+normPhone(raw);
- var r=await sb.from('profiles').update(patch).eq('id',me.id).select('id');
- if(r.error){toast('Could not save — check connection and try again');return;}
- if(window.profile)Object.assign(window.profile,patch);
+ var btn=$('qjFinish');if(btn){btn.disabled=true;btn.textContent='Saving…';}
+ var res=await updateProfile(patch);
+ if(btn){btn.disabled=false;btn.textContent='Continue →';}
+ if(!res.ok){toast('Could not save — tap Continue to try again');return;}
+ if(window.profile)Object.assign(window.profile,res.patch);
  try{sessionStorage.removeItem('ap_new_signup');}catch(e){}
  renderSetup();
 }
 async function finishOnboarding(msg){
  try{
-  var r=await sb.from('profiles').update(
-   {account_type:chosen,onboarding_complete:true}).eq('id',me.id);
-  if(r.error)throw r.error;
+  var res=await updateProfile(
+   {account_type:chosen,onboarding_complete:true});
+  if(!res.ok)throw res.error||new Error('save failed');
   if(window.profile){window.profile.account_type=chosen;
    window.profile.onboarding_complete=true;}
  }catch(e){toast('Could not finish — check connection and try again');return false;}

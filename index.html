@@ -10156,7 +10156,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v46';
+window.__AP_VERSION='v47';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -18174,7 +18174,7 @@ function render(){
  var head='<div class="pa-head"><button class="pa-back" data-lg="back">‹</button>'+
   '<div><h2>⚖️ Privacy, Legal & Trust Centre</h2>'+
   '<p>Personal • Pastor • Church — your rights, safety and trust</p></div>'+
-  '<span class="pa-ver">v40</span></div>'+
+  '<span class="pa-ver">v47</span></div>'+
   '<div class="pa-note">These documents require review by qualified legal '+
   'counsel (including Uganda law) before being relied on as final. They are '+
   'not represented as legally certified. Highlighted placeholders must be '+
@@ -18300,6 +18300,12 @@ async function saveCookiePref(p,method){
 }
 function showCookieBanner(){
  if(cookiePref()||$('lgCookie'))return;
+ /* v47: no cookie banner on signed-out signup/account screens (Allan:
+    simple signup, remove unnecessary things). Optional cookies stay off
+    until chosen; preferences remain in Legal Centre > Cookies & Consent.
+    The banner is created later, once signed in on a normal screen. */
+ var act=document.querySelector('.screen.active'),aid=act?act.id:'';
+ if(!window.me||['s-splash','s-welcome','s-stay','s-praytogether','s-discoveronb','s-account','s-signin','s-ap42setup','s-pastorchurch','s-contacts','s-allset','s-member','s-pastor','s-team','s-verification'].indexOf(aid)>-1)return;
  var b=document.createElement('div');b.id='lgCookie';
  b.setAttribute('role','dialog');b.setAttribute('aria-label','Cookie consent');
  b.innerHTML='<p><b>🍪 Cookies on AirPreaching.</b> Essential cookies keep '+
@@ -18703,7 +18709,7 @@ function injectEntries(){
 setInterval(function(){
  injectEntries();flushPendingConsent();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v46')v.textContent='v46';
+ if(v&&v.textContent!=='v47')v.textContent='v47';
 },1200);
 ensureScreen();injectEntries();showCookieBanner();
 loadData(false).then(function(){
@@ -18711,7 +18717,7 @@ loadData(false).then(function(){
 });
 window.__apLegal39=true;
 window.__apLegal={open:openLegal,docs:DOCS,getDoc:getDoc,
- fillPlaceholders:fillPlaceholders,cookiePref:cookiePref,
+ fillPlaceholders:fillPlaceholders,cookiePref:cookiePref,showCookieBanner:showCookieBanner,
  textToSections:textToSections,sectionsToText:sectionsToText,
  caseRef:caseRef,state:D};
 })();
@@ -18798,7 +18804,7 @@ function fixNames(){
 }
 setInterval(function(){wrapToast();compactEntries();guidedChrome();fixNames();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v46')v.textContent='v46';},900);
+ if(v&&v.textContent!=='v47')v.textContent='v47';},900);
 wrapToast();compactEntries();
 window.__apFix40=true;
 })();
@@ -18875,7 +18881,7 @@ document.addEventListener('click',function(e){
 },true);
 setInterval(function(){purgeChats();churchesRows();chatMenuRows();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v46')v.textContent='v46';},700);
+ if(v&&v.textContent!=='v47')v.textContent='v47';},700);
 purgeChats();churchesRows();
 window.__apFix41=true;
 })();
@@ -19040,7 +19046,7 @@ function tick(){
  var roles=$('qjRoles');if(roles)roles.remove();
  showForm();
  var v=document.querySelector('#vcVer');
- if(v&&v.textContent!=='v46')v.textContent='v46';
+ if(v&&v.textContent!=='v47')v.textContent='v47';
 }
 
 /* ---------- name step: save account_type, then type setup ---------- */
@@ -19273,13 +19279,29 @@ window.__ap42={types:TYPES,chosen:function(){return chosen;}};
 .ap42-wrap .fl{font-size:16px;font-weight:900;margin:0 0 9px}
 .ap42-skip{font-size:16px;padding:12px}
 </style>
+<style id="apCookie47css">
+/* v47: cookie banner never covers signup/account screens */
+body:has(#s-splash.active) #lgCookie,body:has(#s-welcome.active) #lgCookie,
+body:has(#s-stay.active) #lgCookie,body:has(#s-praytogether.active) #lgCookie,
+body:has(#s-discoveronb.active) #lgCookie,body:has(#s-account.active) #lgCookie,
+body:has(#s-signin.active) #lgCookie,body:has(#s-ap42setup.active) #lgCookie,
+body:has(#s-pastorchurch.active) #lgCookie,body:has(#s-contacts.active) #lgCookie,
+body:has(#s-allset.active) #lgCookie,body:has(#s-member.active) #lgCookie,
+body:has(#s-pastor.active) #lgCookie,body:has(#s-team.active) #lgCookie,
+body:has(#s-verification.active) #lgCookie{display:none!important}
+</style>
 <script id="apSimple45js">
-(function(){setInterval(function(){
+(function(){var SIGNUP=['s-splash','s-welcome','s-stay','s-praytogether','s-discoveronb','s-account','s-signin','s-ap42setup','s-pastorchurch','s-contacts','s-allset','s-member','s-pastor','s-team','s-verification'];
+function tick47(){
  var a=document.querySelector('.screen.active'),id=a?a.id:'';
  if(window.AP&&['s-welcome','s-stay','s-praytogether','s-discoveronb'].indexOf(id)>-1&&!window.me)window.AP.show('account');
+ var hide=!window.me||SIGNUP.indexOf(id)>-1;
  var b=document.getElementById('lgCookie');
- if(b)b.style.display=['s-splash','s-account','s-ap42setup','s-signin'].indexOf(id)>-1?'none':'';
-},400);})();
+ if(b)b.style.display=hide?'none':'';
+ else if(!hide&&window.__apLegal&&window.__apLegal.showCookieBanner)
+  window.__apLegal.showCookieBanner();
+}
+setInterval(tick47,400);tick47();})();
 </script>
 </body>
 </html>

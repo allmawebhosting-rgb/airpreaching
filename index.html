@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v68';
+window.__AP_VERSION='v69';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21208,6 +21208,42 @@ window.__apFix60=true;
   if(i&&i.placeholder!=='Tap a message...')i.placeholder='Tap a message...';}
  fix();setInterval(fix,300);
  window.__apFix68=true;
+})();
+</script>
+<style id="apFix69css">
+/* v69 Allan screenshot: expanded categories clipped (Hospital/Home
+   visit cut off) and See more shown instead of See less. Expanded
+   state is now a clean 2-column grid, every label in full, compact
+   height with its own scroll, See less full-width below. */
+#ap51Cats.expanded,.ap50-cats.expanded{display:block!important;padding:9px 10px 10px;border-radius:22px;box-sizing:border-box;width:auto}
+#ap51Cats.expanded .ap51-grid,.ap50-cats.expanded .ap50-catgrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;box-sizing:border-box;max-height:min(302px,38dvh);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;padding:1px}
+#ap51Cats.expanded .ap51-cat,.ap50-cats.expanded .ap50-cat{display:inline-flex!important;align-items:center;justify-content:flex-start;width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;gap:7px;white-space:normal;overflow:visible;text-align:left}
+#ap51Cats.expanded .ap51-cat .ic,.ap50-cats.expanded .ap50-cat .ic{flex:0 0 auto;font-size:18px;line-height:1}
+#ap51Cats.expanded .ap51-cat b,.ap50-cats.expanded .ap50-cat b{flex:1 1 auto;min-width:0;font-size:13.5px;line-height:1.15;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal}
+#ap51Cats.expanded .ap51-seemore,.ap50-cats.expanded .ap50-seemore{display:none!important}
+#ap51Cats.expanded .ap51-seeless,.ap50-cats.expanded .ap50-seeless{display:flex!important;align-items:center;justify-content:center;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px 14px;font-size:13.5px;white-space:nowrap}
+#ap51Cats.expanded .ap51-seeless::before,.ap50-cats.expanded .ap50-seeless::before{content:none!important}
+@media(max-width:360px){
+ #ap51Cats.expanded .ap51-cat,.ap50-cats.expanded .ap50-cat{padding:9px 10px;gap:6px}
+ #ap51Cats.expanded .ap51-cat b,.ap50-cats.expanded .ap50-cat b{font-size:12.5px}
+ #ap51Cats.expanded .ap51-cat .ic,.ap50-cats.expanded .ap50-cat .ic{font-size:16px}
+}
+</style>
+<script id="apFix69js">
+/* v69: keep See more / See less in sync with the expanded state so
+   the wrong button can never show (Allan screenshot). */
+(function(){
+ function sync(){
+  document.querySelectorAll('#ap51Cats,.ap50-cats').forEach(function(box){
+   var ex=box.classList.contains('expanded');
+   var more=box.querySelector('.ap51-seemore,.ap50-seemore');
+   var less=box.querySelector('.ap51-seeless,.ap50-seeless');
+   if(more)more.style.display=ex?'none':'';
+   if(less)less.style.display=ex?'flex':'none';
+  });
+ }
+ sync();setInterval(sync,400);
+ window.__apFix69=true;
 })();
 </script>
 </body>

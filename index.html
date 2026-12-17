@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v76';
+window.__AP_VERSION='v77';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21534,6 +21534,137 @@ function apply(){
 }
 setInterval(apply,300);apply();
 window.__apFix76=true;
+})();
+</script>
+
+<style id="apFix77css">
+/* v77 Allan: generated profile pictures for current user, groups
+   and churches (and any user) missing a photo; chats scroll smooth
+   not rough. */
+.ap77-gen{position:absolute!important;inset:0;width:100%!important;height:100%!important;object-fit:cover;border-radius:inherit;display:block;pointer-events:none}
+.avatar,.pa-av,.ap50-av,.ap50-msgav,.vc-av,.ca-logo{position:relative;overflow:hidden}
+.avatar>.online-dot{z-index:2}
+/* momentum + containment on every scrolling surface */
+.scroll,.chatbg,#chatScroll,.sheet,.livechat,#vcPeopleList,.ap51-grid,.pa-thread{
+ -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+ scroll-behavior:auto;transform:translate3d(0,0,0)}
+#chatScroll{contain:layout paint style}
+/* skip rendering off-screen messages/rows: big smoothness win */
+#s-churchchat .msg{content-visibility:auto;contain-intrinsic-size:auto 76px}
+#chatList .chatrow,#groupList .listrow,#churchList .listrow{content-visibility:auto;contain-intrinsic-size:auto 72px}
+#s-churchchat .bubble img{max-width:100%;height:auto;decoding:async}
+/* while actively scrolling, drop the expensive paint: frosted blur,
+   bubble shadows and background animations repaint every frame */
+body.ap77-scrolling #s-churchchat .chathead,
+body.ap77-scrolling #ap51Banner,
+body.ap77-scrolling .bottomnav,
+body.ap77-scrolling #s-churchchat .composer .field{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.ap77-scrolling #s-churchchat .bubble{box-shadow:none!important}
+body.ap77-scrolling .ap56-bg i,body.ap77-scrolling .ap56-bg svg{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.scroll,.chatbg{scroll-behavior:auto}}
+</style>
+<script id="apFix77js">
+/* v77 generated profile pictures: deterministic nice SVG picture
+   (gradient + pattern + kind glyph + initials) for the current
+   user, groups and churches - and any user - with no real photo.
+   Real photos are never replaced. Same name = same picture. */
+(function(){
+'use strict';
+var PAL=[['#2E8B5E','#0E3B26','#D9B45E'],['#B8860B','#6E4E08','#FFF3D6'],
+['#4A6FA5','#22385C','#CFE2FF'],['#7A5AA0','#3E2A5C','#E7DBFF'],
+['#C96A4A','#6E2F1B','#FFE0D2'],['#2A8FA3','#12424E','#CFF4FA'],
+['#3F9142','#17451F','#D8F5C8'],['#A04A72','#571F3B','#FFDCEC']];
+function hash(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h}
+function initials(n){var p=String(n||'?').trim().split(/\s+/).filter(Boolean);
+ return (((p[0]||'?')[0]||'?')+(p[1]?p[1][0]:'')).toUpperCase()}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function glyph(kind,c){
+ if(kind==='church')return '<g fill="'+c+'" opacity=".34"><path d="M38 78V52l10-9 10 9v26h-7V63a3 3 0 0 0-6 0v15z"/><path d="M46 30h4v7h7v4h-7v7h-4v-7h-7v-4h7z"/></g>';
+ if(kind==='group')return '<g fill="'+c+'" opacity=".34"><circle cx="34" cy="42" r="8"/><circle cx="62" cy="42" r="8"/><circle cx="48" cy="36" r="10"/><path d="M18 80c2-12 8-18 16-18s14 6 16 18zM46 80c2-12 8-18 16-18s14 6 16 18zM32 82c2-14 8-21 16-21s14 7 16 21z"/></g>';
+ return '<g fill="'+c+'" opacity=".34"><path d="M24 66c14-2 27-13 34-28 8 5 13 13 12 23-8-2-14-1-19 3 4 5 5 11 1 15-6 6-17 1-28-13z"/><circle cx="66" cy="34" r="4"/></g>';
+}
+function gen(name,kind){
+ var h=hash(String(name).toLowerCase()+'|'+kind),c=PAL[h%PAL.length];
+ var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
+  +'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+  +'<stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient></defs>'
+  +'<rect width="96" height="96" fill="url(#g)"/>'
+  +'<circle cx="'+(14+h%20)+'" cy="12" r="26" fill="#fff" opacity=".13"/>'
+  +'<circle cx="88" cy="'+(66+h%18)+'" r="30" fill="#fff" opacity=".10"/>'
+  +'<path d="M0 84c18-12 34-14 52-6 16 7 30 6 44-2v20H0z" fill="#fff" opacity=".12"/>'
+  +glyph(kind,c[2])
+  +'<text x="48" y="58" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" '
+  +'font-size="30" font-weight="700" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width=".6">'+esc(initials(name))+'</text></svg>';
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+window.apGenAvatar=gen;
+function cleanName(t){return String(t||'').replace(/\s+/g,' ')
+ .replace(/^(open|your profile:?)\s+/i,'').replace(/\s+chat$/i,'')
+ .replace(/[✓✔🔒].*$/,'').trim()}
+function nameFor(el){
+ var a=el.getAttribute('aria-label')||el.getAttribute('title')||'';
+ if(a&&!/your profile/i.test(a))return cleanName(a);
+ if(el.id==='chatHeadAvatar'||el.classList.contains('ch-avatar')){
+  var n=document.querySelector('.ch-name');if(n)return cleanName(n.textContent);}
+ var msg=el.closest('.msg,.ap50-msgrow');
+ if(msg){var who=msg.querySelector('.who,.ap50-who');if(who)return cleanName(who.textContent);}
+ var row=el.closest('.chatrow,.listrow,.contactrow,.pa-row,.ap50-row,li');
+ if(row){var b=row.querySelector('.main b,b,h2,h3,strong');
+  if(b){var cl=b.cloneNode(true);
+   cl.querySelectorAll('.ap60-pill,.verified,.muted-ic,.bcastpill').forEach(function(x){x.remove()});
+   var t=cleanName(cl.textContent);if(t)return t;}}
+ var top=el.closest('.profiletop,.apphead');
+ if(top||/your profile/i.test(a)){
+  if(window.profile&&(profile.full_name||profile.display_name))
+   return cleanName(profile.full_name||profile.display_name);
+  if(typeof window.myName==='function')return cleanName(myName());}
+ var txt=cleanName(el.textContent);
+ return txt&&txt.length>2?txt:(txt||'AirPreaching');
+}
+function kindFor(el,name){
+ var row=el.closest('[data-kind]');
+ if(row){var k=row.getAttribute('data-kind');
+  if(k==='churches')return 'church';if(k==='groups')return 'group';}
+ if(el.closest('#churchList,.churchstrip'))return 'church';
+ if(el.closest('#groupList'))return 'group';
+ if(el.id==='chatHeadAvatar'&&window.currentConv){
+  if(currentConv.kind==='church')return 'church';
+  if(currentConv.kind==='group')return 'group';}
+ if(/\b(church|chapel|cathedral|parish|ministries|ministry)\b/i.test(name))return 'church';
+ if(/\b(group|fellowship|choir|youth|women|men|team|cell)\b/i.test(name))return 'group';
+ return 'user';
+}
+var SEL='.avatar:not(.broadcastav),.pa-av,.ap50-av,.ap50-msgav,.vc-av,.ca-logo';
+function decorate(){
+ document.querySelectorAll(SEL).forEach(function(el){
+  var img=el.querySelector('img:not(.ap77-gen)');
+  if(img&&img.getAttribute('src')){el.dataset.ap77='photo';return}
+  var name=nameFor(el),kind=kindFor(el,name),key=kind+':'+name;
+  if(el.dataset.ap77===key)return;
+  el.dataset.ap77=key;
+  el.querySelectorAll('.clip,.ap77-gen').forEach(function(x){x.remove()});
+  Array.prototype.slice.call(el.childNodes).forEach(function(n){
+   if(n.nodeType===3)n.remove()});
+  var im=document.createElement('img');
+  im.className='ap77-gen';im.alt='';im.decoding='async';
+  im.src=gen(name,kind);
+  var dot=el.querySelector('.online-dot');
+  if(dot)el.insertBefore(im,dot);else el.appendChild(im);
+ });
+}
+var pending=null;
+function schedule(){if(pending)return;
+ pending=setTimeout(function(){pending=null;decorate()},220)}
+new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+setInterval(decorate,1500);decorate();
+/* smooth scrolling: pause expensive paint while a finger scrolls */
+var idle=null;
+document.addEventListener('scroll',function(){
+ document.body.classList.add('ap77-scrolling');
+ clearTimeout(idle);
+ idle=setTimeout(function(){document.body.classList.remove('ap77-scrolling')},140);
+},{passive:true,capture:true});
+window.__apFix77=true;
 })();
 </script>
 </body>

@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v65';
+window.__AP_VERSION='v66';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21043,6 +21043,66 @@ window.__apFix60=true;
   ['ap65Clip','ap65Video'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!!input.disabled;});
  },700);
  window.__apFix65=true;
+})();
+</script>
+<style id="apFix66css">
+/* v66 Allan screenshot fixes: banner clipped under header, bubbles
+   squeezed with no avatar/name, category chips clipped, composer
+   placeholder clipped. Root causes: v62 #chatScroll padding beat
+   v65 .chatbg padding-top; header wave (z20) covered banner (z15);
+   avatar display:none and .me .who display:none never re-enabled;
+   big pills overflowed the scroll row; composer icons ate input. */
+/* ---- banner fully below header, one line ---- */
+#ap51Banner{top:calc(154px + env(safe-area-inset-top,0px));z-index:25;left:12px;right:12px;padding:10px 8px 10px 14px;gap:8px;font-size:clamp(12.5px,3.4vw,15px);letter-spacing:-.2px;white-space:nowrap}
+#ap51BannerText{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ap51Banner button{flex:none;margin-left:0;padding:7px 13px;font-size:13.5px;white-space:nowrap}
+#s-churchchat .chathead::before{inset:0 0 -18px 0}
+/* ---- messages start below banner ---- */
+#s-churchchat #chatScroll{padding-top:calc(218px + env(safe-area-inset-top,0px))!important}
+#chatHead.is-typing~#chatScroll{padding-top:calc(242px + env(safe-area-inset-top,0px))!important}
+#chatHead.show-actions~#chatScroll,#chatHead.is-live~#chatScroll{padding-top:calc(298px + env(safe-area-inset-top,0px))!important}
+/* ---- bubbles with avatar + name, like reference ---- */
+#s-churchchat .msg>.avatar{display:flex!important;align-items:center;justify-content:center;width:44px;height:44px;flex:none;overflow:hidden;border-radius:50%}
+#s-churchchat .msg>.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#s-churchchat .msgcol{max-width:min(74%,560px);min-width:0}
+#s-churchchat .bubble{min-width:min(158px,58vw)}
+#s-churchchat .bubble .who,#s-churchchat .bubble.me .who{display:block!important}
+#s-churchchat .bubble .tm{float:none!important;display:block;text-align:right;margin:4px 0 0}
+/* ---- category chips fit one row, scroll if narrow ---- */
+#ap51Cats{padding:6px 10px 2px}
+.ap51-grid{gap:7px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ap51-cat{flex:0 0 auto;white-space:nowrap;padding:11px 14px;gap:7px}
+.ap51-cat .ic{font-size:20px}
+.ap51-cat b{font-size:13.5px;white-space:nowrap}
+.ap51-seemore,.ap51-seeless{flex:0 0 auto;white-space:nowrap;padding:11px 13px;font-size:13.5px}
+.ap51-seemore::before{font-size:16px}
+#ap51Cats.expanded .ap51-grid{overflow:visible;flex-wrap:wrap}
+/* ---- composer fits, placeholder readable ---- */
+#s-churchchat .composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));gap:8px}
+#s-churchchat .composer .field{min-width:0;flex:1;min-height:56px;padding:0 8px 0 6px;gap:1px}
+#s-churchchat .composer .field .plusbtn{width:42px;height:42px}
+#s-churchchat .composer .field .iconbtn{width:33px;height:44px}
+#s-churchchat .composer .field .iconbtn .ic{width:22px;height:22px}
+#s-churchchat .composer input{flex:1;min-width:0;font-size:15.5px;padding:0 4px;text-overflow:ellipsis}
+#s-churchchat .composer .micbtn,#s-churchchat .composer .sendbtn{width:56px;height:56px}
+@media(max-width:360px){.ap51-cat{padding:10px 11px}.ap51-cat b,.ap51-seemore{font-size:12.5px}#s-churchchat .composer .field .iconbtn{width:30px}}
+@media(min-width:1024px){
+ #ap51Banner{top:162px;left:30px;right:30px}
+ #s-churchchat #chatScroll{padding-top:226px!important}
+ #chatHead.is-typing~#chatScroll{padding-top:250px!important}
+ #chatHead.show-actions~#chatScroll,#chatHead.is-live~#chatScroll{padding-top:306px!important}
+}
+</style>
+<script id="apFix66js">
+/* v66: shorter composer placeholder so it never clips. */
+(function(){
+ function fix(){
+  var input=document.getElementById('chatInput');if(!input)return;
+  var want=input.disabled?'Tap a category first\u2026':'Tap a message...';
+  if(input.placeholder!==want)input.placeholder=want;
+ }
+ fix();setInterval(fix,450);
+ window.__apFix66=true;
 })();
 </script>
 </body>

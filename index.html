@@ -2638,7 +2638,7 @@ audio{width:220px;height:36px}
   </div>
 </div></section>
 
-<section class="screen active" id="s-account"><div class="acct">
+<section class="screen active" id="s-account"><aside class="ap54-side" aria-hidden="true"><div class="ap54-side-in"><svg class="ap54-dove"><use href="#dove"/></svg><div class="ap54-brand">AirPreaching</div><p class="ap54-tag">Your Church.<br>Your People.<br>Your Faith.</p><div class="ap54-points"><span>🙏 Prayer</span><span>⛪ Church chat</span><span>🔴 Live services</span></div><p class="ap54-verse">“Where two or three gather in my name, there am I with them.”</p></div></aside><div class="acct">
   <svg class="logo"><use href="#dove"/></svg>
   <h2>Welcome to AirPreaching</h2>
   <div class="tag">Your Church. Your People. Your Faith.</div>
@@ -10130,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v53';
+window.__AP_VERSION='v54';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20394,5 +20394,57 @@ setInterval(clean53,500);clean53();
 window.__apFix53=true;
 })();
 </script>
+
+<style id="apFix54css">
+/* v54 Allan: premium desktop landing background, mobile unchanged */
+.ap54-side{display:none}
+@media(min-width:1024px){
+ #s-account.active,#s-signin.active,#s-ap42setup.active{
+  background:
+   radial-gradient(900px 520px at 88% -10%,rgba(217,180,94,.28),transparent 60%),
+   radial-gradient(760px 560px at -8% 108%,rgba(20,83,45,.20),transparent 62%),
+   radial-gradient(520px 380px at 62% 112%,rgba(30,122,70,.14),transparent 65%),
+   linear-gradient(155deg,#FDFBF4 0%,#FAF6E9 42%,#F1EBD7 72%,#E9E2CB 100%)!important;
+  position:relative;overflow:hidden}
+ #s-account.active::before,#s-signin.active::before,#s-ap42setup.active::before{
+  content:"";position:absolute;inset:auto -12% -34% -12%;height:56%;pointer-events:none;
+  background:
+   radial-gradient(58% 100% at 18% 100%,rgba(20,83,45,.16),transparent 70%),
+   radial-gradient(52% 100% at 52% 108%,rgba(217,180,94,.30),transparent 72%),
+   radial-gradient(56% 100% at 86% 100%,rgba(20,83,45,.13),transparent 70%);
+  border-radius:50% 50% 0 0}
+ #s-account.active{flex-direction:row!important;align-items:stretch}
+ .ap54-side{display:flex;flex:0 0 min(44%,620px);position:relative;overflow:hidden;color:#fff;
+  background:
+   radial-gradient(620px 420px at 88% -6%,rgba(217,180,94,.42),transparent 62%),
+   radial-gradient(560px 520px at -12% 104%,rgba(30,122,70,.75),transparent 66%),
+   linear-gradient(160deg,#0B3D27 0%,#14532D 48%,#07281A 100%);
+  border-right:1px solid rgba(217,180,94,.45)}
+ .ap54-side::before{content:"";position:absolute;inset:auto -30% -42% -30%;height:62%;
+  background:radial-gradient(50% 100% at 30% 100%,rgba(217,180,94,.34),transparent 72%),
+             radial-gradient(52% 100% at 72% 108%,rgba(255,255,255,.13),transparent 72%);
+  border-radius:50%}
+ .ap54-side::after{content:"✝";position:absolute;right:-38px;bottom:-92px;font-size:430px;line-height:1;
+  color:rgba(255,255,255,.055);font-weight:900;pointer-events:none}
+ .ap54-side-in{position:relative;z-index:1;margin:auto;padding:56px 58px;max-width:560px}
+ .ap54-dove{width:92px;height:92px;color:#E8C97C;filter:drop-shadow(0 12px 26px rgba(0,0,0,.35))}
+ .ap54-brand{font-size:21px;font-weight:900;letter-spacing:.4px;margin-top:14px;color:#F3DFA8}
+ .ap54-tag{font-size:54px;line-height:1.08;font-weight:900;letter-spacing:-1.2px;margin:20px 0 26px}
+ .ap54-points{display:flex;flex-wrap:wrap;gap:10px}
+ .ap54-points span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;padding:10px 16px;font-weight:800;font-size:15px;backdrop-filter:blur(6px)}
+ .ap54-verse{margin:34px 0 0;color:rgba(255,255,255,.78);font-size:16.5px;line-height:1.65;max-width:430px}
+ #s-account .acct{flex:1;align-self:center;max-width:520px;margin:auto 48px;padding:42px 42px 36px;
+  background:rgba(255,255,255,.94);border:1px solid rgba(217,180,94,.45);border-radius:34px;
+  box-shadow:0 34px 80px rgba(7,40,26,.20),0 4px 18px rgba(7,40,26,.08);
+  max-height:calc(100dvh - 64px);overflow-y:auto;scrollbar-width:none;position:relative;z-index:1}
+ #s-account .acct::-webkit-scrollbar{display:none}
+ #s-account .acct>*{max-width:100%}
+ #s-signin .scroll,#s-ap42setup .ap42-wrap{position:relative;z-index:1;align-self:center;width:min(520px,calc(100% - 96px));
+  margin:auto;background:rgba(255,255,255,.94);border:1px solid rgba(217,180,94,.45);border-radius:34px;
+  box-shadow:0 34px 80px rgba(7,40,26,.20);padding:38px 42px;max-height:calc(100dvh - 64px)}
+}
+@media(min-width:1024px) and (max-width:1180px){.ap54-tag{font-size:44px}.ap54-side-in{padding:44px 40px}#s-account .acct{margin:auto 30px}}
+</style>
 </body>
 </html>

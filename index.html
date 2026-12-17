@@ -10130,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v54';
+window.__AP_VERSION='v55';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20445,6 +20445,14 @@ window.__apFix53=true;
   box-shadow:0 34px 80px rgba(7,40,26,.20);padding:38px 42px;max-height:calc(100dvh - 64px)}
 }
 @media(min-width:1024px) and (max-width:1180px){.ap54-tag{font-size:44px}.ap54-side-in{padding:44px 40px}#s-account .acct{margin:auto 30px}}
+</style>
+<style id="apFix55css">
+/* v55 desktop landing balance, mobile unchanged */
+@media(min-width:1024px){
+ #s-account.active::after{content:"✝";position:absolute;right:2%;top:4%;font-size:340px;line-height:1;color:rgba(20,83,45,.07);font-weight:900;pointer-events:none;z-index:0}
+ #s-account .acct{flex:0 1 520px!important;width:min(520px,calc(100% - 96px));height:auto!important;min-height:0!important;margin:auto!important;align-self:center}
+ #s-signin .scroll,#s-ap42setup .ap42-wrap{height:auto!important;min-height:0!important}
+}
 </style>
 </body>
 </html>

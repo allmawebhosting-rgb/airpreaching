@@ -5105,42 +5105,21 @@ async function resolveConversation(el,spec){
   return null;
 }
 /* ---------------- main church channel: who may post ----------------- */
-/* The main church chat is the pastor's channel: only the pastor (church
-   owner) and explicitly authorized leaders (admin / leader / moderator
-   roles on their church membership) can post to the whole church.
-   Ordinary members read and react; their way to reach the pastor is a
-   private prayer request in the one-to-one chat. */
+/* v53 (Allan): the gold "Send a prayer request to the pastor" card and
+   the pastor-only gate text are removed. Members get the normal write
+   message composer in the church chat, like every other account.
+   Prayer stays available through the Quick Actions Prayer button. */
 function churchChannelGate(conv){
   if(!conv||conv.kind!=='church'||!conv.church_id||!me)return null;
   var church=churchById(conv.church_id);
   if(!church)return null;
-  if(profile&&profile.is_admin)return {church:church,canPost:true};
-  if(church.owner_profile_id===me.id)return {church:church,canPost:true};
-  var mine=(memberships||[]).filter(function(m){return m.church_id===church.id;})[0];
-  var role=((mine&&mine.role)||'').toLowerCase();
-  var canPost=role.indexOf('pastor')>-1||role.indexOf('admin')>-1||
-    role.indexOf('leader')>-1||role.indexOf('moderator')>-1||role.indexOf('owner')>-1;
-  return {church:church,canPost:canPost};
+  return {church:church,canPost:true};
 }
 function applyChurchChannelGate(conv){
   var form=$('chatForm');if(!form)return;
   var bar=$('churchGateBar');
-  var g=churchChannelGate(conv);
-  if(g&&!g.canPost){
-    form.style.display='none';
-    if(!bar){
-      bar=document.createElement('div');
-      bar.id='churchGateBar';bar.className='churchgate';
-      bar.innerHTML='<p>Only the pastor and authorized church leaders can post in the main church chat.</p>'+
-        '<button type="button" class="btn gold" id="prayerToPastorBtn">Send a prayer request to the pastor</button>';
-      form.parentNode.insertBefore(bar,form);
-      bar.querySelector('#prayerToPastorBtn').addEventListener('click',openPastorPrayer);
-    }
-    bar.style.display='block';
-  }else{
-    form.style.display='';
-    if(bar)bar.style.display='none';
-  }
+  if(bar)bar.remove();
+  form.style.display='';
 }
 async function openPastorPrayer(){
   var g=churchChannelGate(currentConv);
@@ -5520,11 +5499,6 @@ async function sendMessage(fields){
   if(!currentConv){toast('Open a conversation first');return null;}
   /* the background membership check from opening this chat */
   if(memberReady)await memberReady;
-  var chGate=churchChannelGate(currentConv);
-  if(chGate&&!chGate.canPost){
-    toast('Only the pastor and authorized church leaders can post in the main church chat — send a prayer request to your pastor instead.');
-    return null;
-  }
   var row=Object.assign({
     conversation_id:currentConv.id,sender_profile_id:me.id,author:myName(),
     role:isPastor()?'pastor':'member',kind:'text',body:'',
@@ -10156,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v52';
+window.__AP_VERSION='v53';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20393,6 +20367,31 @@ document.addEventListener('input',function(e){
 setInterval(function(){applyInbox();applyChat()},500);
 applyInbox();applyChat();
 window.__apFix52=true;
+})();
+</script>
+<style id="apFix53css">
+/* v53: no gold prayer-request card / pastor-only gate in church chat */
+#churchGateBar{display:none!important}
+</style>
+<script id="apFix53js">
+/* v53 (Allan): church chat members write messages like other accounts.
+   Remove any stale gate card, keep the composer showing, and keep
+   Quick Actions directly above the composer. Header untouched. */
+(function(){
+function clean53(){
+ var bar=document.getElementById('churchGateBar');
+ if(bar)bar.remove();
+ var sec=document.getElementById('s-churchchat');
+ var form=document.getElementById('chatForm');
+ if(!sec||!form||!sec.classList.contains('active'))return;
+ if(form.style.display==='none')form.style.display='';
+ var quick=document.getElementById('ap52Quick');
+ if(quick&&quick.classList.contains('show')&&
+    quick.nextElementSibling!==form&&form.parentNode)
+  form.parentNode.insertBefore(quick,form);
+}
+setInterval(clean53,500);clean53();
+window.__apFix53=true;
 })();
 </script>
 </body>

@@ -10130,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v58';
+window.__AP_VERSION='v59';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20585,36 +20585,10 @@ window.__apFix53=true;
 })();
 </script>
 
-<style id="apFix58css">
-/* v58 Allan: organise chats like WhatsApp, AirPreaching green/cream.
-   One clean header row, tailed bubbles, rounded composer, WA list
-   rows, compact collapsible Service Category + Quick Actions. */
-/* ---- conversation header: back | avatar | name+online | icons ---- */
-#s-churchchat .chathead{display:flex;align-items:center;gap:4px;
- padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;
- background:rgba(250,247,238,.97);border-bottom:1px solid #E7DFC8;
- box-shadow:0 1px 6px rgba(90,85,60,.08);pointer-events:auto}
-#s-churchchat .chathead::before{display:none}
-#s-churchchat .chathead .ch-toprow{display:contents}
-#s-churchchat .chathead .ch-backpill{order:1;width:36px;height:40px;background:transparent;border:0;box-shadow:none;color:#14532D;flex:none}
-#s-churchchat .ch-avatarwrap{order:2;position:static;transform:none;flex:none}
-#s-churchchat .chathead .ch-avatar{width:40px;height:40px;border:2px solid #D9B45E;box-shadow:none}
-.chathead.is-typing .ch-avatarwrap,.chathead.is-live .ch-avatarwrap{opacity:1;pointer-events:auto}
-.chathead.is-typing .ch-avatarbtn,.chathead.is-live .ch-avatarbtn{transform:none;opacity:1;pointer-events:auto}
-#s-churchchat .ch-pill{order:3;flex:1;min-width:0;width:auto;max-width:none;margin:0;
- background:transparent;border:0;box-shadow:none;border-radius:10px;
- padding:3px 6px;align-items:flex-start;text-align:left}
-#s-churchchat .ch-name{font-size:16.5px;font-weight:700;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#s-churchchat .ch-statusline{font-size:12px;font-weight:600;color:#5B6B5E;justify-content:flex-start;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
-#s-churchchat .ch-pill .ch-typing,#s-churchchat .ch-pill .ch-liveline{align-self:flex-start}
-#s-churchchat .ch-sidepill{order:4;background:transparent;border:0;box-shadow:none;padding:0;gap:0;flex:none}
-#s-churchchat .ch-sidepill .ch-sidebtn{width:38px;height:40px;background:transparent;box-shadow:none;color:#14532D}
-#s-churchchat .chatbg,#chatScroll{padding:calc(66px + env(safe-area-inset-top,0px)) 12px 14px!important}
-#ap51Banner,#ap52Banner{top:calc(62px + env(safe-area-inset-top,0px));left:10px;right:10px;
- border-radius:10px;padding:7px 12px;font-size:14px;box-shadow:0 2px 8px rgba(16,40,24,.10)}
-#ap51Banner button,#ap52Banner button{font-size:14px;padding:2px}
-#ap52Banner .ic52{font-size:18px}
-#ap52Banner b{font-size:14px}#ap52Banner small{font-size:12.5px}
+<style id="apFix59css">
+/* v59 Allan: reverse v58 except chats/messages UI. Previous header,
+   Chats list, composer, Service Category + Quick Actions restored;
+   only WhatsApp-style message bubbles/date/ticks kept. */
 /* ---- messages: WhatsApp bubbles with tails, time+ticks inline ---- */
 #s-churchchat .daychip{margin:10px 0 8px}
 #s-churchchat .daychip span{background:#FFF8E1;color:#5B6B5E;border:0;border-radius:8px;
@@ -20643,101 +20617,6 @@ window.__apFix53=true;
 #s-churchchat .replybtn{font-size:12px;padding:3px 2px;color:#5B6B5E}
 #s-churchchat .voicebubble{border-radius:8px!important;border-top-left-radius:0!important;box-shadow:0 1px 2px rgba(90,85,60,.20)}
 #s-churchchat .msg.me .voicebubble{border-radius:8px!important;border-top-right-radius:0!important}
-/* ---- composer: WhatsApp rounded field, green round mic/send ---- */
-#s-churchchat .composer{background:transparent;border-top:0;gap:6px;
- padding:5px 8px calc(7px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-#s-churchchat .composer .field{background:#fff;border:0;border-radius:24px;min-height:48px;
- padding:0 4px;box-shadow:0 1px 3px rgba(90,85,60,.22)}
-#s-churchchat .composer .field .iconbtn{order:1;color:#5B6B5E;width:38px;height:42px}
-#s-churchchat .composer input{order:2;font-size:15.5px;padding:11px 2px}
-#s-churchchat .composer .field .plusbtn{order:3;color:#5B6B5E;width:38px;height:42px}
-#s-churchchat .micbtn,#s-churchchat .sendbtn{width:48px;height:48px;background:#14532D!important;
- box-shadow:0 2px 7px rgba(11,61,36,.35)}
-#s-churchchat .micbtn.rec{background:#C62828!important}
-/* ---- Service Category: compact collapsible strip above composer ---- */
-#ap51Cats,.ap50-cats{border-radius:14px;padding:5px 10px 7px;margin:4px 8px 0;
- box-shadow:0 1px 3px rgba(16,40,24,.12)}
-#ap51Cats h4,.ap50-cats h4{margin:0;font-size:13px;font-weight:700;color:#33513C;
- padding:4px 2px;cursor:pointer;align-items:center}
-#ap51Cats h4::after,.ap50-cats h4::after{content:"▾";margin-left:6px;color:#5B6B5E;font-size:12px}
-#ap51Cats.ap58-open h4::after,.ap50-cats.ap58-open h4::after{content:"▴"}
-#ap51Cats h4 span,.ap50-cats h4 span{font-size:13px}
-#ap51Cats .ap51-grid,.ap50-cats .ap50-catgrid{display:none;gap:6px;margin-top:5px}
-#ap51Cats.ap58-open .ap51-grid,.ap50-cats.ap58-open .ap50-catgrid{display:grid}
-.ap51-cat,.ap50-cat{border-radius:11px;padding:6px 2px 5px}
-.ap51-cat .ic,.ap50-cat .ic{font-size:16px;margin-bottom:2px}
-.ap51-cat b,.ap50-cat b{font-size:11px}
-.ap51-cat .tick{top:3px;right:3px;width:14px;height:14px;font-size:9px}
-/* ---- Quick Actions: compact strip ---- */
-#ap52Quick{border-radius:14px;margin:4px 8px 0;padding:5px 10px 7px;
- box-shadow:0 1px 3px rgba(16,40,24,.12)}
-#ap52Quick h4{margin:0;font-size:13px;font-weight:700;color:#33513C;padding:4px 2px;cursor:pointer}
-#ap52Quick h4::after{content:"▾";margin-left:6px;color:#5B6B5E;font-size:12px}
-#ap52Quick.ap58-open h4::after{content:"▴"}
-#ap52Quick .ap52-qgrid{display:none;gap:6px;margin-top:5px}
-#ap52Quick.ap58-open .ap52-qgrid{display:grid}
-.ap52-q{border-radius:11px;padding:7px 2px 6px;font-size:11.5px}
-.ap52-q span{font-size:18px;margin-bottom:2px}
-/* ---- Chats list: WhatsApp rows + search ---- */
-#s-chats .apphead{padding-bottom:6px}
-#s-chats .tg-bar{display:flex;align-items:center;gap:6px}
-#s-chats .tg-titlewrap{order:1;margin-right:auto;display:flex;align-items:center;gap:8px}
-#s-chats .tg-title{font-size:23px;font-weight:800;color:#14532D}
-#s-chats .tg-edit{order:2;color:#14532D;font-weight:700}
-#s-chats .tg-actions{order:3}
-#s-chats .tg-search{background:#F0EBDC;border:0;border-radius:999px;min-height:42px;
- display:flex;align-items:center;gap:8px;padding:0 14px;color:#5B6B5E}
-#s-chats .tg-search input{background:transparent;border:0;outline:0;flex:1;font-size:15px;color:#17251B}
-#chatList .chatrow{align-items:center;gap:13px;padding:10px 14px}
-#chatList .chatrow::after{left:79px;right:0;border-bottom:1px solid #E9E2CE}
-#chatList .chatrow .avatar{width:52px;height:52px;font-size:19px;flex:none}
-#chatList .chatrow .avatar.storyring{box-shadow:0 0 0 2px #FAF8F2,0 0 0 4px #D9B45E}
-#chatList .chatrow b{font-size:16px;font-weight:600;color:#17251B}
-#chatList .chatrow p{font-size:13.5px;color:#667781;white-space:nowrap;display:block;
- overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-#chatList .chatrow .meta{gap:5px;padding-top:0;align-items:flex-end}
-#chatList .chatrow .meta time{font-size:12px;color:#667781}
-#chatList .chatrow .meta time.hot{color:#1FA855;font-weight:700}
-#chatList .unread{background:#25D366;color:#fff;min-width:20px;height:20px;font-size:11px;padding:0 6px}
-#chatList .chatrow.muted .unread{background:#B9BDB2}
-@media(min-width:1024px){
- #s-churchchat .chathead{padding:8px 14px}
- #s-churchchat .chathead .ch-backpill{display:none}
- #s-churchchat .chatbg,#chatScroll{padding:72px 8% 16px!important}
- #ap51Banner,#ap52Banner{top:66px;left:8%;right:8%}
- #ap51Cats,#ap52Quick{margin-left:8%;margin-right:8%}
- #s-churchchat .composer{padding:6px 8% 12px}
- #s-churchchat .msgcol{max-width:min(560px,72%)}
-}
 </style>
-<script id="apFix58js">
-/* v58: Service Category + Quick Actions start collapsed as slim
-   strips above the composer; tap the title (or banner Change) to
-   open, choosing a category closes it again. */
-(function(){
-function wire(el){
- if(!el||el.dataset.ap58)return;el.dataset.ap58='1';
- var h=el.querySelector('h4');
- if(h)h.addEventListener('click',function(){el.classList.toggle('ap58-open')});
- el.addEventListener('click',function(e){
-  if(e.target.closest&&e.target.closest('[data-ap51],[data-ap50cat]'))
-   setTimeout(function(){el.classList.remove('ap58-open')},60);
- });
-}
-function tick(){
- wire(document.getElementById('ap51Cats'));
- wire(document.getElementById('ap52Quick'));
- document.querySelectorAll('.ap50-cats').forEach(wire);
- var ch=document.getElementById('ap51Change');
- if(ch&&!ch.dataset.ap58){ch.dataset.ap58='1';
-  ch.addEventListener('click',function(){
-   var c=document.getElementById('ap51Cats');
-   if(c)c.classList.add('ap58-open');
-  });}
-}
-setInterval(tick,500);tick();
-window.__apFix58=true;
-})();
-</script>
 </body>
 </html>

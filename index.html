@@ -2062,7 +2062,7 @@ audio{width:220px;height:36px}
   <form class="composer" id="chatForm">
     <span class="field">
       <button type="button" class="plusbtn" id="attachBtn" aria-label="Attach a photo, verse or document"><svg class="ic"><use href="#i-plus"/></svg></button>
-      <input id="chatInput" placeholder="Type a message..." aria-label="Type a message" autocomplete="off">
+      <input id="chatInput" placeholder="Tap a message..." aria-label="Type a message" autocomplete="off">
       <button type="button" class="iconbtn" id="emojiBtn" aria-label="Add emoji"><svg class="ic"><use href="#i-smile"/></svg></button>
     </span>
     <span id="recStatus" role="status" aria-live="polite" style="display:none;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#C62828;white-space:nowrap"></span><button type="button" class="micbtn" id="micBtn" aria-label="Record a voice message"><svg class="ic"><use href="#i-mic"/></svg></button>
@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v64';
+window.__AP_VERSION='v65';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20924,5 +20924,126 @@ window.__apFix60=true;
 .ap52-q span{font-size:20px;margin-bottom:3px}
 @media(min-width:1024px){#ap51Banner{left:24px;right:24px}#ap51Cats{margin:6px 24px 2px}#ap52Quick{margin:6px 24px 2px}}
 </style>
+
+<style id="apFix65css">
+/* v65 Allan: Pastor Daniel chat exactly like his screenshot.
+   Green wave header, centred avatar + name pill, mint category
+   banner, cream/green dove+church background, white bubbles with
+   sender avatar/name, big category pills, full composer.
+   Category gate/tag/Chats pill logic untouched. */
+/* ---- green wave header ---- */
+#s-churchchat .chathead{padding:calc(6px + env(safe-area-inset-top,0px)) 14px 0}
+#s-churchchat .chathead::before{inset:0 0 -34px 0;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20170%27%20preserveAspectRatio%3D%27none%27%3E%3Crect%20width%3D%27400%27%20height%3D%27170%27%20fill%3D%27%230a7a33%27%2F%3E%3Cpath%20d%3D%27M0%200h400v60c-70%2034-150-18-230%208C110%2088%2045%2070%200%2096Z%27%20fill%3D%27%23065f27%27%20opacity%3D%27.75%27%2F%3E%3Cpath%20d%3D%27M0%2034c80-30%20150%2022%20235-2%2060-17%20115-8%20165%2014v54c-80%2030-150-20-235%202C105%20118%2045%20104%200%20128Z%27%20fill%3D%27%2312a844%27%20opacity%3D%27.65%27%2F%3E%3Cpath%20d%3D%27M0%2092c70-26%20140%2018%20220-4%2065-18%20125-6%20180%2020v62H0Z%27%20fill%3D%27%237ed957%27%20opacity%3D%27.55%27%2F%3E%3Cpath%20d%3D%27M0%20128c75-30%20145%2014%20225-6%2062-16%20122-4%20175%2024v24H0Z%27%20fill%3D%27%23f4f8e9%27%2F%3E%3C%2Fsvg%3E") center top/100% 100% no-repeat;-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask-image:none;mask-image:none}
+#s-churchchat .chathead .ch-toprow{min-height:78px}
+#s-churchchat .chathead .ch-backpill{width:48px;height:48px;background:#fff;border:0;color:#10231a;box-shadow:0 3px 10px rgba(6,60,30,.25)}
+.ch-sidepill{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:10px;padding:0}
+.ch-sidepill .ch-sidebtn{width:48px;height:48px;background:#fff;color:#10231a;box-shadow:0 3px 10px rgba(6,60,30,.25)}
+.ch-sidepill .ch-sidebtn:active{background:#eaf7ee}
+.ch-avatarwrap{transform:translate(-50%,calc(-50% - 2px))}
+#s-churchchat .chathead .ch-avatar{width:72px;height:72px;font-size:24px;border:3px solid #fff;box-shadow:0 4px 14px rgba(6,60,30,.35)}
+.ch-avatarwrap::after{content:"";position:absolute;right:2px;bottom:4px;width:17px;height:17px;border-radius:50%;background:#22c55e;border:3px solid #fff;z-index:2}
+.ch-pill{background:#fff;border:0;border-radius:28px;padding:12px 30px 13px;margin:-12px auto 0;box-shadow:0 5px 18px rgba(60,55,35,.16);max-width:min(340px,92%)}
+.ch-pill:active{background:#f4f8e9}
+.ch-name{font-size:21px;font-weight:900;color:#0d1f2d;letter-spacing:-.3px}
+.ch-name .verified svg{width:19px;height:19px}
+.ch-statusline{font-size:13.5px;color:#334155;font-weight:600;margin-top:2px}
+.ch-statusline .ch-dot{width:9px;height:9px;background:#22c55e}
+/* spacing under taller header */
+#ap51Banner{top:calc(158px + env(safe-area-inset-top,0px));left:14px;right:14px;border-radius:999px;padding:13px 10px 13px 18px;font-size:15px;font-weight:600;background:linear-gradient(90deg,#dff5df,#eaf9e6);border:1px solid #cdeccd;color:#10231a;box-shadow:0 3px 12px rgba(20,83,45,.12)}
+#ap51Banner button{margin-left:auto;background:#fff;color:#0a7a33;font-size:15px;font-weight:700;padding:8px 16px;border-radius:999px;box-shadow:0 2px 6px rgba(20,83,45,.12)}
+.chat-topdock{top:calc(158px + env(safe-area-inset-top,0px))}
+#chatHead.is-typing~.chat-topdock{top:calc(182px + env(safe-area-inset-top,0px))}
+#chatHead.show-actions~.chat-topdock,#chatHead.is-live~.chat-topdock{top:calc(238px + env(safe-area-inset-top,0px))}
+#s-churchchat .chatbg{padding-top:calc(216px + env(safe-area-inset-top,0px))}
+#chatHead.is-typing~.chatbg{padding-top:calc(240px + env(safe-area-inset-top,0px))}
+#chatHead.show-actions~.chatbg,#chatHead.is-live~.chatbg{padding-top:calc(296px + env(safe-area-inset-top,0px))}
+/* ---- cream/green dove + church background ---- */
+#s-churchchat #chatScroll{background-color:#f6f9ec!important;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20420%20720%27%3E%3Cg%20fill%3D%27%238fd0a0%27%20opacity%3D%27.5%27%20transform%3D%27translate%28215%2C120%29%20scale%281.9%29%27%3E%3Cpath%20d%3D%27M18%2062c20-4%2040-22%2052-44%2014%208%2022%2022%2020%2038-14-4-24-2-32%204%206%208%204%2018-4%2024-10%208-26%202-36-22Z%27%2F%3E%3Ccircle%20cx%3D%2774%27%20cy%3D%2716%27%20r%3D%278%27%2F%3E%3Cpath%20d%3D%27M81%2014l12%204-12%205c1-3%201-6%200-9Z%27%2F%3E%3Cpath%20d%3D%27M30%2078c14%206%2034%202%2046-12-4%2016-22%2026-38%2022-6-2-9-6-8-10Z%27%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%27%237cb98a%27%20stroke-width%3D%273%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20opacity%3D%27.6%27%3E%3Cpath%20d%3D%27M300%20205q14%2010%2028%204M314%20200l4%2012M328%20204l-2%2012%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M120%20720c40-70%20120-96%20190-78%2050%2013%2086%2040%20110%2078Z%27%20fill%3D%27%23a9dcb2%27%20opacity%3D%27.55%27%2F%3E%3Cg%20fill%3D%27%238fd0a0%27%20opacity%3D%27.65%27%3E%3Cpath%20d%3D%27M292%20470h10v-26h16v-10h-16v-18h-10v18h-16v10h16Z%27%2F%3E%3Cpath%20d%3D%27M238%20640V540l59-52%2059%2052v100Z%27%2F%3E%3Cpath%20d%3D%27M196%20640v-62l24-20%2018%2016v66Z%27%2F%3E%3Cpath%20d%3D%27M356%20640v-66l18-16%2024%2020v62Z%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%23f4f8e9%27%20opacity%3D%27.85%27%3E%3Cpath%20d%3D%27M284%20640v-44a13%2013%200%200%201%2026%200v44Z%27%2F%3E%3Cpath%20d%3D%27M288%20540a9%2012%200%200%201%2018%200v18h-18Z%27%2F%3E%3Cpath%20d%3D%27M208%20612a7%209%200%200%201%2014%200v14h-14Z%27%2F%3E%3Cpath%20d%3D%27M372%20612a7%209%200%200%201%2014%200v14h-14Z%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M0%20650c70-34%20140%2016%20220-8%2070-21%20140-4%20200%2026v52H0Z%27%20fill%3D%27%23bfe8c6%27%20opacity%3D%27.6%27%2F%3E%3Cpath%20d%3D%27M0%20688c80-30%20150%2012%20230-8%2066-17%20130-2%20190%2024v16H0Z%27%20fill%3D%27%2393d6a4%27%20opacity%3D%27.55%27%2F%3E%3C%2Fsvg%3E"),linear-gradient(180deg,#fbfaf0 0%,#f3f8e4 45%,#e2f3d8 100%)!important;background-repeat:no-repeat,no-repeat!important;background-position:right bottom,center!important;background-size:min(430px,110%) auto,cover!important;padding-left:14px;padding-right:14px}
+#s-churchchat .daychip span{background:rgba(255,255,255,.95);color:#475569;border-radius:999px;padding:7px 20px;font-size:14px;font-weight:600;box-shadow:0 2px 8px rgba(60,55,35,.12)}
+/* ---- white bubbles, sender avatar + name ---- */
+#s-churchchat .msg{margin-top:14px;gap:10px;align-items:flex-start;padding:0}
+#s-churchchat .msg>.avatar{width:48px;height:48px;flex:none;font-size:17px;box-shadow:0 3px 10px rgba(60,55,35,.18)}
+#s-churchchat .msgcol{max-width:min(76%,560px)}
+#s-churchchat .bubble,#s-churchchat .bubble.me{background:#fff!important;border-radius:20px!important;padding:11px 16px 9px!important;font-size:17px;line-height:1.4;color:#0d1f2d;box-shadow:0 3px 12px rgba(60,55,35,.13)}
+#s-churchchat .bubble::before,#s-churchchat .bubble::after{display:none!important}
+#s-churchchat .bubble .who{display:block;font-size:16px;font-weight:800;color:#0a7a33;margin-bottom:2px}
+#s-churchchat .bubble .who+br{display:none}
+#s-churchchat .bubble .tm{display:block;text-align:right;margin:2px 0 0;font-size:13px;color:#64748b}
+#s-churchchat .bubble .tm .ticks{color:#22a355}
+#s-churchchat .voicebubble{background:#fff;border-radius:20px!important;box-shadow:0 3px 12px rgba(60,55,35,.13)}
+/* + Reply visible under last message, like screenshot */
+#s-churchchat .reactrow{margin-top:8px;gap:10px;align-items:center}
+#s-churchchat .msg:last-child .reactrow [data-add-react]{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#0d1f2d;font-size:20px;box-shadow:0 3px 10px rgba(60,55,35,.16)}
+#s-churchchat .msg:last-child .replybtn{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.85);border-radius:999px;padding:10px 18px;font-size:15px;font-weight:700;color:#14532d;box-shadow:0 3px 10px rgba(60,55,35,.12)}
+/* ---- big category pills ---- */
+#ap51Cats{background:transparent;border:0;box-shadow:none;border-radius:0;padding:8px 12px 4px;margin:2px 0 0}
+.ap51-grid{gap:10px;padding:2px}
+.ap51-cat{background:#fff;border:2px solid transparent;border-radius:999px;padding:15px 20px;gap:9px;box-shadow:0 4px 14px rgba(60,55,35,.14);color:#0d1f2d}
+.ap51-cat .ic{font-size:24px}
+.ap51-cat b{font-size:16px;font-weight:700}
+.ap51-cat.on{background:#fff;border-color:#22a355;color:#0d1f2d;box-shadow:0 4px 14px rgba(34,163,85,.25)}
+.ap51-cat .tick{display:none!important}
+.ap51-seemore,.ap51-seeless{background:#fff;border-radius:999px;padding:15px 20px;font-size:16px;font-weight:700;color:#0d1f2d;box-shadow:0 4px 14px rgba(60,55,35,.14)}
+.ap51-seemore::before{content:"📖 ";font-size:20px}
+#ap51Cats.expanded{background:rgba(255,255,255,.75);border-radius:26px;margin:2px 10px 0;padding:12px}
+#ap51Cats.expanded .ap51-cat{padding:11px 15px}
+#ap51Cats.expanded .ap51-cat .ic{font-size:19px}
+#ap51Cats.expanded .ap51-cat b{font-size:14.5px}
+/* pastoral request thread: same white bubbles */
+.ap50-bubble,.ap50-msgrow.me .ap50-bubble{background:#fff;border-radius:20px;padding:11px 16px 9px;font-size:16.5px;color:#0d1f2d;box-shadow:0 3px 12px rgba(60,55,35,.13)}
+.ap50-msgav{width:42px;height:42px}
+/* ---- composer like screenshot ---- */
+#s-churchchat .composer{background:transparent;padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));gap:10px}
+#s-churchchat .composer .field{background:#fff;border:0;border-radius:999px;box-shadow:0 4px 16px rgba(60,55,35,.16);min-height:62px;padding:0 12px 0 7px;gap:2px}
+#s-churchchat .composer .field .plusbtn{width:46px;height:46px;flex:none;border-radius:50%;background:#e3f2e4;color:#0a7a33;display:inline-flex;align-items:center;justify-content:center}
+#s-churchchat .composer .field .plusbtn .ic{width:24px;height:24px}
+#s-churchchat .composer input{font-size:16.5px;padding:0 6px}
+#s-churchchat .composer input::placeholder{color:#7c8a99}
+#s-churchchat .composer .field .iconbtn{width:40px;height:46px;flex:none;color:#1e293b}
+#s-churchchat .composer .field .iconbtn .ic{width:25px;height:25px}
+#s-churchchat .composer .micbtn,#s-churchchat .composer .sendbtn{width:62px;height:62px;flex:none;border-radius:50%;background:linear-gradient(145deg,#16a34a,#067a33);color:#fff;box-shadow:0 5px 16px rgba(6,122,51,.4)}
+#s-churchchat .composer .micbtn .ic,#s-churchchat .composer .sendbtn .ic{width:28px;height:28px}
+@media(max-width:380px){#s-churchchat .composer .field .iconbtn{width:34px}.ch-name{font-size:19px}}
+@media(min-width:1024px){
+ #ap51Banner{top:166px;left:30px;right:30px}
+ .chat-topdock{top:166px}
+ #chatHead.is-typing~.chat-topdock{top:190px}
+ #chatHead.show-actions~.chat-topdock,#chatHead.is-live~.chat-topdock{top:246px}
+ #s-churchchat .chatbg{padding-top:224px}
+ #chatHead.is-typing~.chatbg{padding-top:248px}
+ #chatHead.show-actions~.chatbg,#chatHead.is-live~.chatbg{padding-top:304px}
+ #ap51Cats{padding:8px 26px 4px}
+ #s-churchchat .composer{padding:8px 26px 16px}
+}
+</style>
+<script id="apFix65js">
+/* v65 composer: paperclip attach + video buttons inside the pill,
+   like Allan's screenshot. Gate guard already covers #chatForm. */
+(function(){
+ function add(){
+  var field=document.querySelector('#chatForm .field');
+  var emoji=document.getElementById('emojiBtn');
+  if(!field||!emoji||document.getElementById('ap65Clip'))return;
+  var clip=document.createElement('button');
+  clip.type='button';clip.id='ap65Clip';clip.className='iconbtn';
+  clip.setAttribute('aria-label','Attach a photo, verse or document');
+  clip.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 12.5-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 8.7"/></svg>';
+  clip.addEventListener('click',function(){var w=document.getElementById('attachWrap');if(w)w.classList.add('show');});
+  var vid=document.createElement('button');
+  vid.type='button';vid.id='ap65Video';vid.className='iconbtn';
+  vid.setAttribute('aria-label','Record a video message');
+  vid.innerHTML='<svg class="ic"><use href="#i-video"/></svg>';
+  vid.addEventListener('click',function(){var f=document.getElementById('fileVideo');if(f)f.click();});
+  emoji.after(clip);clip.after(vid);
+ }
+ add();document.addEventListener('DOMContentLoaded',add);
+ setInterval(function(){
+  add();
+  var input=document.getElementById('chatInput');if(!input)return;
+  ['ap65Clip','ap65Video'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!!input.disabled;});
+ },700);
+ window.__apFix65=true;
+})();
+</script>
 </body>
 </html>

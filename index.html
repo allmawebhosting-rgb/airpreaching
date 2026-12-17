@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v75';
+window.__AP_VERSION='v76';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21442,5 +21442,99 @@ window.__apFix60=true;
 #s-churchchat .msg.me .reactrow{justify-content:flex-end!important}
 #s-churchchat .msg.me .voicebubble{border-radius:18px 18px 6px 18px!important}
 </style>
+<style id="apFix76css">
+/* v76 Allan: chats normal colours - sender pale green, recipient
+   white, clean. Pastor side: banner shows member category. */
+#s-churchchat .msg:not(.me) .bubble{background:#fff!important;color:#111!important}
+#s-churchchat .msg.me .bubble{background:#E7FFDB!important;color:#111!important}
+.ap50-bubble{background:#fff;color:#111}
+.ap50-msgrow.me .ap50-bubble{background:#E7FFDB;color:#111}
+#ap51Cats.ap76-pastor{display:none!important}
+#ap51Banner.ap76-pastor #ap51Change{display:none!important}
+</style>
+<script id="apFix76js">
+/* v76 pastor side: when a pastor opens a member chat he sees the
+   category the MEMBER chose (tagged on their message), not a
+   chooser. No chips, no Change, composer unlocked - reply normal.
+   Chats-list category pill persists even after pastor replies
+   (latest tagged message per conversation, cached). */
+(function(){
+'use strict';
+var CATS={prayer:{label:'Prayer',icon:'🙏'},counselling:{label:'Personal counselling',icon:'🕊️'},marriage:{label:'Marriage',icon:'💍'},family:{label:'Family',icon:'🏠'},guidance:{label:'Spiritual guidance',icon:'✝️'},bible:{label:'Bible teaching',icon:'📖'},appointment:{label:'Appointment',icon:'📅'},hospital:{label:'Hospital visit',icon:'🏥'},homevisit:{label:'Home visit',icon:'🚪'},confession:{label:'Confession',icon:'🤲'},testimony:{label:'Testimony',icon:'✨'},general:{label:'General',icon:'💬'}};
+var catByConv={},queried=false;
+function iAmPastor(){return !!(window.profile&&(profile.account_type==='pastor'||profile.account_type==='leader'||profile.account_type==='team'||profile.is_admin))}
+function catOf(m){return m&&m.reactions&&m.reactions._cat&&CATS[m.reactions._cat.cat]?m.reactions._cat.cat:null}
+function remember(id,cat){if(!id||!cat)return;catByConv[id]=cat;
+ try{localStorage.setItem('ap76cat:'+id,cat)}catch(e){}}
+function cached(id){if(catByConv[id])return catByConv[id];
+ try{var c=localStorage.getItem('ap76cat:'+id);if(CATS[c])return c}catch(e){}
+ return null}
+async function loadCats(){
+ if(queried||!window.sb||!window.me)return;queried=true;
+ try{
+  var r=await sb.from('messages').select('conversation_id,reactions,created_at')
+   .order('created_at',{ascending:false}).limit(600);
+  (r.data||[]).forEach(function(m){
+   var c=catOf(m);
+   if(c&&!catByConv[m.conversation_id])remember(m.conversation_id,c);});
+ }catch(e){}
+}
+function decorateRows(){
+ document.querySelectorAll('#chatList .chatrow[data-conv-id]').forEach(function(row){
+  var id=row.getAttribute('data-conv-id');
+  var last=(window.lastMsgs||{})[id];
+  var cat=catOf(last)||cached(id);
+  if(cat)remember(id,cat);
+  if(!cat)return;
+  var pill=row.querySelector('.ap60-pill');
+  if(!pill){var b=row.querySelector('.main b');if(!b)return;
+   pill=document.createElement('span');b.appendChild(pill);}
+  var cls='ap60-pill '+cat,txt=CATS[cat].icon+' '+CATS[cat].label;
+  if(pill.className!==cls)pill.className=cls;
+  if(pill.textContent!==txt)pill.textContent=txt;
+ });
+}
+function apply(){
+ loadCats();decorateRows();
+ var sec=document.getElementById('s-churchchat');
+ var c=window.currentConv;
+ var banner=document.getElementById('ap51Banner');
+ var cats=document.getElementById('ap51Cats');
+ if(!sec||!c||!banner)return;
+ var pastorView=iAmPastor()&&sec.classList.contains('active')&&
+  (c.kind==='direct'||c.kind==='pastor');
+ banner.classList.toggle('ap76-pastor',!!pastorView);
+ if(cats)cats.classList.toggle('ap76-pastor',!!pastorView);
+ if(!pastorView)return;
+ /* member's chosen category: latest tagged incoming message */
+ var msgs=window.currentMsgs||[],found=null,author='';
+ for(var i=msgs.length-1;i>=0;i--){
+  var cc=catOf(msgs[i]);
+  if(cc&&String(msgs[i].sender_profile_id)!==String(window.me&&me.id)){
+   found=cc;author=msgs[i].author||'';break;}
+ }
+ if(found)remember(c.id,found);
+ var cat=found||cached(c.id);
+ var bt=document.getElementById('ap51BannerText');
+ if(cat&&bt){
+  banner.classList.add('show');
+  var txt=CATS[cat].icon+' '+CATS[cat].label+(author?' • from '+author:'');
+  if(bt.textContent!==txt)bt.textContent=txt;
+ }else{
+  banner.classList.remove('show');
+ }
+ /* reply normal: never locked for pastor */
+ var form=document.getElementById('chatForm');
+ var input=document.getElementById('chatInput');
+ if(form)form.classList.remove('ap60-locked');
+ if(input){input.disabled=false;input.placeholder='Tap a message...';}
+ ['attachBtn','emojiBtn','micBtn'].forEach(function(id){
+  var b=document.getElementById(id);if(b)b.disabled=false;});
+ if(form){var send=form.querySelector('.sendbtn');if(send)send.disabled=false;}
+}
+setInterval(apply,300);apply();
+window.__apFix76=true;
+})();
+</script>
 </body>
 </html>

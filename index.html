@@ -10164,7 +10164,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v82';
+window.__AP_VERSION='v83';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21627,7 +21627,17 @@ function gen(name,kind){
     registry guarantees no two different people/groups/churches
     share the same photo; same identity always same photo. */
  kind=(kind==='church'||kind==='group')?kind:'user';
- var clean=String(name||'AirPreaching').toLowerCase().replace(/\s+/g,' ').trim();
+ /* v83 stabilise: one assignment per identity, cached in memory.
+    Competing sweeps derived name variants (Allan/allma, Sarah/
+    Pastor Sarah Namono) and kept swapping two photos. Normalise
+    hard here so every caller resolves to the same identity. */
+ var clean=String(name||'AirPreaching').toLowerCase().replace(/[.…]+$/,'')
+  .replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+ if(kind==='user')clean=clean.replace(/^(pastor|rev|reverend|dr|mr|mrs|miss|bishop|elder|deacon|apostle|prophet|evangelist)\s+/,'').trim();
+ if(!clean)clean='airpreaching';
+ var cacheKey=kind+':'+clean;
+ if(window.__ap83PhotoCache&&window.__ap83PhotoCache[cacheKey])
+  return window.__ap83PhotoCache[cacheKey];
  if(kind==='user')clean=clean.replace(/^(pastor|rev\.?|reverend|dr\.?|mr\.?|mrs\.?|miss|bishop|elder|deacon|apostle|prophet|evangelist)\s+/,'').replace(/[.…]+$/,'').trim();
  var h=hash(clean+'|'+kind+'|v81');
  var prefix,preferred;
@@ -21646,10 +21656,47 @@ function gen(name,kind){
   var female=FEMALE[first]===1?true:MALE[first]===1?false:((h>>>4)%2===0);
   prefix='user-'+(female?'f':'m');preferred=(h%18)+1;
  }
- var reg={};
- try{reg=JSON.parse(localStorage.getItem('ap81-photo-reg')||'{}')||{}}catch(e){reg={}}
+ if(!window.__ap83PhotoReg){
+  try{window.__ap83PhotoReg=JSON.parse(localStorage.getItem('ap81-photo-reg')||'{}')||{}}
+  catch(e){window.__ap83PhotoReg={}}
+ }
+ var reg=window.__ap83PhotoReg;
+ if(!window.__ap83RegMerged){
+  /* v83 migration: registries saved before today may already hold
+     two entries (two photos) for name variants of one person.
+     Merge them to a single photo once, deterministically. */
+  window.__ap83RegMerged=true;
+  var changed=false;
+  Object.keys(reg).sort().forEach(function(k){
+   var m=k.match(/^(user-[fm]):(.+)$/);if(!m)return;
+   Object.keys(reg).sort().forEach(function(k2){
+    if(k2===k||k2.indexOf(m[1]+':')!==0)return;
+    var other=k2.slice(m[1].length+1);
+    if(other.indexOf(m[2]+' ')===0&&reg[k2]!==reg[k]){
+     reg[k2]=reg[k];changed=true;
+    }
+   });
+  });
+  if(changed)try{localStorage.setItem('ap81-photo-reg',JSON.stringify(reg))}catch(e){}
+ }
  var id=prefix+':'+clean;
- if(reg[id])return 'assets/avatars/'+prefix+'-'+reg[id]+'.jpg';
+ if(!reg[id]&&kind==='user'){
+  /* merge name variants of the same person: "sarah" vs
+     "sarah namono" must be one photo, never two alternating */
+  var firstTok=clean.split(' ')[0],alias=null;
+  Object.keys(reg).sort().forEach(function(k){
+   if(alias||k.indexOf(prefix+':')!==0)return;
+   var other=k.slice(prefix.length+1);
+   if(other===firstTok||other.indexOf(clean+' ')===0||
+      clean.indexOf(other+' ')===0)alias=k;
+  });
+  if(alias)reg[id]=reg[alias];
+ }
+ if(reg[id]){
+  var hit='assets/avatars/'+prefix+'-'+reg[id]+'.jpg';
+  (window.__ap83PhotoCache=window.__ap83PhotoCache||{})[cacheKey]=hit;
+  return hit;
+ }
  var used={};
  Object.keys(reg).forEach(function(k){
   if(k.indexOf(prefix+':')===0)used[reg[k]]=1;});
@@ -21661,7 +21708,9 @@ function gen(name,kind){
  if(!chosen)chosen=preferred; /* pool exhausted: >18 same category */
  reg[id]=chosen;
  try{localStorage.setItem('ap81-photo-reg',JSON.stringify(reg))}catch(e){}
- return 'assets/avatars/'+prefix+'-'+chosen+'.jpg';
+ var out='assets/avatars/'+prefix+'-'+chosen+'.jpg';
+ (window.__ap83PhotoCache=window.__ap83PhotoCache||{})[cacheKey]=out;
+ return out;
 }
 window.apGenAvatar=gen;window.__apPhotoAvatar=gen;
 function cleanName(t){return String(t||'').replace(/\s+/g,' ')
@@ -21718,11 +21767,9 @@ function decorate(){
   if(dot)el.insertBefore(im,dot);else el.appendChild(im);
  }catch(e){}});
 }
-var pending=null;
-function schedule(){if(pending)return;
- pending=setTimeout(function(){pending=null;decorate()},220)}
-new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
-setInterval(decorate,1500);decorate();
+/* v83: v77 decorate disabled - it competed with the v82 sweep,
+   deriving different name variants and swapping photos back and
+   forth. The v82 sweep below is now the ONLY avatar assigner. */
 /* smooth scrolling: pause expensive paint while a finger scrolls */
 var idle=null;
 document.addEventListener('scroll',function(){
@@ -21960,11 +22007,8 @@ function refresh(){
   el.appendChild(im);
  }catch(e){}});
 }
-var pending=null;
-function schedule(){if(pending)return;
- pending=setTimeout(function(){pending=null;refresh()},200)}
-new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
-setInterval(refresh,900);refresh();
+/* v83: v79 refresh disabled for the same reason - single assigner
+   (v82 sweep) only, so no photo can alternate between two. */
 window.__apFix79=true;window.__apFix80=true;
 })();
 </script>
@@ -22046,7 +22090,19 @@ function kindFor(el,name){
  return 'user';
 }
 var SEL='.avatar:not(.broadcastav),.pa-av,.ap50-av,.ap50-msgav,.vc-av,.ca-logo,.av,.ave,.ave2';
+/* v83: preload the whole photo pool once so a swap never flashes,
+   and lock each element to its assigned identity+photo. */
+var preloaded={};
+['church','group','user-m','user-f'].forEach(function(p){
+ for(var i=1;i<=18;i++){
+  var u='assets/avatars/'+p+'-'+i+'.jpg';
+  if(!preloaded[u]){var im0=new Image();im0.decoding='async';im0.src=u;preloaded[u]=im0;}
+ }
+});
+var sweeping=false;
 function sweep(){
+ if(sweeping)return;sweeping=true;
+ try{
  if(typeof window.__apPhotoAvatar!=='function')return;
  document.querySelectorAll(SEL).forEach(function(el){try{
   var r=el.getBoundingClientRect();
@@ -22054,6 +22110,11 @@ function sweep(){
   var name=nameFor(el),kind=kindFor(el,name);
   if(!name)return;
   var src=window.__apPhotoAvatar(name,kind);
+  var lockKey=kind+':'+name.toLowerCase();
+  if(el.dataset.ap83===lockKey+'|'+src){
+   var cur=el.querySelector('img.ap77-gen');
+   if(cur&&cur.getAttribute('src')===src)return; /* locked, stable */
+  }
   var head=(el.id==='chatHeadAvatar'||el.id==='ctxAvatar');
   var imgs=el.querySelectorAll('img');
   var real=null,gen=null;
@@ -22063,7 +22124,7 @@ function sweep(){
    else if(s2)real=im;});
   /* real uploaded photo wins, except header/details where a stock
      icon/data image hid the identity's own unique photo */
-  if(real&&!head){el.dataset.ap82='photo';return}
+  if(real&&!head){el.dataset.ap82='photo';el.dataset.ap83=lockKey+'|photo';return}
   if(gen&&gen.getAttribute('src')===src&&!real)return;
   el.querySelectorAll('.clip').forEach(function(x){x.remove()});
   Array.prototype.slice.call(el.childNodes).forEach(function(n){
@@ -22074,16 +22135,32 @@ function sweep(){
    gen.alt='';gen.decoding='async';el.appendChild(gen);}
   if(gen.getAttribute('src')!==src)gen.src=src;
   el.dataset.ap77=kind+':'+name;el.dataset.ap82=kind+':'+name;
+  el.dataset.ap83=lockKey+'|'+src;
   var cs=getComputedStyle(el);
   if(cs.position==='static')el.style.position='relative';
   el.style.overflow='hidden';
  }catch(e){}});
+ }finally{sweeping=false;}
 }
 var pending=null;
-function schedule(){if(pending)return;
+function schedule(muts){
+ if(sweeping)return; /* ignore mutations our own sweep caused */
+ /* ignore batches that only touch generated avatar images */
+ var relevant=false;
+ (muts||[]).forEach(function(m){
+  Array.prototype.forEach.call(m.addedNodes||[],function(n){
+   if(n.nodeType===1&&!(n.tagName==='IMG'&&n.classList.contains('ap77-gen')))
+    relevant=true;
+  });
+  if(m.removedNodes&&m.removedNodes.length)relevant=true;
+ });
+ if(muts&&muts.length&&!relevant)return;
+ if(pending)return;
  pending=setTimeout(function(){pending=null;sweep()},180)}
 new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
-setInterval(sweep,800);sweep();
+/* v83: no setInterval re-sweep - it re-derived identities on a
+   timer and was half the flicker. Observer + initial sweep only. */
+sweep();
 window.__apFix82=true;window.__apSweep82=sweep;
 })();
 </script>

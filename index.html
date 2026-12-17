@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v73';
+window.__AP_VERSION='v74';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21407,6 +21407,12 @@ window.__apFix60=true;
 .ap50-bubble{font-size:17.5px;line-height:1.32;padding:7px 12px 8px;border-radius:18px 18px 18px 6px}
 .ap50-msgrow.me .ap50-bubble{background:#E7FFDB;border-radius:18px 18px 6px 18px}
 @media(max-width:360px){#s-churchchat .bubble,#s-churchchat .bubble.me{font-size:17px!important}}
+</style>
+<style id="apFix74css">
+/* v74 Allan: like second photo - no gold border lines around categories/composer */
+#ap51Cats,#ap51Cats.ap60-need,#ap51Cats.flash,.ap50-cats,#ap52Quick{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
+#s-churchchat .composer{border:0!important;border-top:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
+#ap51Cats.expanded,.ap50-cats.expanded{background:transparent!important}
 </style>
 </body>
 </html>

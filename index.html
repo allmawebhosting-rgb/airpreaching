@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v72';
+window.__AP_VERSION='v73';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21392,6 +21392,21 @@ window.__apFix60=true;
  #ap51Cats:not(.expanded) .ap51-cat b,#ap51Cats:not(.expanded) .ap51-seemore{font-size:13.5px}
  #s-churchchat .composer{padding:7px 26px 14px}
 }
+</style>
+<style id="apFix73css">
+/* v73 Allan Telegram screenshot: bubble size + font like that */
+#s-churchchat .msg{margin-top:6px;gap:8px}
+#s-churchchat .msgcol{max-width:min(82%,560px)}
+#s-churchchat .bubble,#s-churchchat .bubble.me{background:#fff!important;border:0!important;border-radius:18px 18px 18px 6px!important;padding:7px 12px 8px!important;font-size:17.5px!important;line-height:1.32!important;min-width:0!important;color:#111;box-shadow:0 1px 2px rgba(60,55,35,.14)}
+#s-churchchat .bubble.me{background:#E7FFDB!important;border-radius:18px 18px 6px 18px!important}
+#s-churchchat .bubble .who{font-size:14px;margin-bottom:1px}
+#s-churchchat .bubble .tm{float:right;display:inline-block;text-align:right;margin:10px 0 -3px 12px;font-size:12.5px;font-weight:500;color:#7a8a7d}
+#s-churchchat .bubble.me .tm{color:#5da86b}
+#s-churchchat .bubble .tm .ticks{display:inline;color:#35b558;letter-spacing:-3px;margin-left:4px}
+#s-churchchat .voicebubble{border-radius:18px 18px 18px 6px!important;font-size:17px}
+.ap50-bubble{font-size:17.5px;line-height:1.32;padding:7px 12px 8px;border-radius:18px 18px 18px 6px}
+.ap50-msgrow.me .ap50-bubble{background:#E7FFDB;border-radius:18px 18px 6px 18px}
+@media(max-width:360px){#s-churchchat .bubble,#s-churchchat .bubble.me{font-size:17px!important}}
 </style>
 </body>
 </html>

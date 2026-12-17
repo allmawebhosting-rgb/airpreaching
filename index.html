@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v69';
+window.__AP_VERSION='v70';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21246,5 +21246,17 @@ window.__apFix60=true;
  window.__apFix69=true;
 })();
 </script>
+
+<style id="apFix70css">
+/* v70 Allan: like reference but reduce green in background.
+   Chat mostly cream/white, dove/church/waves very light green,
+   header transparent fog. Layout/chips/composer unchanged. */
+#s-churchchat{background-color:#fdfbf3!important;background-image:linear-gradient(180deg,#fffefa 0%,#fdfbf2 55%,#f7f9ef 100%)!important}
+#s-churchchat .chathead{background:transparent!important;background-color:transparent!important}
+#s-churchchat .chathead::before{background:linear-gradient(180deg,rgba(255,254,248,.96) 0%,rgba(253,251,242,.78) 42%,rgba(250,249,238,.42) 72%,rgba(250,249,238,0) 100%);-webkit-backdrop-filter:blur(18px) saturate(1.08);backdrop-filter:blur(18px) saturate(1.08)}
+#s-churchchat #chatScroll{background-color:#fdfbf3!important;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20420%20720%27%3E%3Cg%20fill%3D%27%23a8d8b4%27%20opacity%3D%27.20%27%20transform%3D%27translate%28215%2C120%29%20scale%281.9%29%27%3E%3Cpath%20d%3D%27M18%2062c20-4%2040-22%2052-44%2014%208%2022%2022%2020%2038-14-4-24-2-32%204%206%208%204%2018-4%2024-10%208-26%202-36-22Z%27%2F%3E%3Ccircle%20cx%3D%2774%27%20cy%3D%2716%27%20r%3D%278%27%2F%3E%3Cpath%20d%3D%27M81%2014l12%204-12%205c1-3%201-6%200-9Z%27%2F%3E%3Cpath%20d%3D%27M30%2078c14%206%2034%202%2046-12-4%2016-22%2026-38%2022-6-2-9-6-8-10Z%27%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%27%239cc7a6%27%20stroke-width%3D%273%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20opacity%3D%27.25%27%3E%3Cpath%20d%3D%27M300%20205q14%2010%2028%204M314%20200l4%2012M328%20204l-2%2012%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M120%20720c40-70%20120-96%20190-78%2050%2013%2086%2040%20110%2078Z%27%20fill%3D%27%23c4e6cb%27%20opacity%3D%27.22%27%2F%3E%3Cg%20fill%3D%27%23a8d8b4%27%20opacity%3D%27.26%27%3E%3Cpath%20d%3D%27M292%20470h10v-26h16v-10h-16v-18h-10v18h-16v10h16Z%27%2F%3E%3Cpath%20d%3D%27M238%20640V540l59-52%2059%2052v100Z%27%2F%3E%3Cpath%20d%3D%27M196%20640v-62l24-20%2018%2016v66Z%27%2F%3E%3Cpath%20d%3D%27M356%20640v-66l18-16%2024%2020v62Z%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%23fdfbf3%27%20opacity%3D%27.9%27%3E%3Cpath%20d%3D%27M284%20640v-44a13%2013%200%200%201%2026%200v44Z%27%2F%3E%3Cpath%20d%3D%27M288%20540a9%2012%200%200%201%2018%200v18h-18Z%27%2F%3E%3Cpath%20d%3D%27M208%20612a7%209%200%200%201%2014%200v14h-14Z%27%2F%3E%3Cpath%20d%3D%27M372%20612a7%209%200%200%201%2014%200v14h-14Z%27%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%27M0%20650c70-34%20140%2016%20220-8%2070-21%20140-4%20200%2026v52H0Z%27%20fill%3D%27%23d7efdb%27%20opacity%3D%27.28%27%2F%3E%3Cpath%20d%3D%27M0%20688c80-30%20150%2012%20230-8%2066-17%20130-2%20190%2024v16H0Z%27%20fill%3D%27%23bfe4c7%27%20opacity%3D%27.22%27%2F%3E%3C%2Fsvg%3E"),linear-gradient(180deg,#fffefa 0%,#fdfbf2 48%,#f4f8ec 100%)!important;background-repeat:no-repeat,no-repeat!important;background-position:right bottom,center!important;background-size:min(430px,110%) auto,cover!important}
+#ap51Banner{background:linear-gradient(90deg,#eef7e9,#f5faf0);border-color:#dcebd8}
+#ap51Cats.expanded{background:rgba(255,255,255,.88)}
+</style>
 </body>
 </html>

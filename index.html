@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v63';
+window.__AP_VERSION='v64';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20924,72 +20924,5 @@ window.__apFix60=true;
 .ap52-q span{font-size:20px;margin-bottom:3px}
 @media(min-width:1024px){#ap51Banner{left:24px;right:24px}#ap51Cats{margin:6px 24px 2px}#ap52Quick{margin:6px 24px 2px}}
 </style>
-<style id="apFix63css">
-/* v63 Allan: a message sent with a category appears with it — small
-   category pill inside/on every tagged bubble. */
-.ap63-cat{display:inline-flex;align-items:center;gap:4px;width:fit-content;
- padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;
- line-height:1.5;white-space:nowrap;margin:0 0 5px}
-.ap63-cat.prayer{background:#DFF3E2;color:#0B6B3A}
-.ap63-cat.counselling,.ap63-cat.marriage,.ap63-cat.family,.ap63-cat.confession{background:#DCEBFA;color:#1D5FA8}
-.ap63-cat.appointment,.ap63-cat.hospital,.ap63-cat.homevisit{background:#E9DEF8;color:#6B3FA0}
-.ap63-cat.guidance,.ap63-cat.bible,.ap63-cat.general{background:#FBF0CF;color:#8A6D1F}
-.ap63-cat.testimony{background:#FDEBC8;color:#8A6D1A}
-#s-churchchat .voicebubble{flex-wrap:wrap}
-#s-churchchat .voicebubble .ap63-cat{flex:0 0 100%;margin-bottom:2px}
-#s-churchchat .videocard{position:relative}
-#s-churchchat .videocard .ap63-cat{position:absolute;top:8px;left:8px;z-index:2;margin:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-#s-churchchat .doccard{flex-wrap:wrap}
-#s-churchchat .doccard .ap63-cat{flex:0 0 100%;margin-bottom:2px}
-#s-churchchat .msg.me .ap63-cat{margin-left:auto}
-#s-churchchat .bubble .ap63-cat{display:flex}
-</style>
-<script id="apFix63js">
-/* v63: decorate every category-tagged message (reactions._cat from
-   v60) with its category pill inside/on the bubble — text, voice,
-   video, photo and document — so pastor and member both see the
-   category the message was sent under. */
-(function(){
-'use strict';
-var CATS={prayer:{label:'Prayer',icon:'🙏'},
- counselling:{label:'Personal counselling',icon:'🕊️'},
- marriage:{label:'Marriage',icon:'💍'},family:{label:'Family',icon:'🏠'},
- guidance:{label:'Spiritual guidance',icon:'✝️'},
- bible:{label:'Bible teaching',icon:'📖'},
- appointment:{label:'Appointment',icon:'📅'},
- hospital:{label:'Hospital visit',icon:'🏥'},
- homevisit:{label:'Home visit',icon:'🚪'},
- confession:{label:'Confession',icon:'🤲'},
- testimony:{label:'Testimony',icon:'✨'},general:{label:'General',icon:'💬'}};
-function msgs(){
- if(window.currentMsgs&&window.currentMsgs.length)return window.currentMsgs;
- try{return currentMsgs||[]}catch(e){return[]}
-}
-function decorate(){
- var byId={};
- msgs().forEach(function(m){byId[String(m.id)]=m});
- document.querySelectorAll('#realMsgs .msg[data-msg-id]').forEach(function(row){
-  var m=byId[row.getAttribute('data-msg-id')];
-  var tag=m&&m.reactions&&m.reactions._cat;
-  var cat=tag&&CATS[tag.cat]?tag.cat:null;
-  var pill=row.querySelector('.ap63-cat');
-  if(!cat){if(pill)pill.remove();return}
-  if(!pill){
-   var target=row.querySelector('.bubble,.voicebubble,.videocard,.doccard,.sticker');
-   if(!target)return;
-   pill=document.createElement('span');
-   target.insertBefore(pill,target.firstChild);
-  }
-  var cls='ap63-cat '+cat;
-  var txt=CATS[cat].icon+' '+(tag.label||CATS[cat].label);
-  if(pill.className!==cls)pill.className=cls;
-  if(pill.textContent!==txt)pill.textContent=txt;
- });
-}
-setInterval(decorate,400);
-decorate();
-window.__apFix63=true;
-})();
-</script>
 </body>
 </html>

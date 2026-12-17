@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v74';
+window.__AP_VERSION='v75';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21413,6 +21413,34 @@ window.__apFix60=true;
 #ap51Cats,#ap51Cats.ap60-need,#ap51Cats.flash,.ap50-cats,#ap52Quick{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
 #s-churchchat .composer{border:0!important;border-top:0!important;outline:none!important;box-shadow:none!important;background:transparent!important}
 #ap51Cats.expanded,.ap50-cats.expanded{background:transparent!important}
+</style>
+<style id="apFix75css">
+/* v75 Allan: profile pictures a little bigger, no green dots on
+   message avatars, own messages right pale-green, replies left
+   white with avatar (was all-left from v67 reference). */
+/* bigger avatars: message 38->45, header 56->62, pastoral 36->43 */
+#s-churchchat .msg>.avatar{width:45px;height:45px;font-size:16px}
+#s-churchchat .chathead .ch-avatar{width:62px;height:62px;font-size:22px}
+.ap50-msgav{width:43px;height:43px}
+/* remove green dots on profile pictures in chat */
+#s-churchchat .msg>.avatar::after{content:none!important;display:none!important}
+#s-churchchat .msg>.avatar .online-dot{display:none!important}
+.ch-avatarwrap::after{content:none!important;display:none!important}
+.ap50-msgav .online-dot{display:none!important}
+/* alignment: replies left white + avatar */
+#s-churchchat .msg{justify-content:flex-start!important;flex-direction:row}
+#s-churchchat .msg:not(.me)>.avatar{order:-1}
+#s-churchchat .msg:not(.me) .bubble{background:#fff!important;border-radius:18px 18px 18px 6px!important}
+#s-churchchat .msg:not(.me) .reactrow{justify-content:flex-start!important}
+/* own right pale green, no avatar on sending side */
+#s-churchchat .msg.me{justify-content:flex-end!important;flex-direction:row}
+#s-churchchat .msg.me>.avatar{display:none!important}
+#s-churchchat .msg.me .msgcol{order:0;align-items:flex-end}
+#s-churchchat .msg.me .bubble,#s-churchchat .msg.me .bubble.me{background:#E7FFDB!important;border-radius:18px 18px 6px 18px!important}
+#s-churchchat .msg.me .bubble .who{display:none!important}
+#s-churchchat .msg.me .bubble .tm .ticks{display:inline!important}
+#s-churchchat .msg.me .reactrow{justify-content:flex-end!important}
+#s-churchchat .msg.me .voicebubble{border-radius:18px 18px 6px 18px!important}
 </style>
 </body>
 </html>

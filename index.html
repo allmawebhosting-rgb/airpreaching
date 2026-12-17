@@ -10130,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v60';
+window.__AP_VERSION='v61';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -19423,6 +19423,12 @@ window.__apFix48=true;
 .ap50-cat.on{background:#EAF7EE;border-color:#0B6B3A}
 .ap50-cat .tick{position:absolute;top:6px;right:6px;width:19px;height:19px;border-radius:50%;background:#0B6B3A;color:#fff;font-size:11px;display:none;align-items:center;justify-content:center;font-weight:800}
 .ap50-cat.on .tick{display:flex}
+.ap50-cats .ap50-extra{display:none}
+.ap50-cats.expanded .ap50-extra{display:block}
+.ap50-seemore,.ap50-seeless{display:block;width:100%;margin-top:10px;background:none;border:0;color:#0B6B3A;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit;padding:6px}
+.ap50-cats .ap50-seeless{display:none}
+.ap50-cats.expanded .ap50-seeless{display:block}
+.ap50-cats.expanded .ap50-seemore{display:none}
 .ap50-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .ap50-actions button{background:#fff;border:1.5px solid #DCE5DC;color:#0B6B3A;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit}
 .ap50-composer{position:sticky;bottom:84px;display:flex;align-items:center;gap:8px;background:#FFFEF7;padding:8px 0 4px;z-index:5}
@@ -19453,6 +19459,19 @@ var CATS={
  testimony:{label:'Testimony',icon:'⭐',keys:['testimony']},
  followup:{label:'Follow-up',icon:'🔄',keys:[]}
 };
+var EXACT={prayer:{label:'Prayer',icon:'🙏'},
+ counselling:{label:'Personal counselling',icon:'🕊️'},
+ marriage:{label:'Marriage',icon:'💍'},
+ family:{label:'Family',icon:'🏠'},
+ guidance:{label:'Spiritual guidance',icon:'✝️'},
+ bible:{label:'Bible teaching',icon:'📖'},
+ appointment:{label:'Appointment',icon:'📅'},
+ hospital:{label:'Hospital visit',icon:'🏥'},
+ homevisit:{label:'Home visit',icon:'🚪'},
+ confession:{label:'Confession',icon:'🤲'},
+ testimony:{label:'Testimony',icon:'✨'},
+ general:{label:'General',icon:'💬'}};
+var PRIMARY=['prayer','counselling','appointment','guidance'];
 var FILTERS=[['all','▦','All'],['prayer','🙏','Prayer Requests'],
  ['counselling','💬','Counselling'],['appointment','📅','Appointments'],
  ['guidance','🧭','Guidance'],['testimony','⭐','Testimonies'],
@@ -19642,7 +19661,7 @@ function renderDetail(){
  var r=d.requests.filter(function(x){
   return String(x.id)===String(d.detailId)})[0];
  if(!r)return;
- var m=meta(r),cat=catKeyOf(r);
+ var m=meta(r),cat=EXACT[meta(r).service_key]?meta(r).service_key:catKeyOf(r);
  var iAmPastor=String(m.pastor_id)===meId()||String(m.assigned_to)===meId();
  var actions='';
  if(iAmPastor){
@@ -19663,19 +19682,23 @@ function renderDetail(){
    '</div>';
  }
  body.innerHTML='<div class="ap50">'+
-  '<div class="ap50-banner">'+CATS[cat].icon+' '+CATS[cat].label+
+  '<div class="ap50-banner">'+EXACT[cat].icon+' '+EXACT[cat].label+
   '<button type="button" data-ap50="change">Change</button></div>'+
   '<div class="ap50-thread">'+
   (d.messages&&d.messages.length?d.messages.map(function(x){
     return msgHtml(x,r)}).join(''):
    '<div class="ap50-empty">No messages yet.</div>')+'</div>'+
-  '<div class="ap50-cats" id="ap50Cats"><h4>Service Category <span>⚙️</span></h4>'+
-  '<div class="ap50-catgrid">'+['prayer','counselling','appointment','guidance']
-   .map(function(c){
-    return '<button type="button" class="ap50-cat'+(cat===c?' on':'')+
+  '<div class="ap50-cats'+(PRIMARY.indexOf(cat)<0?' expanded':'')+
+  '" id="ap50Cats"><h4>Service Category <span>⚙️</span></h4>'+
+  '<div class="ap50-catgrid">'+Object.keys(EXACT).map(function(c){
+    return '<button type="button" class="ap50-cat'+
+     (PRIMARY.indexOf(c)<0?' ap50-extra':'')+(cat===c?' on':'')+
      '" data-ap50="category" data-c="'+c+'"><span class="tick">✓</span>'+
-     '<span class="ic">'+CATS[c].icon+'</span><b>'+CATS[c].label+'</b></button>'
-   }).join('')+'</div></div>'+actions+
+     '<span class="ic">'+EXACT[c].icon+'</span><b>'+EXACT[c].label+'</b></button>'
+   }).join('')+'</div>'+
+  '<button type="button" class="ap50-seemore" data-ap50="seemore">See more ⌄</button>'+
+  '<button type="button" class="ap50-seeless" data-ap50="seeless">See less ⌃</button>'+
+  '</div>'+actions+
   '<div class="ap50-recbar" id="ap50Rec"><span>● Recording voice note…</span>'+
   '<button type="button" data-ap50="rec-stop">Send</button></div>'+
   '<div class="ap50-emojis" id="ap50Emojis">'+
@@ -19757,14 +19780,14 @@ async function setCategory(c){
  var d=D(),r=d.requests.filter(function(x){
   return String(x.id)===String(d.detailId)})[0];
  if(!r)return;
- var key=c==='prayer'?'prayer':c;
- var newMeta=Object.assign({},meta(r),{service_key:key});
+ if(!EXACT[c])return;
+ var newMeta=Object.assign({},meta(r),{service_key:c});
  var res=await sb.from('module_records')
-  .update({meta:newMeta,title:CATS[c].label}).eq('id',r.id).select().limit(1);
+  .update({meta:newMeta,title:EXACT[c].label}).eq('id',r.id).select().limit(1);
  if(res.error){if(window.AP)AP.toast('Could not save category');return}
  var idx=d.requests.findIndex(function(x){return String(x.id)===String(r.id)});
  if(idx>-1)d.requests[idx]=res.data[0];
- if(window.AP)AP.toast('Category: '+CATS[c].label+' ✓');
+ if(window.AP)AP.toast('Category: '+EXACT[c].label+' ✓');
  renderDetail();
 }
 function apply(){
@@ -19815,6 +19838,10 @@ document.addEventListener('click',async function(e){
   else if(act==='change'){
    var cats=document.getElementById('ap50Cats');
    if(cats)cats.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  else if(act==='seemore'||act==='seeless'){
+   var box=document.getElementById('ap50Cats');
+   if(box)box.classList.toggle('expanded',act==='seemore');
   }
   else if(act==='category'){await setCategory(el.getAttribute('data-c'))}
   else if(act==='send'){
@@ -19906,6 +19933,13 @@ window.__apFix50=true;
 .ap51-cat.on{background:#EAF7EE;border-color:#0B6B3A}
 .ap51-cat .tick{position:absolute;top:6px;right:6px;width:19px;height:19px;border-radius:50%;background:#0B6B3A;color:#fff;font-size:11px;display:none;align-items:center;justify-content:center;font-weight:800}
 .ap51-cat.on .tick{display:flex}
+#ap51Cats .ap51-extra{display:none}
+#ap51Cats.expanded .ap51-extra{display:block}
+#ap51Cats.expanded .ap51-grid{max-height:46dvh;overflow-y:auto}
+.ap51-seemore,.ap51-seeless{display:block;width:100%;margin-top:9px;background:none;border:0;color:#0B6B3A;font-size:14.5px;font-weight:800;cursor:pointer;font-family:inherit;padding:6px}
+#ap51Cats .ap51-seeless{display:none}
+#ap51Cats.expanded .ap51-seeless{display:block}
+#ap51Cats.expanded .ap51-seemore{display:none}
 @media(min-width:1024px){#ap51Banner{top:150px;left:30px;right:30px}#ap51Cats{margin:8px 30px 4px}}
 </style>
 <script id="apFix51js">
@@ -19915,14 +19949,20 @@ window.__apFix50=true;
    module_records, and pastoral_request meta when one exists. */
 (function(){
 'use strict';
-var CATS={prayer:{label:'Prayer Request',icon:'🙏'},
- counselling:{label:'Counselling',icon:'💬'},
+var CATS={prayer:{label:'Prayer',icon:'🙏'},
+ counselling:{label:'Personal counselling',icon:'🕊️'},
+ marriage:{label:'Marriage',icon:'💍'},
+ family:{label:'Family',icon:'🏠'},
+ guidance:{label:'Spiritual guidance',icon:'✝️'},
+ bible:{label:'Bible teaching',icon:'📖'},
  appointment:{label:'Appointment',icon:'📅'},
- guidance:{label:'Guidance',icon:'🧭'}};
-var MAP={prayer:'prayer',counselling:'counselling',marriage:'counselling',
- family:'counselling',confession:'counselling',appointment:'appointment',
- hospital:'appointment',homevisit:'appointment',guidance:'guidance',
- bible:'guidance',general:'guidance'};
+ hospital:{label:'Hospital visit',icon:'🏥'},
+ homevisit:{label:'Home visit',icon:'🚪'},
+ confession:{label:'Confession',icon:'🤲'},
+ testimony:{label:'Testimony',icon:'✨'},
+ general:{label:'General',icon:'💬'}};
+var PRIMARY=['prayer','counselling','appointment','guidance'];
+var MAP={};Object.keys(CATS).forEach(function(k){MAP[k]=k});
 var V={convId:null,cat:'prayer',show:false,peerPastor:{},req:{},loaded:{},sig:''};
 function conv(){return window.currentConv||null}
 function meId(){return window.me?String(me.id):null}
@@ -19998,11 +20038,17 @@ function ensureEls(){
   cats=document.createElement('div');cats.id='ap51Cats';
   cats.innerHTML='<h4>Service Category <span>⚙️</span></h4>'+
    '<div class="ap51-grid">'+Object.keys(CATS).map(function(k){
-    return '<button type="button" class="ap51-cat" data-ap51="'+k+'">'+
+    return '<button type="button" class="ap51-cat'+
+     (PRIMARY.indexOf(k)<0?' ap51-extra':'')+'" data-ap51="'+k+'">'+
      '<span class="tick">✓</span><span class="ic">'+CATS[k].icon+'</span>'+
-     '<b>'+CATS[k].label+'</b></button>'}).join('')+'</div>';
+     '<b>'+CATS[k].label+'</b></button>'}).join('')+'</div>'+
+   '<button type="button" class="ap51-seemore" data-ap51-more="1">See more ⌄</button>'+
+   '<button type="button" class="ap51-seeless" data-ap51-more="0">See less ⌃</button>';
   form.parentNode.insertBefore(cats,document.getElementById('replyBar')||form);
   cats.addEventListener('click',function(e){
+   var more=e.target.closest?e.target.closest('[data-ap51-more]'):null;
+   if(more){cats.classList.toggle('expanded',
+    more.getAttribute('data-ap51-more')==='1');return;}
    var b=e.target.closest?e.target.closest('[data-ap51]'):null;
    if(b)setCat(b.getAttribute('data-ap51'));
   });
@@ -20052,11 +20098,12 @@ function apply(){
   form&&form.style.display!=='none');
  if(c&&sec.classList.contains('active')){checkPeer(c);loadCat(c)}
  if(c&&String(V.convId)!==String(c.id)){
-  V.convId=c.id;
+  V.convId=c.id;els.cats.classList.remove('expanded');
   var pref=(window.chatPrefs||{})[c.id];
   V.cat=localCat(c.id)||(pref&&pref.meta&&MAP[pref.meta.service_category])||'prayer';
   V.sig='';
  }
+ if(!CATS[V.cat])V.cat='prayer';
  var sig=(show?c.id:'-')+':'+V.cat;
  if(sig===V.sig)return;V.sig=sig;V.show=show;
  els.banner.classList.toggle('show',show);
@@ -20066,6 +20113,7 @@ function apply(){
    CATS[V.cat].icon+' '+CATS[V.cat].label;
   els.cats.querySelectorAll('[data-ap51]').forEach(function(b){
    b.classList.toggle('on',b.getAttribute('data-ap51')===V.cat)});
+  if(PRIMARY.indexOf(V.cat)<0)els.cats.classList.add('expanded');
  }
 }
 setInterval(apply,500);
@@ -20631,6 +20679,10 @@ window.__apFix53=true;
 .ap60-pill.counselling{background:#DCEBFA;color:#1D5FA8}
 .ap60-pill.appointment{background:#E9DEF8;color:#6B3FA0}
 .ap60-pill.guidance{background:#FBF0CF;color:#8A6D1F}
+.ap60-pill.marriage,.ap60-pill.family,.ap60-pill.confession{background:#DCEBFA;color:#1D5FA8}
+.ap60-pill.bible,.ap60-pill.general{background:#FBF0CF;color:#8A6D1F}
+.ap60-pill.hospital,.ap60-pill.homevisit{background:#E9DEF8;color:#6B3FA0}
+.ap60-pill.testimony{background:#FDEBC8;color:#8A6D1A}
 #ap51Cats.ap60-need{outline:2px solid #D9B45E;outline-offset:2px}
 </style>
 <script id="apFix60js">
@@ -20644,10 +20696,18 @@ window.__apFix53=true;
    gated. Header and v59 message UI untouched. */
 (function(){
 'use strict';
-var CATS={prayer:{label:'Prayer Request',icon:'🙏'},
- counselling:{label:'Counselling',icon:'💬'},
+var CATS={prayer:{label:'Prayer',icon:'🙏'},
+ counselling:{label:'Personal counselling',icon:'🕊️'},
+ marriage:{label:'Marriage',icon:'💍'},
+ family:{label:'Family',icon:'🏠'},
+ guidance:{label:'Spiritual guidance',icon:'✝️'},
+ bible:{label:'Bible teaching',icon:'📖'},
  appointment:{label:'Appointment',icon:'📅'},
- guidance:{label:'Guidance',icon:'🧭'}};
+ hospital:{label:'Hospital visit',icon:'🏥'},
+ homevisit:{label:'Home visit',icon:'🚪'},
+ confession:{label:'Confession',icon:'🤲'},
+ testimony:{label:'Testimony',icon:'✨'},
+ general:{label:'General',icon:'💬'}};
 var chosen={},lastConv=null,wasActive=false,origPlaceholder=null;
 function conv(){return window.currentConv||null}
 function iAmPastor(){return !!(window.profile&&(profile.account_type==='pastor'||
@@ -20674,7 +20734,7 @@ function flashCats(){
  setTimeout(function(){cats.classList.remove('flash')},900);
 }
 function needToast(){
- if(window.AP)AP.toast('Tap a category first — Prayer, Counselling, Appointment or Guidance');
+ if(window.AP)AP.toast('Tap a category first, or See more for all categories');
  flashCats();
 }
 function apply(){
@@ -20745,7 +20805,7 @@ if(typeof window.sendMessage==='function'&&!window.__ap60Wrapped){
    if(!cat){needToast();return null;}
    fields=Object.assign({},fields||{});
    var reacts=Object.assign({},fields.reactions||{});
-   reacts._cat={count:0,by:[],cat:cat,label:CATS[cat].label};
+   reacts._cat={count:0,by:[],cat:cat,label:(CATS[cat]||{}).label||cat};
    fields.reactions=reacts;
   }
   var sent=await origSend(fields);

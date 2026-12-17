@@ -10130,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v56';
+window.__AP_VERSION='v57';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20528,6 +20528,60 @@ window.__apFix53=true;
   sec.insertBefore(bg,sec.firstChild);
  });
  window.__apFix56=true;
+})();
+</script>
+
+<style id="apFix57css">
+/* v57 Allan: landing animations were too faint — boost visibility .25-.4, more elements, card stays readable */
+#s-account,#s-signin,#s-ap42setup{
+ background:
+  radial-gradient(680px 460px at 92% -8%,rgba(217,180,94,.55),transparent 62%),
+  radial-gradient(620px 520px at -14% 106%,rgba(20,83,45,.42),transparent 64%),
+  radial-gradient(520px 420px at 58% 112%,rgba(30,122,70,.34),transparent 66%),
+  radial-gradient(420px 320px at 12% 8%,rgba(217,180,94,.32),transparent 66%),
+  linear-gradient(160deg,#FBF3DC 0%,#F3E8C8 46%,#E9DDB8 78%,#DFD2A8 100%)!important}
+.ap56-rays{opacity:.85;background:repeating-conic-gradient(from 196deg at 50% -8%,rgba(185,143,53,.30) 0 5deg,transparent 5deg 15deg)}
+.ap56-dove{color:rgba(165,124,40,.40)}
+.ap56-dove2{color:rgba(20,83,45,.32)}
+.ap56-cross{color:rgba(20,83,45,.26)}
+.ap56-cross2{color:rgba(165,124,40,.38)}
+.ap56-church{opacity:.34}
+.ap56-church2{opacity:.30}
+.ap56-wave{background:radial-gradient(54% 100% at 22% 100%,rgba(20,83,45,.38),transparent 72%),radial-gradient(52% 100% at 58% 108%,rgba(185,143,53,.50),transparent 74%),radial-gradient(54% 100% at 88% 100%,rgba(20,83,45,.32),transparent 72%)}
+.ap56-spark{width:9px;height:9px;background:rgba(185,143,53,.85);box-shadow:0 0 18px 6px rgba(217,180,94,.55)}
+.ap57-dove3{width:84px;height:84px;left:38%;top:3%;color:rgba(20,83,45,.30);animation:ap56float 10s ease-in-out -3s infinite}
+.ap57-dove4{width:52px;height:52px;right:26%;bottom:30%;color:rgba(165,124,40,.36);animation:ap56float 8s ease-in-out -5s infinite reverse}
+.ap57-cross3{left:42%;bottom:6%;font-size:96px;font-weight:900;color:rgba(165,124,40,.28);animation:ap56pulse 8s ease-in-out -2s infinite}
+.ap57-cross4{right:34%;top:18%;font-size:54px;font-weight:900;color:rgba(20,83,45,.34);animation:ap56pulse 6s ease-in-out -4s infinite}
+.ap57-church3{left:8%;bottom:8%;font-size:64px;opacity:.32;filter:sepia(.5);animation:ap56float 11s ease-in-out -7s infinite}
+.ap57-church4{right:10%;bottom:38%;font-size:44px;opacity:.28;filter:sepia(.5);animation:ap56float 9s ease-in-out -1s infinite reverse}
+.ap57-wave2{left:-22%;right:-22%;top:-14%;height:36%;border-radius:0 0 50% 50%;background:radial-gradient(52% 100% at 30% 0%,rgba(20,83,45,.30),transparent 72%),radial-gradient(52% 100% at 74% 0%,rgba(185,143,53,.42),transparent 74%);animation:ap56wave 15s ease-in-out infinite alternate-reverse}
+.ap57-s5{left:30%;top:38%}.ap57-s6{right:36%;top:10%;animation-delay:-3s}
+.ap57-s7{left:22%;bottom:18%;animation-delay:-5s}.ap57-s8{right:24%;bottom:44%;animation-delay:-2s}
+.ap57-s9{left:52%;top:26%;animation-delay:-1s}.ap57-s10{right:8%;top:58%;animation-delay:-4s}
+#s-account .acct{background:rgba(255,253,246,.88)!important}
+.ap42-opt{background:rgba(255,255,255,.98)!important}
+@media(min-width:1024px){
+ #s-account .acct{background:rgba(255,255,255,.95)!important}
+ .ap57-dove3{width:110px;height:110px}.ap57-cross3{font-size:140px}
+}
+@media(prefers-reduced-motion:reduce){.ap56-bg i,.ap56-bg svg{animation:none!important}}
+</style>
+<script id="apFix57js">
+(function(){
+ var extra='<svg class="ap57-dove3" aria-hidden="true"><use href="#dove"/></svg>'
+  +'<svg class="ap57-dove4" aria-hidden="true"><use href="#dove"/></svg>'
+  +'<i class="ap57-cross3">✝</i><i class="ap57-cross4">✝</i>'
+  +'<i class="ap57-church3">⛪</i><i class="ap57-church4">⛪</i>'
+  +'<i class="ap57-wave2"></i>'
+  +'<i class="ap56-spark ap57-s5"></i><i class="ap56-spark ap57-s6"></i>'
+  +'<i class="ap56-spark ap57-s7"></i><i class="ap56-spark ap57-s8"></i>'
+  +'<i class="ap56-spark ap57-s9"></i><i class="ap56-spark ap57-s10"></i>';
+ document.querySelectorAll('.ap56-bg').forEach(function(bg){
+  if(bg.querySelector('.ap57-dove3'))return;
+  bg.insertAdjacentHTML('beforeend',extra);
+ });
+ window.__apFix57=true;
 })();
 </script>
 </body>

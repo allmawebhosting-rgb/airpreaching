@@ -10130,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v59';
+window.__AP_VERSION='v60';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20618,5 +20618,180 @@ window.__apFix53=true;
 #s-churchchat .voicebubble{border-radius:8px!important;border-top-left-radius:0!important;box-shadow:0 1px 2px rgba(90,85,60,.20)}
 #s-churchchat .msg.me .voicebubble{border-radius:8px!important;border-top-right-radius:0!important}
 </style>
+
+<style id="apFix60css">
+/* v60 Allan: pastor only messaged through a category. Composer locked
+   until a category is tapped; category pill in Chats list rows. */
+#chatForm.ap60-locked{opacity:.55}
+#chatForm.ap60-locked input{cursor:not-allowed}
+.ap60-pill{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;
+ margin-left:7px;padding:2px 8px;border-radius:999px;font-size:11px;
+ font-weight:800;line-height:1.5;white-space:nowrap}
+.ap60-pill.prayer{background:#DFF3E2;color:#0B6B3A}
+.ap60-pill.counselling{background:#DCEBFA;color:#1D5FA8}
+.ap60-pill.appointment{background:#E9DEF8;color:#6B3FA0}
+.ap60-pill.guidance{background:#FBF0CF;color:#8A6D1F}
+#ap51Cats.ap60-need{outline:2px solid #D9B45E;outline-offset:2px}
+</style>
+<script id="apFix60js">
+/* v60: a member messages a pastor ONLY through a category.
+   Opening a pastor chat locks the composer (text, attach, emoji,
+   mic/voice, video, send) until Prayer / Counselling / Appointment /
+   Guidance is tapped. Every send under that category is tagged on
+   the message itself (reactions._cat, count 0 so it never renders
+   as a reaction) so the pastor's Chats list shows the category
+   pill too, not just the sender's. Pastor/admin replies are not
+   gated. Header and v59 message UI untouched. */
+(function(){
+'use strict';
+var CATS={prayer:{label:'Prayer Request',icon:'🙏'},
+ counselling:{label:'Counselling',icon:'💬'},
+ appointment:{label:'Appointment',icon:'📅'},
+ guidance:{label:'Guidance',icon:'🧭'}};
+var chosen={},lastConv=null,wasActive=false,origPlaceholder=null;
+function conv(){return window.currentConv||null}
+function iAmPastor(){return !!(window.profile&&(profile.account_type==='pastor'||
+ profile.account_type==='leader'||profile.account_type==='team'||profile.is_admin))}
+function bannerShown(){var b=document.getElementById('ap51Banner');
+ return !!(b&&b.classList.contains('show'))}
+function pastorChat(c){
+ if(!c)return false;
+ if(c.kind==='pastor')return true;
+ if(c.kind==='direct'&&/pastor/i.test((c.title||'')+' '+(c.subtitle||'')))
+  return true;
+ return bannerShown();
+}
+function gated(){
+ var sec=document.getElementById('s-churchchat');
+ var c=conv();
+ return !!(c&&sec&&sec.classList.contains('active')&&pastorChat(c)&&
+  !iAmPastor()&&!chosen[c.id]);
+}
+function flashCats(){
+ var cats=document.getElementById('ap51Cats');if(!cats)return;
+ cats.scrollIntoView({behavior:'smooth',block:'nearest'});
+ cats.classList.add('flash');
+ setTimeout(function(){cats.classList.remove('flash')},900);
+}
+function needToast(){
+ if(window.AP)AP.toast('Tap a category first — Prayer, Counselling, Appointment or Guidance');
+ flashCats();
+}
+function apply(){
+ var sec=document.getElementById('s-churchchat');
+ var active=!!(sec&&sec.classList.contains('active'));
+ var c=conv();
+ /* Fresh tap required every time a pastor chat is opened. */
+ if(active&&c&&(!wasActive||String(lastConv)!==String(c.id))){
+  delete chosen[c.id];
+ }
+ wasActive=active;lastConv=c?c.id:null;
+ var form=document.getElementById('chatForm');
+ var input=document.getElementById('chatInput');
+ if(!form||!input)return;
+ if(origPlaceholder===null)origPlaceholder=input.placeholder;
+ var lock=gated();
+ form.classList.toggle('ap60-locked',lock);
+ input.disabled=lock;
+ input.placeholder=lock?'Tap a category above first…':origPlaceholder;
+ ['attachBtn','emojiBtn','micBtn'].forEach(function(id){
+  var b=document.getElementById(id);if(b)b.disabled=lock;});
+ var send=form.querySelector('.sendbtn');if(send)send.disabled=lock;
+ var cats=document.getElementById('ap51Cats');
+ if(cats)cats.classList.toggle('ap60-need',lock);
+ if(lock){
+  var bt=document.getElementById('ap51BannerText');
+  if(bt)bt.textContent='🙏 Choose a category to message the pastor';
+  if(cats)cats.querySelectorAll('[data-ap51]').forEach(function(b){
+   b.classList.remove('on')});
+ }
+ decorateRows();
+}
+document.addEventListener('click',function(e){
+ var catBtn=e.target.closest?e.target.closest('[data-ap51]'):null;
+ if(catBtn){
+  var c=conv();
+  if(c)chosen[c.id]=catBtn.getAttribute('data-ap51');
+  setTimeout(apply,60);
+  return;
+ }
+ if(!gated())return;
+ var blocked=e.target.closest&&e.target.closest(
+  '#chatForm,#attachBtn,#emojiBtn,#micBtn,[data-attach]');
+ if(blocked){e.preventDefault();e.stopPropagation();needToast();}
+},true);
+document.addEventListener('submit',function(e){
+ if(e.target.id==='chatForm'&&gated()){
+  e.preventDefault();e.stopPropagation();needToast();
+ }
+},true);
+document.addEventListener('change',function(e){
+ if(gated()&&e.target&&e.target.type==='file'){
+  e.preventDefault();e.stopPropagation();e.target.value='';needToast();
+ }
+},true);
+/* Tag every send (text / voice / video / photo / document) with the
+   chosen category, and hard-block sends with no category chosen. */
+if(typeof window.sendMessage==='function'&&!window.__ap60Wrapped){
+ window.__ap60Wrapped=true;
+ var origSend=window.sendMessage;
+ window.sendMessage=async function(fields){
+  var c=conv();
+  var sec=document.getElementById('s-churchchat');
+  var isPastorChat=!!(c&&sec&&sec.classList.contains('active')&&
+   pastorChat(c)&&!iAmPastor());
+  if(isPastorChat){
+   var cat=chosen[c.id];
+   if(!cat){needToast();return null;}
+   fields=Object.assign({},fields||{});
+   var reacts=Object.assign({},fields.reactions||{});
+   reacts._cat={count:0,by:[],cat:cat,label:CATS[cat].label};
+   fields.reactions=reacts;
+  }
+  var sent=await origSend(fields);
+  if(sent)setTimeout(decorateRows,80);
+  return sent;
+ };
+}
+/* Category pill on the Chats list row, like the reference UI. */
+function rowCat(id){
+ var last=(window.lastMsgs||{})[id];
+ if(last&&last.reactions&&last.reactions._cat&&
+    CATS[last.reactions._cat.cat])return last.reactions._cat.cat;
+ var pref=(window.chatPrefs||{})[id];
+ if(pref&&pref.meta&&CATS[pref.meta.service_category])
+  return pref.meta.service_category;
+ try{
+  var local=localStorage.getItem('ap51cat:'+id);
+  if(CATS[local])return local;
+ }catch(e){}
+ return null;
+}
+function decorateRows(){
+ var convs=window.conversations||[];
+ document.querySelectorAll('#chatList .chatrow[data-conv-id]')
+ .forEach(function(row){
+  var id=row.getAttribute('data-conv-id');
+  var c=convs.filter(function(v){return String(v.id)===String(id)})[0];
+  if(!c||(c.kind!=='pastor'&&c.kind!=='direct'))return;
+  var cat=rowCat(id);
+  var pill=row.querySelector('.ap60-pill');
+  if(!cat){if(pill)pill.remove();return;}
+  if(!pill){
+   var b=row.querySelector('.main b');if(!b)return;
+   pill=document.createElement('span');
+   b.appendChild(pill);
+  }
+  var cls='ap60-pill '+cat;
+  var txt=CATS[cat].icon+' '+CATS[cat].label;
+  if(pill.className!==cls)pill.className=cls;
+  if(pill.textContent!==txt)pill.textContent=txt;
+ });
+}
+setInterval(apply,400);
+apply();
+window.__apFix60=true;
+})();
+</script>
 </body>
 </html>

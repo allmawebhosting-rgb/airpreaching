@@ -10130,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v61';
+window.__AP_VERSION='v62';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20853,5 +20853,75 @@ apply();
 window.__apFix60=true;
 })();
 </script>
+
+<style id="apFix62css">
+/* v62 Allan: premium WhatsApp-clean messages; category is a slim
+   horizontal chips row above the composer, not a big basic card.
+   Header, category gate/tag/Chats pill logic untouched. */
+/* ---- messages ---- */
+#s-churchchat #chatScroll{background-color:#EFE9DC!important;padding:14px 14px 10px}
+#s-churchchat .daychip{margin:12px 0 10px}
+#s-churchchat .daychip span{background:rgba(255,255,255,.92);color:#54656F;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;box-shadow:0 1px 2px rgba(11,20,26,.13)}
+#s-churchchat .msg{margin-top:3px;padding:0 2px}
+#s-churchchat .msgcol{max-width:min(79%,560px)}
+#s-churchchat .bubble{background:#fff;border-radius:12px!important;padding:7px 10px 8px!important;font-size:15.5px;line-height:1.45;color:#111B21;box-shadow:0 1px 1.5px rgba(11,20,26,.13)}
+#s-churchchat .bubble:not(.me){border-top-left-radius:2px!important}
+#s-churchchat .bubble.me{background:#D9FDD3!important;border-top-right-radius:2px!important}
+#s-churchchat .bubble:not(.me)::before{left:-6px;border-top:7px solid #fff;border-left:7px solid transparent}
+#s-churchchat .bubble.me::after{right:-6px;border-top:7px solid #D9FDD3;border-right:7px solid transparent}
+#s-churchchat .bubble .who{font-size:13px;margin-bottom:2px}
+#s-churchchat .bubble .tm{margin:10px 0 -3px 12px;font-size:11.5px;color:#667781}
+#s-churchchat .voicebubble{border-radius:12px!important;box-shadow:0 1px 1.5px rgba(11,20,26,.13)}
+#s-churchchat .msg.me .voicebubble{border-radius:12px!important;border-top-right-radius:2px!important}
+#s-churchchat .reactrow{margin-top:3px;gap:4px;min-height:0}
+#s-churchchat .reactrow .react{min-width:24px;height:22px;padding:0 7px;font-size:11.5px;border:0;box-shadow:0 1px 2px rgba(11,20,26,.12)}
+/* + / Reply only on hover or keyboard focus: clean like WhatsApp,
+   tap-the-bubble sheet still offers react/reply on touch */
+#s-churchchat .reactrow [data-add-react],#s-churchchat .replybtn{display:none}
+#s-churchchat .msg:hover .reactrow [data-add-react],#s-churchchat .msg:focus-within .reactrow [data-add-react]{display:inline-flex;align-items:center;justify-content:center}
+#s-churchchat .msg:hover .replybtn,#s-churchchat .msg:focus-within .replybtn{display:inline-flex}
+#s-churchchat .composer{background:transparent;border-top:0;padding-top:6px}
+#s-churchchat .composer .field{background:#fff;border:0;border-radius:26px;box-shadow:0 1px 3px rgba(11,20,26,.16);min-height:48px}
+#s-churchchat .composer input{font-size:16px}
+#s-churchchat .composer .micbtn,#s-churchchat .composer .sendbtn{width:48px;height:48px;box-shadow:0 2px 6px rgba(11,20,26,.22)}
+/* ---- slim category banner ---- */
+#ap51Banner{left:12px;right:12px;border-radius:999px;padding:7px 8px 7px 14px;font-size:13.5px;font-weight:700;background:rgba(223,243,226,.96);border-color:#CDE8D3;box-shadow:0 2px 8px rgba(20,83,45,.12)}
+#ap51Banner button{font-size:13px;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.65)}
+.ap50-banner{border-radius:999px;padding:8px 8px 8px 14px;font-size:13.5px;margin:2px 0 12px}
+.ap50-banner button{font-size:13px;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.65)}
+/* ---- category: slim horizontal chips row ---- */
+#ap51Cats,.ap50-cats{display:none;align-items:center;gap:7px;background:rgba(255,255,255,.96);border:1px solid #E7E2D2;border-radius:999px;padding:6px 7px;margin:6px 10px 2px;box-shadow:0 2px 8px rgba(90,85,60,.10)}
+#ap51Cats.show{display:flex}
+.ap50-cats{display:flex;margin:12px 0 10px}
+#ap51Cats h4,.ap50-cats h4{display:none}
+.ap51-grid,.ap50-catgrid{display:flex;flex:1;min-width:0;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px}
+.ap51-grid::-webkit-scrollbar,.ap50-catgrid::-webkit-scrollbar{display:none}
+.ap51-cat,.ap50-cat{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;background:#F4F6F3;border:1.5px solid #E1E7E0;border-radius:999px;padding:6px 11px;text-align:left;color:#24352A;transition:background .15s,border-color .15s,transform .1s}
+.ap51-cat:active,.ap50-cat:active{transform:scale(.96)}
+.ap51-cat .ic,.ap50-cat .ic{font-size:15px;display:inline;margin:0;line-height:1}
+.ap51-cat b,.ap50-cat b{font-size:12.5px;font-weight:700;line-height:1.15;display:inline;white-space:nowrap}
+.ap51-cat.on,.ap50-cat.on{background:#0B6B3A;border-color:#0B6B3A;color:#fff;box-shadow:0 2px 6px rgba(11,107,58,.28)}
+.ap51-cat .tick,.ap50-cat .tick{position:static;width:15px;height:15px;font-size:9px;background:#fff;color:#0B6B3A;flex:0 0 auto}
+.ap51-seemore,.ap51-seeless,.ap50-seemore,.ap50-seeless{flex:0 0 auto;width:auto;margin:0;padding:6px 9px;font-size:12.5px;font-weight:800;color:#0B6B3A;border-radius:999px;background:#EAF7EE;white-space:nowrap}
+#ap51Cats.expanded,.ap50-cats.expanded{align-items:flex-start;border-radius:22px;padding:9px}
+#ap51Cats.expanded .ap51-grid,.ap50-cats.expanded .ap50-catgrid{flex-wrap:wrap;overflow:visible;max-height:none}
+#ap51Cats.expanded .ap51-extra,.ap50-cats.expanded .ap50-extra{display:inline-flex}
+#ap51Cats.ap60-need{outline:2px solid #D9B45E;outline-offset:1px}
+#ap51Cats.flash{outline:2px solid #0B6B3A;outline-offset:1px}
+/* ---- pastoral request thread: same clean bubbles ---- */
+.ap50-thread{gap:5px}
+.ap50-msgrow{max-width:min(86%,560px)}
+.ap50-msgav{width:30px;height:30px;font-size:11px}
+.ap50-bubble{border-radius:12px;border-bottom-left-radius:2px;padding:7px 10px 8px;font-size:15.5px;line-height:1.45;color:#111B21;box-shadow:0 1px 1.5px rgba(11,20,26,.13)}
+.ap50-msgrow.me .ap50-bubble{background:#D9FDD3;border-bottom-left-radius:12px;border-bottom-right-radius:2px}
+.ap50-bubble small{font-size:11.5px;color:#667781;margin-top:3px}
+/* ---- Quick Actions: compact chips too ---- */
+#ap52Quick{border-radius:22px;margin:6px 10px 2px;padding:9px 10px 10px}
+#ap52Quick h4{font-size:13px;margin:0 2px 7px;color:#43534A}
+.ap52-qgrid{gap:6px}
+.ap52-q{border-radius:14px;padding:8px 3px 7px;font-size:12px}
+.ap52-q span{font-size:20px;margin-bottom:3px}
+@media(min-width:1024px){#ap51Banner{left:24px;right:24px}#ap51Cats{margin:6px 24px 2px}#ap52Quick{margin:6px 24px 2px}}
+</style>
 </body>
 </html>

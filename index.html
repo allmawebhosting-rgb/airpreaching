@@ -10130,7 +10130,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v55';
+window.__AP_VERSION='v56';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20454,5 +20454,81 @@ window.__apFix53=true;
  #s-signin .scroll,#s-ap42setup .ap42-wrap{height:auto!important;min-height:0!important}
 }
 </style>
+
+<style id="apFix56css">
+/* v56 Allan: little church animations in landing/signup card-area background, mobile + PC */
+#s-account,#s-signin,#s-ap42setup{position:relative;overflow:hidden;
+ background:
+  radial-gradient(620px 420px at 92% -8%,rgba(217,180,94,.34),transparent 62%),
+  radial-gradient(560px 480px at -14% 106%,rgba(20,83,45,.24),transparent 64%),
+  radial-gradient(420px 340px at 58% 112%,rgba(30,122,70,.16),transparent 66%),
+  linear-gradient(160deg,#FDFAF0 0%,#F8F2DF 46%,#EFE7CF 78%,#E7DEC3 100%)!important}
+.ap56-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.ap56-bg i,.ap56-bg svg{position:absolute;display:block;font-style:normal;line-height:1;will-change:transform,opacity}
+.ap56-rays{inset:-38% -20% auto;height:78%;opacity:.5;
+ background:repeating-conic-gradient(from 196deg at 50% -8%,rgba(217,180,94,.16) 0 5deg,transparent 5deg 15deg);
+ -webkit-mask-image:radial-gradient(72% 88% at 50% 0%,#000 0%,transparent 74%);
+ mask-image:radial-gradient(72% 88% at 50% 0%,#000 0%,transparent 74%);
+ animation:ap56rays 16s ease-in-out infinite alternate}
+.ap56-dove{width:118px;height:118px;right:6%;top:7%;color:rgba(185,143,53,.20);
+ animation:ap56float 9s ease-in-out infinite}
+.ap56-dove2{width:58px;height:58px;left:5%;top:24%;color:rgba(20,83,45,.14);
+ animation:ap56float 11s ease-in-out -4s infinite reverse}
+.ap56-cross{right:9%;bottom:13%;font-size:150px;font-weight:900;color:rgba(20,83,45,.09);
+ animation:ap56pulse 7s ease-in-out infinite}
+.ap56-cross2{left:7%;bottom:24%;font-size:64px;font-weight:900;color:rgba(185,143,53,.16);
+ animation:ap56pulse 9s ease-in-out -3s infinite}
+.ap56-church{left:4%;top:6%;font-size:74px;opacity:.13;filter:sepia(.5);
+ animation:ap56float 12s ease-in-out -2s infinite}
+.ap56-church2{right:5%;top:42%;font-size:52px;opacity:.10;filter:sepia(.5);
+ animation:ap56float 10s ease-in-out -6s infinite reverse}
+.ap56-wave{left:-18%;right:-18%;bottom:-16%;height:42%;border-radius:50% 50% 0 0;
+ background:radial-gradient(54% 100% at 22% 100%,rgba(20,83,45,.20),transparent 72%),
+            radial-gradient(52% 100% at 58% 108%,rgba(217,180,94,.34),transparent 74%),
+            radial-gradient(54% 100% at 88% 100%,rgba(20,83,45,.15),transparent 72%);
+ animation:ap56wave 13s ease-in-out infinite alternate}
+.ap56-spark{width:7px;height:7px;border-radius:50%;background:rgba(217,180,94,.55);
+ box-shadow:0 0 14px 4px rgba(217,180,94,.35);animation:ap56spark 6s ease-in-out infinite}
+.ap56-s1{left:16%;top:16%}.ap56-s2{right:20%;top:30%;animation-delay:-2s}
+.ap56-s3{left:12%;bottom:34%;animation-delay:-4s}.ap56-s4{right:14%;bottom:28%;animation-delay:-1s}
+@keyframes ap56float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-16px) rotate(2deg)}}
+@keyframes ap56pulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.06);opacity:1}}
+@keyframes ap56wave{from{transform:translateX(-2.5%) translateY(2%)}to{transform:translateX(2.5%) translateY(-2%)}}
+@keyframes ap56rays{from{transform:rotate(-2deg);opacity:.34}to{transform:rotate(2deg);opacity:.58}}
+@keyframes ap56spark{0%,100%{transform:translateY(0) scale(.7);opacity:.25}50%{transform:translateY(-22px) scale(1.15);opacity:.9}}
+/* keep signup readable above the animation */
+#s-account .acct{position:relative;z-index:2;background:rgba(255,253,246,.66)!important}
+#s-signin .scroll,#s-ap42setup .ap42-wrap{position:relative;z-index:2}
+.ap42-opt{background:rgba(255,255,255,.96)!important}
+@media(min-width:1024px){
+ .ap54-side{z-index:1}
+ #s-account .acct{background:rgba(255,255,255,.93)!important}
+ .ap56-dove{width:150px;height:150px}
+ .ap56-cross{font-size:210px}
+}
+@media(prefers-reduced-motion:reduce){
+ .ap56-bg i,.ap56-bg svg{animation:none!important}
+}
+</style>
+<script id="apFix56js">
+(function(){
+ var html='<i class="ap56-rays"></i>'
+  +'<svg class="ap56-dove" aria-hidden="true"><use href="#dove"/></svg>'
+  +'<svg class="ap56-dove2" aria-hidden="true"><use href="#dove"/></svg>'
+  +'<i class="ap56-cross">✝</i><i class="ap56-cross2">✝</i>'
+  +'<i class="ap56-church">⛪</i><i class="ap56-church2">⛪</i>'
+  +'<i class="ap56-wave"></i>'
+  +'<i class="ap56-spark ap56-s1"></i><i class="ap56-spark ap56-s2"></i>'
+  +'<i class="ap56-spark ap56-s3"></i><i class="ap56-spark ap56-s4"></i>';
+ ['s-account','s-signin','s-ap42setup'].forEach(function(id){
+  var sec=document.getElementById(id);
+  if(!sec||sec.querySelector('.ap56-bg'))return;
+  var bg=document.createElement('div');
+  bg.className='ap56-bg';bg.setAttribute('aria-hidden','true');bg.innerHTML=html;
+  sec.insertBefore(bg,sec.firstChild);
+ });
+ window.__apFix56=true;
+})();
+</script>
 </body>
 </html>

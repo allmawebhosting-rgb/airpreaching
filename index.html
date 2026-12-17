@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v71';
+window.__AP_VERSION='v72';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21308,5 +21308,90 @@ window.__apFix60=true;
  window.__apFix71=true;
 })();
 </script>
+<style id="apFix72css">
+/* v72 Allan: clean UI, chat sizes refined smaller/premium mobile.
+   Reference layout + reduced green (v70) kept; only proportions:
+   header avatar/pill balanced, bubbles/avatar/name/time smaller,
+   banner/chips/composer proportional, spacing tighter. */
+/* ---- header balanced ---- */
+#s-churchchat .chathead{padding:calc(4px + env(safe-area-inset-top,0px)) 12px 0}
+#s-churchchat .chathead .ch-toprow{min-height:62px}
+#s-churchchat .chathead .ch-backpill{width:42px;height:42px}
+.ch-sidepill{gap:8px}
+.ch-sidepill .ch-sidebtn{width:42px;height:42px}
+#s-churchchat .chathead .ch-avatar{width:56px;height:56px;font-size:20px;border-width:2.5px}
+.ch-avatarwrap::after{width:14px;height:14px;border-width:2.5px;right:1px;bottom:3px}
+.ch-pill{margin-top:-8px;padding:8px 24px 9px;border-radius:23px;max-width:min(300px,88%)}
+.ch-name{font-size:17.5px;letter-spacing:-.2px}
+.ch-name .verified svg{width:16px;height:16px}
+.ch-statusline{font-size:12px;margin-top:1px}
+.ch-statusline .ch-dot{width:7px;height:7px}
+/* ---- banner proportional, below smaller header ---- */
+#ap51Banner{top:calc(134px + env(safe-area-inset-top,0px));left:12px;right:12px;padding:8px 7px 8px 12px;font-size:clamp(11px,3.1vw,13px)}
+#ap51Banner button{padding:5px 10px;font-size:clamp(11px,3vw,12.5px)}
+.chat-topdock{top:calc(134px + env(safe-area-inset-top,0px))}
+#chatHead.is-typing~.chat-topdock{top:calc(158px + env(safe-area-inset-top,0px))}
+#chatHead.show-actions~.chat-topdock,#chatHead.is-live~.chat-topdock{top:calc(214px + env(safe-area-inset-top,0px))}
+#s-churchchat #chatScroll{padding-top:calc(192px + env(safe-area-inset-top,0px))!important;padding-left:12px;padding-right:12px}
+#chatHead.is-typing~#chatScroll{padding-top:calc(216px + env(safe-area-inset-top,0px))!important}
+#chatHead.show-actions~#chatScroll,#chatHead.is-live~#chatScroll{padding-top:calc(272px + env(safe-area-inset-top,0px))!important}
+/* ---- messages smaller, refined ---- */
+#s-churchchat .daychip span{padding:5px 15px;font-size:12px}
+#s-churchchat .msg{margin-top:10px;gap:8px}
+#s-churchchat .msg>.avatar{width:38px;height:38px;font-size:14px}
+#s-churchchat .msgcol{max-width:min(74%,520px)}
+#s-churchchat .bubble,#s-churchchat .bubble.me{border-radius:16px!important;padding:8px 12px 7px!important;font-size:15px;line-height:1.38;min-width:min(124px,52vw);box-shadow:0 2px 8px rgba(60,55,35,.10)}
+#s-churchchat .bubble .who{font-size:13.5px;margin-bottom:1px}
+#s-churchchat .bubble .tm{font-size:11px;margin-top:2px}
+#s-churchchat .voicebubble{border-radius:16px!important}
+#s-churchchat .reactrow{margin-top:6px;gap:8px}
+#s-churchchat .msg:last-child .reactrow [data-add-react]{width:34px;height:34px;font-size:17px}
+#s-churchchat .msg:last-child .replybtn{padding:7px 14px;font-size:13px}
+.ap50-bubble,.ap50-msgrow.me .ap50-bubble{border-radius:16px;padding:8px 12px 7px;font-size:15px}
+.ap50-msgav{width:36px;height:36px}
+/* ---- category chips proportional ---- */
+#ap51Cats.show:not(.expanded){gap:6px;padding:5px 12px 2px}
+#ap51Cats:not(.expanded) .ap51-cat,
+#ap51Cats:not(.expanded) .ap51-seemore{padding:9px 5px;gap:4px;border-radius:999px;box-shadow:0 2px 9px rgba(60,55,35,.11)}
+#ap51Cats:not(.expanded) .ap51-cat .ic{font-size:clamp(15px,4.4vw,18px)}
+#ap51Cats:not(.expanded) .ap51-cat b,
+#ap51Cats:not(.expanded) .ap51-seemore{font-size:clamp(11px,3.1vw,12.5px)}
+#ap51Cats:not(.expanded) .ap51-seemore::before{font-size:clamp(13px,3.9vw,15px)}
+#ap51Cats.expanded,.ap50-cats.expanded{padding:8px 9px 9px;border-radius:19px}
+#ap51Cats.expanded .ap51-grid,.ap50-cats.expanded .ap50-catgrid{gap:6px}
+#ap51Cats.expanded .ap51-cat,.ap50-cats.expanded .ap50-cat{padding:8px 10px;gap:6px}
+#ap51Cats.expanded .ap51-cat .ic,.ap50-cats.expanded .ap50-cat .ic{font-size:16px}
+#ap51Cats.expanded .ap51-cat b,.ap50-cats.expanded .ap50-cat b{font-size:12.5px}
+#ap51Cats.expanded .ap51-seeless,.ap50-cats.expanded .ap50-seeless{margin-top:6px;padding:8px 12px;font-size:12.5px}
+#ap52Quick{margin:5px 12px 2px;padding:8px 9px 9px;border-radius:19px}
+#ap52Quick h4{font-size:12px;margin-bottom:6px}
+/* ---- composer proportional ---- */
+#s-churchchat .composer{padding:7px 12px calc(9px + env(safe-area-inset-bottom,0px));gap:8px}
+#s-churchchat .composer .field{min-height:50px;padding:0 7px 0 5px;box-shadow:0 3px 12px rgba(60,55,35,.13)}
+#s-churchchat .composer .field .plusbtn{width:37px;height:37px}
+#s-churchchat .composer .field .plusbtn .ic{width:20px;height:20px}
+#s-churchchat .composer .field .iconbtn{width:30px;height:40px}
+#s-churchchat .composer .field .iconbtn .ic{width:20px;height:20px}
+#s-churchchat .composer input{font-size:15px}
+#s-churchchat .composer .micbtn,#s-churchchat .composer .sendbtn{width:50px;height:50px;box-shadow:0 4px 13px rgba(6,122,51,.35)}
+#s-churchchat .composer .micbtn .ic,#s-churchchat .composer .sendbtn .ic{width:24px;height:24px}
+@media(max-width:360px){
+ .ch-name{font-size:16px}.ch-statusline{font-size:11px}
+ #s-churchchat .bubble,#s-churchchat .bubble.me{font-size:14.5px}
+ #s-churchchat .composer .field .iconbtn{width:27px}
+}
+@media(min-width:1024px){
+ #ap51Banner{top:142px;left:26px;right:26px;font-size:13.5px}
+ .chat-topdock{top:142px}
+ #chatHead.is-typing~.chat-topdock{top:166px}
+ #chatHead.show-actions~.chat-topdock,#chatHead.is-live~.chat-topdock{top:222px}
+ #s-churchchat #chatScroll{padding-top:200px!important}
+ #chatHead.is-typing~#chatScroll{padding-top:224px!important}
+ #chatHead.show-actions~#chatScroll,#chatHead.is-live~#chatScroll{padding-top:280px!important}
+ #ap51Cats.show:not(.expanded){padding:5px 26px 2px}
+ #ap51Cats:not(.expanded) .ap51-cat b,#ap51Cats:not(.expanded) .ap51-seemore{font-size:13.5px}
+ #s-churchchat .composer{padding:7px 26px 14px}
+}
+</style>
 </body>
 </html>

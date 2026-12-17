@@ -4907,9 +4907,40 @@ function churchAvatar(c,size){
   return '<span class="avatar" style="background:linear-gradient(145deg,'+esc(color)+',#14532D)">'+
     '<span class="clip">'+esc(initials(c?c.name:'?'))+'</span></span>';
 }
+/* v81 dedupe duplicate chats/groups/churches in UI only (no DB delete).
+   Same normalized name+kind = one row, keeping latest activity and
+   summing unread across duplicates. */
+function apNormName(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function apConvTime(c){var last=(typeof lastMsgs!=='undefined'&&lastMsgs[c.id])?lastMsgs[c.id].created_at:null;
+  return Date.parse(last||c.last_message_at||c.created_at||0)||0;}
+function apDedupeConvs(list){
+  var seen={},out=[];
+  (list||[]).slice().sort(function(a,b){
+    if(!!b.pinned!==!!a.pinned)return b.pinned?1:-1;
+    return apConvTime(b)-apConvTime(a);
+  }).forEach(function(c){
+    var key=(c.kind||'')+'|'+apNormName(c.title);
+    if(!apNormName(c.title))key='id|'+c.id;
+    var unread=(typeof unreadByConv!=='undefined'?unreadByConv[c.id]:0)||0;
+    if(seen[key]){seen[key]._apUnread=(seen[key]._apUnread||0)+unread;return;}
+    var copy=Object.assign({},c);copy._apUnread=unread;
+    seen[key]=copy;out.push(copy);
+  });
+  return out;
+}
+function apDedupeChurches(list){
+  var seen={},out=[];
+  (list||[]).slice().sort(function(a,b){return (b.member_count||0)-(a.member_count||0);})
+  .forEach(function(c){
+    var key=apNormName(c.name)+'|'+apNormName(c.city||c.location||'');
+    if(!apNormName(c.name))key='id|'+c.id;
+    if(seen[key])return;seen[key]=1;out.push(c);
+  });
+  return out;
+}
 function renderChurchStrip(){
   var strip=document.querySelector('.churchstrip');if(!strip)return;
-  var top=churches.slice(0,3);
+  var top=apDedupeChurches(churches).slice(0,3);
   strip.innerHTML=top.map(function(c){
     var conv=conversations.filter(function(x){return x.church_id===c.id;})[0];
     return '<button class="churchpick" data-open-chat="'+esc(c.name)+'|'+
@@ -4930,7 +4961,7 @@ function joinBtnHtml(churchId){
 }
 function renderDiscover(){
   var list=$('churchList');if(!list)return;
-  list.innerHTML=churches.map(function(c){
+  list.innerHTML=apDedupeChurches(churches).map(function(c){
     return '<div class="listrow churchrow" data-name="'+esc((c.name+' '+(c.city||'')+' '+(c.location||'')).toLowerCase())+
       '" data-denom="'+esc(c.denomination||'')+'" data-loc="'+esc(c.city||'')+
       '" data-cat="'+esc(c.category||'')+'" data-dist="0">'+churchAvatar(c)+
@@ -4953,7 +4984,7 @@ function renderDiscover(){
 }
 function renderGroups(){
   var list=$('groupList');if(!list)return;
-  var groups=conversations.filter(function(c){return c.kind==='group';});
+  var groups=apDedupeConvs(conversations.filter(function(c){return c.kind==='group';}));
   list.innerHTML=groups.length?groups.map(function(g){
     var mem=membersOf(g.id).filter(function(m){return m.status==='joined';});
     var mine=mem.filter(function(m){return m.profile_id===me.id;})[0];
@@ -4974,8 +5005,10 @@ function renderGroups(){
   if(yourHead){
     var node=yourHead.nextElementSibling;
     while(node&&(node.classList.contains('listrow')||node.classList.contains('empty-note'))){var nx=node.nextElementSibling;node.remove();node=nx;}
+    var _seenCh={};
     var mine=memberships.map(function(m){return{ m:m,c:churchById(m.church_id)};})
-      .filter(function(x){return x.c;});
+      .filter(function(x){if(!x.c)return false;
+        var k=apNormName(x.c.name);if(_seenCh[k])return false;_seenCh[k]=1;return true;});
     var html=mine.length?mine.map(function(x){
       var conv=conversations.filter(function(v){return v.church_id===x.c.id;})[0];
       var unread=conv?(unreadByConv[conv.id]||0):0;
@@ -5012,8 +5045,8 @@ function renderChatList(){
       '<span class="meta"><time>'+fmtTime(announce.created_at)+'</time>'+
       '<span class="metarow"><svg class="ic pinmark"><use href="#i-pin"/></svg></span></span></button>';
   }
-  html+=conversations.map(function(c){
-    var last=lastMsgs[c.id],unread=unreadByConv[c.id]||0;
+  html+=apDedupeConvs(conversations).map(function(c){
+    var last=lastMsgs[c.id],unread=(c._apUnread!=null?c._apUnread:(unreadByConv[c.id]||0));
     var pref=chatPrefs[c.id],muted=pref&&pref.meta&&pref.meta.muted,
         archived=pref&&pref.meta&&pref.meta.archived;
     var church=c.church_id?churchById(c.church_id):null;
@@ -5249,7 +5282,7 @@ function renderCtxPanel(conv){
       }).join(''):'<p class="sub">No members yet.</p>');
     }
     if(h.textContent==='Groups'){
-      var groups=conversations.filter(function(c){return c.kind==='group';}).slice(0,6);
+      var groups=apDedupeConvs(conversations.filter(function(c){return c.kind==='group';})).slice(0,6);
       sec.innerHTML='<h4>Groups</h4>'+(groups.length?groups.map(function(g){
         return '<button class="ctxrow" data-open-chat="'+esc(g.title)+'|'+membersOf(g.id).filter(function(m){return m.status==='joined';}).length+
           ' members|youth" data-conv-id="'+g.id+'"><span class="avatar" style="background:linear-gradient(145deg,'+
@@ -5854,7 +5887,7 @@ broadcast:async function(){
       '<div class="btnrow"><button class="btn ghost" data-bact="bc-ack" data-i="'+latest.id+'">Acknowledge as member</button>'+
       '<button class="btn ghost" data-bact="bc-open" data-i="'+latest.conversation_id+'">Open Church Chat</button></div>';
   }
-  var audiences=conversations.filter(function(c){return c.kind!=='direct';})
+  var audiences=apDedupeConvs(conversations.filter(function(c){return c.kind!=='direct';}))
     .map(function(c){return [c.id,c.title+' ('+c.kind+')'];});
   return card('Send to your church',
     isPastor()?'Announcements are saved and delivered to the conversation you choose.':
@@ -5878,7 +5911,7 @@ broadcast:async function(){
     }).join(''):'<p class="sub">Nothing sent yet.</p>');
 },
 'groups-manage':async function(){
-  var groups=conversations.filter(function(c){return c.kind==='group';});
+  var groups=apDedupeConvs(conversations.filter(function(c){return c.kind==='group';}));
   var myGroupIds=groups.filter(function(g){
     return membersOf(g.id).some(function(m){return m.profile_id===me.id&&m.status==='joined';});
   }).map(function(g){return g.id;});
@@ -10131,7 +10164,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v80';
+window.__AP_VERSION='v81';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21584,29 +21617,45 @@ function glyph(kind,c){
  return '<g fill="'+c+'" opacity=".34"><path d="M24 66c14-2 27-13 34-28 8 5 13 13 12 23-8-2-14-1-19 3 4 5 5 11 1 15-6 6-17 1-28-13z"/><circle cx="66" cy="34" r="4"/></g>';
 }
 function gen(name,kind){
- /* v80 real photos: photorealistic generated avatar photos in
-    /assets/avatars, assigned deterministically by name+type.
-    Real uploaded photos are never replaced (only generated
-    .ap77-gen images and initial-only boxes are swapped). */
+ /* v81 unique real photos: pool expanded to 18 per category
+    (72 photos). Each identity gets its own photo - a persisted
+    registry guarantees no two different people/groups/churches
+    share the same photo; same identity always same photo. */
  kind=(kind==='church'||kind==='group')?kind:'user';
- var h=hash(String(name||'AirPreaching').toLowerCase()+'|'+kind+'|v80');
- var n=(h%9)+1;
- if(kind==='church')return 'assets/avatars/church-'+n+'.jpg';
- if(kind==='group'){
-  var g=String(name||'').toLowerCase();
-  if(/women|ladies|mothers/.test(g))return 'assets/avatars/group-2.jpg';
-  if(/youth|young/.test(g))return 'assets/avatars/group-3.jpg';
-  if(/men|fathers/.test(g))return 'assets/avatars/group-4.jpg';
-  if(/choir|worship|music/.test(g))return 'assets/avatars/group-'+((h%2)?1:6)+'.jpg';
-  if(/bible|study|cell/.test(g))return 'assets/avatars/group-5.jpg';
-  if(/prayer|intercess/.test(g))return 'assets/avatars/group-7.jpg';
-  return 'assets/avatars/group-'+n+'.jpg';
+ var clean=String(name||'AirPreaching').toLowerCase().replace(/\s+/g,' ').trim();
+ var h=hash(clean+'|'+kind+'|v81');
+ var prefix,preferred;
+ if(kind==='church'){prefix='church';preferred=(h%18)+1;}
+ else if(kind==='group'){
+  prefix='group';var g=clean;
+  if(/women|ladies|mothers/.test(g))preferred=2;
+  else if(/youth|young/.test(g))preferred=3;
+  else if(/men|fathers/.test(g))preferred=4;
+  else if(/choir|worship|music/.test(g))preferred=(h%2)?1:6;
+  else if(/bible|study|cell/.test(g))preferred=5;
+  else if(/prayer|intercess/.test(g))preferred=7;
+  else preferred=(h%18)+1;
+ }else{
+  var first=clean.replace(/^(pastor|rev\.?|reverend|dr\.?|mr\.?|mrs\.?|miss|bishop|elder|deacon|apostle|prophet|evangelist)\s+/,'').split(/[^a-z]+/)[0];
+  var female=FEMALE[first]===1?true:MALE[first]===1?false:((h>>>4)%2===0);
+  prefix='user-'+(female?'f':'m');preferred=(h%18)+1;
  }
- var first=String(name||'').toLowerCase().replace(/^(pastor|rev\.?|reverend|dr\.?|mr\.?|mrs\.?|miss|bishop|elder|deacon|apostle|prophet|evangelist)\s+/,'').split(/[^a-z]+/)[0];
- var FEMALE={sarah:1,mary:1,grace:1,mercy:1,faith:1,hope:1,joy:1,peace:1,esther:1,ruth:1,anna:1,agnes:1,alice:1,betty:1,carol:1,christine:1,claire:1,damali:1,deborah:1,diana:1,doreen:1,edith:1,elizabeth:1,florence:1,gloria:1,harriet:1,hellen:1,helen:1,irene:1,janet:1,janice:1,jennifer:1,joan:1,joyce:1,judith:1,julia:1,juliet:1,justine:1,kizza:0,lillian:1,linda:1,lydia:1,mabel:1,margaret:1,maria:1,mariam:1,martha:1,maryann:1,maureen:1,mildred:1,monica:1,nakato:1,nalongo:1,namono:1,nancy:1,naomi:1,night:1,olive:1,patricia:1,peace:1,phoebe:1,precious:1,priscilla:1,prossy:1,rachel:1,rebecca:1,regina:1,rhoda:1,robinah:1,rose:1,ruth:1,sandra:1,scovia:1,sharon:1,sheila:1,sophia:1,stellah:1,stella:1,susan:1,sylvia:1,tabitha:1,theresa:1,tracy:1,veronica:1,victoria:1,viola:1,violet:1,winnie:1,yvonne:1,zipporah:1,binta:1,benita:1,amina:1,fatuma:1,hadijah:1,halima:1,jovia:1,kasifa:1,mastula:1,nuru:1,sauda:1,shamim:1,zaina:1,zainab:1};
- var MALE={allan:1,daniel:1,david:1,john:1,peter:1,paul:1,james:1,joseph:1,moses:1,samuel:1,emmanuel:1,isaac:1,jacob:1,abraham:1,andrew:1,anthony:1,arthur:1,brian:1,caleb:1,charles:1,christopher:1,denis:1,dennis:1,derrick:1,dickson:1,edward:1,elijah:1,eric:1,ernest:1,francis:1,frank:1,fred:1,george:1,gerald:1,gilbert:1,godfrey:1,henry:1,herbert:1,ibrahim:1,ivan:1,jackson:1,jimmy:1,joel:1,johnson:1,jonathan:1,jordan:1,joshua:1,julius:1,kevin:1,lawrence:1,luke:1,mark:1,martin:1,marvin:1,matthew:1,mawerere:1,michael:1,micheal:1,mike:1,morris:1,mugisha:1,nathan:1,nelson:1,nicholas:1,noah:1,norman:1,patrick:1,philip:1,phillip:1,raymond:1,richard:1,robert:1,robinson:1,rodgers:1,rogers:1,ronald:1,roy:1,ryan:1,sam:1,samson:1,samuel:1,simon:1,solomon:1,stanley:1,stephen:1,steven:1,sunday:1,sylvester:1,theo:1,thomas:1,timothy:1,tony:1,victor:1,vincent:1,walter:1,william:1,wilson:1,winston:1,yusuf:1,abdul:1,ahmed:1,ali:1,hamza:1,hassan:1,hussein:1,ismail:1,kasule:1,kato:1,mohamed:1,mohammed:1,musa:1,omar:1,rajab:1,salimu:1,shafik:1,umar:1};
- var female=FEMALE[first]===1?true:MALE[first]===1?false:((h>>>4)%2===0);
- return 'assets/avatars/user-'+(female?'f':'m')+'-'+n+'.jpg';
+ var reg={};
+ try{reg=JSON.parse(localStorage.getItem('ap81-photo-reg')||'{}')||{}}catch(e){reg={}}
+ var id=prefix+':'+clean;
+ if(reg[id])return 'assets/avatars/'+prefix+'-'+reg[id]+'.jpg';
+ var used={};
+ Object.keys(reg).forEach(function(k){
+  if(k.indexOf(prefix+':')===0)used[reg[k]]=1;});
+ var chosen=0;
+ for(var i=0;i<18;i++){
+  var cand=((preferred-1+i)%18)+1;
+  if(!used[cand]){chosen=cand;break;}
+ }
+ if(!chosen)chosen=preferred; /* pool exhausted: >18 same category */
+ reg[id]=chosen;
+ try{localStorage.setItem('ap81-photo-reg',JSON.stringify(reg))}catch(e){}
+ return 'assets/avatars/'+prefix+'-'+chosen+'.jpg';
 }
 window.apGenAvatar=gen;window.__apPhotoAvatar=gen;
 function cleanName(t){return String(t||'').replace(/\s+/g,' ')

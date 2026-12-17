@@ -10156,7 +10156,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v49';
+window.__AP_VERSION='v50';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -19386,6 +19386,531 @@ window.__apFix48=true;
  window.addEventListener('pageshow',function(e){
   if(e.persisted)setTimeout(check,600)});
  window.__apFix49=true;
+})();
+</script>
+<style id="apFix50css">
+/* v50 Pastoral Inbox + request chat matching Allan's screenshot.
+   Header (.pa-head) and tabs are NOT touched. */
+.ap50{color:#14261B;font-family:inherit}
+.ap50-title{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 12px}
+.ap50-title h3{margin:0;font-size:26px;font-weight:800;letter-spacing:-.5px;color:#101A13}
+.ap50-title button{background:none;border:0;color:#0B6B3A;font-weight:700;font-size:15px;cursor:pointer;padding:6px 2px}
+.ap50-search{display:flex;align-items:center;gap:10px;background:#F2F2EF;border-radius:999px;padding:0 18px;height:52px;margin-bottom:14px}
+.ap50-search svg{flex:0 0 auto;color:#7A857C}
+.ap50-search input{border:0;background:transparent;outline:0;flex:1;font-size:16px;color:#14261B;min-width:0}
+.ap50-search input::placeholder{color:#8A948B}
+.ap50-chips{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:16px}
+.ap50-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #E4E7E1;border-radius:18px;padding:9px 15px;font-size:14.5px;font-weight:600;color:#1C2B20;cursor:pointer;line-height:1.15;text-align:left}
+.ap50-chip.on{background:#0B6B3A;border-color:#0B6B3A;color:#fff}
+.ap50-chip small{display:block;font-size:13px;font-weight:700}
+.ap50-rows{display:flex;flex-direction:column;gap:2px}
+.ap50-row{display:flex;gap:13px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:0;border-radius:18px;padding:13px 12px;cursor:pointer;font-family:inherit}
+.ap50-row.unread{background:#EAF7EE}
+.ap50-avwrap{position:relative;flex:0 0 auto}
+.ap50-av{width:56px;height:56px;border-radius:50%;background:#0B6B3A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;overflow:hidden}
+.ap50-av img{width:100%;height:100%;object-fit:cover}
+.ap50-dot{position:absolute;right:1px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#22C55E;border:2.5px solid #fff}
+.ap50-main{flex:1;min-width:0}
+.ap50-line1{display:flex;align-items:center;gap:8px}
+.ap50-name{font-size:17.5px;font-weight:800;color:#101A13;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap50-pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.ap50-pill.prayer{background:#DFF3E2;color:#0B6B3A}
+.ap50-pill.counselling{background:#DCEBFA;color:#2563A8}
+.ap50-pill.appointment{background:#E9DEF8;color:#6D4BA8}
+.ap50-pill.guidance{background:#E2EAF6;color:#33527A}
+.ap50-pill.testimony{background:#FBF0CF;color:#8A6D1A}
+.ap50-pill.followup{background:#D8F0EE;color:#0E7A72}
+.ap50-time{margin-left:auto;font-size:13.5px;color:#5B6B5E;white-space:nowrap}
+.ap50-preview{margin-top:3px;font-size:15.5px;color:#33473A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.ap50-preview span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap50-badge{background:#E8322A;color:#fff;border-radius:999px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;padding:0 7px;flex:0 0 auto}
+.ap50-empty{background:#fff;border-radius:18px;padding:28px 18px;text-align:center;color:#5B6B5E;font-size:15px}
+/* request chat */
+.ap50-banner{display:flex;align-items:center;gap:9px;background:#DFF3E2;border-radius:14px;padding:13px 16px;font-size:16px;font-weight:700;color:#123B24;margin:2px 0 16px}
+.ap50-banner button{margin-left:auto;background:none;border:0;color:#0B6B3A;font-size:15px;font-weight:600;cursor:pointer;padding:4px}
+.ap50-thread{display:flex;flex-direction:column;gap:14px;padding-bottom:6px}
+.ap50-msgrow{display:flex;gap:9px;align-items:flex-end;max-width:88%}
+.ap50-msgrow.me{align-self:flex-end;flex-direction:row-reverse}
+.ap50-msgav{width:38px;height:38px;border-radius:50%;background:#0B6B3A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;overflow:hidden;flex:0 0 auto}
+.ap50-msgav img{width:100%;height:100%;object-fit:cover}
+.ap50-bubble{background:#fff;border-radius:18px;border-bottom-left-radius:6px;padding:12px 15px;font-size:16px;line-height:1.4;color:#14261B;box-shadow:0 1px 3px rgba(16,40,24,.08);word-break:break-word}
+.ap50-msgrow.me .ap50-bubble{background:#D9F2DC;border-bottom-left-radius:18px;border-bottom-right-radius:6px}
+.ap50-bubble small{display:block;text-align:right;font-size:12px;color:#6B7A6E;margin-top:5px}
+.ap50-bubble img{max-width:100%;border-radius:14px;display:block}
+.ap50-bubble video{max-width:100%;border-radius:14px;display:block}
+.ap50-bubble audio{width:230px;max-width:100%}
+.ap50-cats{background:#fff;border-radius:20px;padding:14px 14px 16px;margin:14px 0 12px;box-shadow:0 1px 4px rgba(16,40,24,.06)}
+.ap50-cats h4{margin:0 2px 12px;font-size:16.5px;font-weight:800;color:#101A13;display:flex;align-items:center}
+.ap50-cats h4 span{margin-left:auto;color:#5B6B5E;font-size:18px}
+.ap50-catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ap50-cat{position:relative;background:#F7F8F6;border:1.5px solid #E4E7E1;border-radius:16px;padding:13px 4px 11px;text-align:center;cursor:pointer;font-family:inherit;color:#1C2B20}
+.ap50-cat .ic{font-size:23px;display:block;margin-bottom:6px}
+.ap50-cat b{font-size:13.5px;font-weight:600;line-height:1.2;display:block}
+.ap50-cat.on{background:#EAF7EE;border-color:#0B6B3A}
+.ap50-cat .tick{position:absolute;top:6px;right:6px;width:19px;height:19px;border-radius:50%;background:#0B6B3A;color:#fff;font-size:11px;display:none;align-items:center;justify-content:center;font-weight:800}
+.ap50-cat.on .tick{display:flex}
+.ap50-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ap50-actions button{background:#fff;border:1.5px solid #DCE5DC;color:#0B6B3A;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit}
+.ap50-composer{position:sticky;bottom:84px;display:flex;align-items:center;gap:8px;background:#FFFEF7;padding:8px 0 4px;z-index:5}
+.ap50-plus{width:46px;height:46px;border-radius:50%;background:#0B6B3A;color:#fff;border:0;font-size:26px;line-height:1;cursor:pointer;flex:0 0 auto}
+.ap50-inputwrap{flex:1;display:flex;align-items:center;gap:4px;background:#fff;border:1.5px solid #E4E7E1;border-radius:999px;padding:4px 8px 4px 18px;min-width:0}
+.ap50-inputwrap textarea{flex:1;border:0;outline:0;resize:none;font-size:16px;font-family:inherit;max-height:90px;padding:8px 0;background:transparent;min-width:0}
+.ap50-icbtn{background:none;border:0;font-size:21px;cursor:pointer;padding:6px 4px;flex:0 0 auto;line-height:1}
+.ap50-send{width:50px;height:50px;border-radius:50%;background:#0B6B3A;color:#fff;border:0;font-size:21px;cursor:pointer;flex:0 0 auto}
+.ap50-emojis{display:none;gap:6px;padding:6px 2px}
+.ap50-emojis.open{display:flex}
+.ap50-emojis button{background:#fff;border:1.5px solid #E4E7E1;border-radius:999px;font-size:19px;padding:7px 12px;cursor:pointer}
+.ap50-recbar{display:none;align-items:center;gap:10px;background:#FDECEA;border-radius:14px;padding:11px 14px;margin-bottom:10px;font-weight:700;color:#8C1D18;font-size:14.5px}
+.ap50-recbar.open{display:flex}
+.ap50-recbar button{margin-left:auto;background:#E8322A;color:#fff;border:0;border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer}
+@media(max-width:420px){.ap50-cat b{font-size:12px}.ap50-name{font-size:16.5px}.ap50-pill{font-size:11.5px;padding:3px 8px}}
+</style>
+<script id="apFix50js">
+/* v50: Pastoral Inbox + request chat to Allan's screenshot.
+   Real pastoral_request data via window.__apPastoral.state.
+   Current header, tabs, bottom menu, Chats and signup untouched. */
+(function(){
+'use strict';
+var CATS={
+ prayer:{label:'Prayer Request',icon:'🙏',keys:['prayer']},
+ counselling:{label:'Counselling',icon:'💬',keys:['counselling','marriage','family','confession']},
+ appointment:{label:'Appointment',icon:'📅',keys:['appointment','hospital','homevisit']},
+ guidance:{label:'Guidance',icon:'🧭',keys:['guidance','bible','general']},
+ testimony:{label:'Testimony',icon:'⭐',keys:['testimony']},
+ followup:{label:'Follow-up',icon:'🔄',keys:[]}
+};
+var FILTERS=[['all','▦','All'],['prayer','🙏','Prayer Requests'],
+ ['counselling','💬','Counselling'],['appointment','📅','Appointments'],
+ ['guidance','🧭','Guidance'],['testimony','⭐','Testimonies'],
+ ['followup','🔄','Follow-ups']];
+var V={filter:'all',search:'',profiles:{},unread:{},latest:{},enrichKey:'',rec:null};
+function D(){return window.__apPastoral&&window.__apPastoral.state}
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){
+ return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function meId(){return window.me?String(me.id):null}
+function meta(r){return r.meta||{}}
+function catOf(r){
+ var d=D(),key=meta(r).service_key||'general';
+ var pendingFu=d&&d.followups.some(function(f){
+  return String(f.parent_id)===String(r.id)&&f.status!=='done'});
+ if(pendingFu)return'followup';
+ for(var c in CATS)if(CATS[c].keys.indexOf(key)>-1)return c;
+ return'guidance';
+}
+function catKeyOf(r){ /* category without follow-up override, for filtering */
+ var key=meta(r).service_key||'general';
+ for(var c in CATS)if(CATS[c].keys.indexOf(key)>-1)return c;
+ return'guidance';
+}
+function otherOf(r){
+ var m=meta(r);
+ return String(m.member_id)===meId()?
+  {id:m.pastor_id,name:m.pastor_name||'Pastor'}:
+  {id:m.member_id,name:m.member_name||'Member'};
+}
+function initials(n){var p=String(n||'?').trim().split(/\s+/);
+ return((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()}
+function avHtml(name,photo){
+ return '<span class="ap50-av">'+(photo?
+  '<img loading="lazy" src="'+esc(photo)+'" alt="" onerror="this.remove()">':'')+
+  esc(initials(name))+'</span>';
+}
+function fmtTime(ts){
+ if(!ts)return'';var d=new Date(ts),now=new Date();
+ var sameDay=d.toDateString()===now.toDateString();
+ var yest=new Date(now-86400000).toDateString()===d.toDateString();
+ if(sameDay)return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ if(yest)return'Yesterday';
+ return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+}
+function visibleReqs(){
+ var d=D();if(!d)return[];
+ var id=meId();
+ var mine=d.tab==='mine';
+ return d.requests.filter(function(r){
+  var m=meta(r);
+  if(mine)return String(m.member_id)===id;
+  return String(m.pastor_id)===id||String(m.assigned_to)===id||
+   (m.sharing==='staff'&&String(m.member_id)!==id)||
+   (window.profile&&profile.is_admin);
+ });
+}
+function previewOf(r){
+ var lat=r.conversation_id&&V.latest[r.conversation_id];
+ if(lat){
+  if(lat.attachment_path&&/^audio\//.test(lat.attachment_mime||''))return'🎤 Voice note';
+  if(lat.attachment_path&&/^video\//.test(lat.attachment_mime||''))return'🎥 Video note';
+  if(lat.attachment_path&&/^image\//.test(lat.attachment_mime||''))return'🖼 Photo';
+  if(lat.body)return lat.body.replace(/\s+/g,' ').slice(0,90);
+ }
+ var m=meta(r);
+ var need=(m.answers&&(m.answers.need||m.answers.custom0))||'';
+ return (need||r.body||'').replace(/^[^:]{0,40}:\s*/,'').slice(0,90);
+}
+function timeOf(r){
+ var lat=r.conversation_id&&V.latest[r.conversation_id];
+ return (lat&&lat.created_at)||r.created_at;
+}
+async function enrich(reqs){
+ var key=reqs.map(function(r){return r.id}).join(',')+'|'+
+  reqs.map(function(r){return r.conversation_id||''}).join(',');
+ if(key===V.enrichKey||!window.sb)return;
+ V.enrichKey=key;
+ try{
+  var ids=Array.from(new Set(reqs.map(function(r){return otherOf(r).id})
+   .filter(Boolean)));
+  var convIds=Array.from(new Set(reqs.map(function(r){return r.conversation_id})
+   .filter(Boolean)));
+  var jobs=[];
+  if(ids.length)jobs.push(sb.from('profiles')
+   .select('id,photo_url,last_seen_at').in('id',ids).limit(300));
+  else jobs.push(Promise.resolve({data:[]}));
+  if(convIds.length)jobs.push(sb.from('messages')
+   .select('conversation_id,sender_profile_id,body,attachment_path,attachment_mime,read_at,created_at')
+   .in('conversation_id',convIds).order('created_at',{ascending:false}).limit(600));
+  else jobs.push(Promise.resolve({data:[]}));
+  var res=await Promise.all(jobs);
+  (res[0].data||[]).forEach(function(p){V.profiles[p.id]=p});
+  V.unread={};V.latest={};
+  (res[1].data||[]).forEach(function(m){
+   if(!V.latest[m.conversation_id])V.latest[m.conversation_id]=m;
+   if(!m.read_at&&String(m.sender_profile_id)!==meId())
+    V.unread[m.conversation_id]=(V.unread[m.conversation_id]||0)+1;
+  });
+  var body=document.getElementById('paBody');
+  if(body&&body.querySelector('.ap50-rows'))renderList(true);
+  else if(D()&&D().detailId&&body&&body.querySelector('.ap50'))renderDetail();
+ }catch(e){}
+}
+function filtered(reqs){
+ var f=V.filter,q=V.search.trim().toLowerCase();
+ var d=D();
+ var list=reqs.filter(function(r){
+  if(f==='followup'){
+   if(!d.followups.some(function(x){
+    return String(x.parent_id)===String(r.id)&&x.status!=='done'}))return false;
+  }else if(f!=='all'&&catKeyOf(r)!==f)return false;
+  if(q){
+   var hay=(otherOf(r).name+' '+previewOf(r)+' '+CATS[catOf(r)].label).toLowerCase();
+   if(hay.indexOf(q)<0)return false;
+  }
+  return true;
+ });
+ return list.sort(function(a,b){
+  return new Date(timeOf(b))-new Date(timeOf(a))});
+}
+function rowHtml(r){
+ var o=otherOf(r),p=V.profiles[o.id]||{};
+ var d=D(),pa=d.pastors[o.id];
+ var photo=p.photo_url||(pa&&pa.profile&&pa.profile.photo_url)||'';
+ var online=p.last_seen_at&&
+  (Date.now()-new Date(p.last_seen_at).getTime()<5*60000);
+ var cat=catOf(r),un=r.conversation_id?(V.unread[r.conversation_id]||0):0;
+ if(r.status==='new'&&String(meta(r).member_id)!==meId()&&!un)un=1;
+ return '<button type="button" class="ap50-row'+(un?' unread':'')+
+  '" data-ap50="open" data-id="'+r.id+'">'+
+  '<span class="ap50-avwrap">'+avHtml(o.name,photo)+
+  (online?'<span class="ap50-dot"></span>':'')+'</span>'+
+  '<span class="ap50-main"><span class="ap50-line1">'+
+  '<span class="ap50-name">'+esc(o.name)+'</span>'+
+  '<span class="ap50-pill '+cat+'">'+CATS[cat].icon+' '+CATS[cat].label+'</span>'+
+  '<span class="ap50-time">'+esc(fmtTime(timeOf(r)))+'</span></span>'+
+  '<span class="ap50-preview"><span>'+esc(previewOf(r))+'</span>'+
+  (un?'<span class="ap50-badge">'+un+'</span>':'')+'</span></span></button>';
+}
+function renderList(keepSearch){
+ var body=document.getElementById('paBody');if(!body)return;
+ var d=D();if(!d)return;
+ var reqs=visibleReqs();
+ var title=d.tab==='mine'?'My Requests':'Pastoral Inbox';
+ var searchEl=body.querySelector('.ap50-search input');
+ if(keepSearch&&searchEl)V.search=searchEl.value;
+ body.innerHTML='<div class="ap50">'+
+  '<div class="ap50-title"><h3>'+title+'</h3>'+
+  '<button type="button" data-ap50="viewall">View All ›</button></div>'+
+  '<div class="ap50-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'+
+  '<input type="search" placeholder="Search conversations..." value="'+esc(V.search)+'" data-ap50-search></div>'+
+  '<div class="ap50-chips">'+FILTERS.map(function(x){
+   var label=x[0]==='all'?x[1]+' All<small>('+reqs.length+')</small>':
+    x[1]+' '+x[2];
+   return '<button type="button" class="ap50-chip'+(V.filter===x[0]?' on':'')+
+    '" data-ap50="filter" data-f="'+x[0]+'">'+label+'</button>'}).join('')+'</div>'+
+  '<div class="ap50-rows">'+
+  (filtered(reqs).length?filtered(reqs).map(rowHtml).join(''):
+   '<div class="ap50-empty">'+(reqs.length?
+    'No conversations match.':'Nothing here yet. When a member writes, it will appear here.')+'</div>')+
+  '</div></div>';
+ enrich(reqs);
+}
+/* ---------- request chat ---------- */
+function msgHtml(m,r){
+ var mine=String(m.sender_profile_id)===meId();
+ var o=otherOf(r),p=V.profiles[o.id]||{};
+ var d=D(),pa=d.pastors[o.id];
+ var photo=p.photo_url||(pa&&pa.profile&&pa.profile.photo_url)||'';
+ var body='';
+ if(m.deleted)body='<i>This message was deleted</i>';
+ else if(m.attachment_path)
+  body='<span data-ap50-media="'+esc(m.attachment_path)+'">Loading…</span>'+
+   (m.body&&!/^🎥/.test(m.body)?'<br>'+esc(m.body):'');
+ else body=esc(m.body||'').replace(/\n/g,'<br>');
+ var ticks=mine?(m.read_at?' ✓✓':' ✓'):'';
+ return '<div class="ap50-msgrow'+(mine?' me':'')+'">'+
+  (mine?'':'<span class="ap50-msgav">'+(photo?
+   '<img loading="lazy" src="'+esc(photo)+'" alt="" onerror="this.remove()">':'')+
+   esc(initials(o.name))+'</span>')+
+  '<div class="ap50-bubble">'+body+'<small>'+
+  esc(fmtTime(m.created_at))+ticks+'</small></div></div>';
+}
+function renderDetail(){
+ var body=document.getElementById('paBody');var d=D();
+ if(!body||!d||!d.detailId)return;
+ var r=d.requests.filter(function(x){
+  return String(x.id)===String(d.detailId)})[0];
+ if(!r)return;
+ var m=meta(r),cat=catKeyOf(r);
+ var iAmPastor=String(m.pastor_id)===meId()||String(m.assigned_to)===meId();
+ var actions='';
+ if(iAmPastor){
+  actions='<div class="ap50-actions">'+
+   (['new','awaiting_pastor','transferred'].indexOf(r.status)>-1?
+    '<button type="button" data-pa="act" data-act="accept">✓ Accept</button>':'')+
+   (m.appointment&&r.status!=='scheduled'&&r.status!=='completed'?
+    '<button type="button" data-pa="act" data-act="schedule">📅 Confirm appointment</button>':'')+
+   '<button type="button" data-pa="act" data-act="ask">? Ask more</button>'+
+   '<button type="button" data-pa="act" data-act="transfer">↪ Transfer</button>'+
+   '<button type="button" data-pa="act" data-act="followup">🔔 Follow-up</button>'+
+   (r.status!=='completed'&&r.status!=='declined'?
+    '<button type="button" data-pa="act" data-act="complete">✓ Complete</button>'+
+    '<button type="button" data-pa="act" data-act="decline">Decline</button>':
+    '<button type="button" data-pa="act" data-act="reopen">↩ Reopen</button>')+
+   '<button type="button" data-pa="call-peer" data-kind="Audio" data-id="'+r.id+'">📞 Call</button>'+
+   '<button type="button" data-pa="call-peer" data-kind="Video" data-id="'+r.id+'">🎥 Video call</button>'+
+   '</div>';
+ }
+ body.innerHTML='<div class="ap50">'+
+  '<div class="ap50-banner">'+CATS[cat].icon+' '+CATS[cat].label+
+  '<button type="button" data-ap50="change">Change</button></div>'+
+  '<div class="ap50-thread">'+
+  (d.messages&&d.messages.length?d.messages.map(function(x){
+    return msgHtml(x,r)}).join(''):
+   '<div class="ap50-empty">No messages yet.</div>')+'</div>'+
+  '<div class="ap50-cats" id="ap50Cats"><h4>Service Category <span>⚙️</span></h4>'+
+  '<div class="ap50-catgrid">'+['prayer','counselling','appointment','guidance']
+   .map(function(c){
+    return '<button type="button" class="ap50-cat'+(cat===c?' on':'')+
+     '" data-ap50="category" data-c="'+c+'"><span class="tick">✓</span>'+
+     '<span class="ic">'+CATS[c].icon+'</span><b>'+CATS[c].label+'</b></button>'
+   }).join('')+'</div></div>'+actions+
+  '<div class="ap50-recbar" id="ap50Rec"><span>● Recording voice note…</span>'+
+  '<button type="button" data-ap50="rec-stop">Send</button></div>'+
+  '<div class="ap50-emojis" id="ap50Emojis">'+
+  ['🙏','❤️','😊','🕊️','✝️','Amen'].map(function(e){
+   return '<button type="button" data-ap50="emoji" data-e="'+e+'">'+e+'</button>'
+  }).join('')+'</div>'+
+  '<div class="ap50-composer">'+
+  '<button type="button" class="ap50-plus" data-ap50="attach" aria-label="Attach">+</button>'+
+  '<div class="ap50-inputwrap"><textarea id="ap50Text" rows="1" placeholder="Type a message..."></textarea>'+
+  '<button type="button" class="ap50-icbtn" data-ap50="emojis" aria-label="Emoji">😊</button>'+
+  '<button type="button" class="ap50-icbtn" data-ap50="mic" aria-label="Voice note">🎤</button>'+
+  '<button type="button" class="ap50-icbtn" data-ap50="video" aria-label="Video note">🎥</button></div>'+
+  '<button type="button" class="ap50-send" data-ap50="send" aria-label="Send">➤</button>'+
+  '<input type="file" hidden id="ap50File" accept="image/*,.pdf,.doc,.docx,.txt">'+
+  '<input type="file" hidden id="ap50VideoFile" accept="video/*" capture="user">'+
+  '</div></div>';
+ bindMedia();
+ enrich([r]);
+ var sig=r.id+':'+((d.messages||[]).length);
+ if(V.detailSig!==sig){V.detailSig=sig;
+  window.scrollTo(0,document.body.scrollHeight)}
+}
+function bindMedia(){
+ var d=D();
+ document.querySelectorAll('[data-ap50-media]').forEach(async function(el){
+  var path=el.getAttribute('data-ap50-media');
+  try{
+   var res=await sb.storage.from('message-attachments')
+    .createSignedUrl(path,3600);
+   var url=res.data&&res.data.signedUrl;
+   if(!url)throw new Error('no url');
+   var m=(d.messages||[]).filter(function(x){
+    return x.attachment_path===path})[0]||{};
+   if(/^video\//.test(m.attachment_mime||''))
+    el.innerHTML='<video controls playsinline preload="metadata" src="'+esc(url)+'"></video>';
+   else if(/^audio\//.test(m.attachment_mime||''))
+    el.innerHTML='<audio controls preload="metadata" src="'+esc(url)+'"></audio>';
+   else if(/^image\//.test(m.attachment_mime||''))
+    el.innerHTML='<img loading="lazy" src="'+esc(url)+'" alt="Photo">';
+   else el.innerHTML='<a href="'+esc(url)+'" target="_blank" rel="noopener">📎 '+
+    esc(m.attachment_name||'Open document')+'</a>';
+  }catch(e){el.textContent='Media could not load.'}
+ });
+}
+async function sendMessage(fields){
+ var d=D(),r=d.requests.filter(function(x){
+  return String(x.id)===String(d.detailId)})[0];
+ if(!r||!r.conversation_id)return;
+ var row=Object.assign({conversation_id:r.conversation_id,
+  sender_profile_id:me.id,author:(window.myName?myName():'Member'),
+  role:String(meta(r).pastor_id)===meId()?'pastor':'member',
+  kind:'text',body:'',delivered_at:new Date().toISOString()},fields||{});
+ var res=await sb.from('messages').insert(row).select().limit(1);
+ if(res.error)throw res.error;
+ try{await sb.from('conversations')
+  .update({last_message_at:new Date().toISOString()})
+  .eq('id',r.conversation_id)}catch(e){}
+ var m=meta(r);
+ var peer=String(m.member_id)===meId()?m.pastor_id:m.member_id;
+ if(window.__apNotifyMany&&peer&&String(peer)!==meId()){
+  try{await __apNotifyMany([peer],'💬 Pastoral message',
+   (row.body||'New message').slice(0,140),'pastoral','/')}catch(e){}
+ }
+ V.enrichKey='';
+ await window.__apPastoral.openDetail(r.id);
+}
+async function uploadAndSend(file,kind){
+ var ext=(file.name.split('.').pop()||'bin').toLowerCase();
+ var path='pastoral/'+me.id+'/'+Date.now()+'.'+ext;
+ var up=await sb.storage.from('message-attachments')
+  .upload(path,file,{contentType:file.type||undefined});
+ if(up.error)throw up.error;
+ await sendMessage({kind:kind||'text',
+  body:kind==='video'?'🎥 Video note':'',
+  attachment_bucket:'message-attachments',attachment_path:path,
+  attachment_mime:file.type||'',attachment_name:file.name});
+}
+async function setCategory(c){
+ var d=D(),r=d.requests.filter(function(x){
+  return String(x.id)===String(d.detailId)})[0];
+ if(!r)return;
+ var key=c==='prayer'?'prayer':c;
+ var newMeta=Object.assign({},meta(r),{service_key:key});
+ var res=await sb.from('module_records')
+  .update({meta:newMeta,title:CATS[c].label}).eq('id',r.id).select().limit(1);
+ if(res.error){if(window.AP)AP.toast('Could not save category');return}
+ var idx=d.requests.findIndex(function(x){return String(x.id)===String(r.id)});
+ if(idx>-1)d.requests[idx]=res.data[0];
+ if(window.AP)AP.toast('Category: '+CATS[c].label+' ✓');
+ renderDetail();
+}
+function apply(){
+ var sec=document.getElementById('s-pastoral');
+ var body=document.getElementById('paBody');
+ var d=D();
+ if(!sec||!body||!d)return;
+ if(!sec.classList.contains('active')){V.wasActive=false;return}
+ if(!V.wasActive){V.wasActive=true;V.autoInbox=true}
+ if(V.autoInbox&&d.tab==='overview'&&!d.detailId&&!d.guided&&!d.profileId){
+  var isPastor=(window.profile&&(profile.account_type==='pastor'||
+   profile.account_type==='team'||profile.is_admin))||d.pastors[meId()];
+  if(isPastor){V.autoInbox=false;
+   var btn=document.querySelector('#paTabs [data-tab="inbox"]');
+   if(btn){btn.click();return}}
+ }
+ if(body.querySelector('.ap50'))return;
+ if(d.guided||d.profileId||d.action)return;
+ if(d.detailId){renderDetail();return}
+ if(d.tab==='inbox'||d.tab==='mine')renderList(false);
+}
+/* pastor opens straight into Pastoral Inbox */
+function wrapOpen(){
+ if(!window.__apPastoral||window.__apPastoral.__ap50)return;
+ var orig=window.__apPastoral.open;
+ window.__apPastoral.open=async function(tab){
+  await orig(tab);
+  var d=D();
+  if(d&&d.tab==='overview'&&!d.detailId&&!d.guided){
+   var isPastor=(window.profile&&(profile.account_type==='pastor'||
+    profile.account_type==='team'||profile.is_admin))||d.pastors[meId()];
+   if(isPastor){
+    var btn=document.querySelector('#paTabs [data-tab="inbox"]');
+    if(btn)btn.click();
+   }
+  }
+ };
+ window.__apPastoral.__ap50=true;
+}
+document.addEventListener('click',async function(e){
+ var el=e.target.closest?e.target.closest('[data-ap50]'):null;
+ if(!el)return;
+ var act=el.getAttribute('data-ap50');
+ try{
+  if(act==='filter'){V.filter=el.getAttribute('data-f');renderList(true)}
+  else if(act==='viewall'){V.filter='all';V.search='';renderList(false)}
+  else if(act==='open'){window.__apPastoral.openDetail(el.getAttribute('data-id'))}
+  else if(act==='change'){
+   var cats=document.getElementById('ap50Cats');
+   if(cats)cats.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  else if(act==='category'){await setCategory(el.getAttribute('data-c'))}
+  else if(act==='send'){
+   var ta=document.getElementById('ap50Text');
+   var txt=ta?ta.value.trim():'';
+   if(!txt){if(window.AP)AP.toast('Write a message first');return}
+   ta.value='';await sendMessage({kind:'text',body:txt});
+  }
+  else if(act==='emojis'){
+   document.getElementById('ap50Emojis').classList.toggle('open')}
+  else if(act==='emoji'){
+   var t2=document.getElementById('ap50Text');
+   if(t2){t2.value+=(t2.value?' ':'')+el.getAttribute('data-e');t2.focus()}}
+  else if(act==='attach'){document.getElementById('ap50File').click()}
+  else if(act==='video'){document.getElementById('ap50VideoFile').click()}
+  else if(act==='mic'){
+   if(!navigator.mediaDevices||!window.MediaRecorder){
+    if(window.AP)AP.toast('Voice recording is not supported here');return}
+   var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   var chunks=[],rec=new MediaRecorder(stream);
+   V.rec={rec:rec,chunks:chunks,stream:stream};
+   rec.ondataavailable=function(ev){if(ev.data.size)chunks.push(ev.data)};
+   rec.onstop=async function(){
+    stream.getTracks().forEach(function(t){t.stop()});
+    var bar=document.getElementById('ap50Rec');
+    if(bar)bar.classList.remove('open');
+    var blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});
+    var ext=blob.type.indexOf('mp4')>-1?'m4a':'webm';
+    try{await uploadAndSend(
+     new File([blob],'voice-message.'+ext,{type:blob.type}),'voice')}
+    catch(err){if(window.AP)AP.toast('Could not send voice note')}
+   };
+   rec.start();
+   document.getElementById('ap50Rec').classList.add('open');
+  }
+  else if(act==='rec-stop'){
+   if(V.rec&&V.rec.rec.state!=='inactive')V.rec.rec.stop()}
+ }catch(err){
+  if(window.AP)AP.toast('Could not complete: '+((err&&err.message)||err));
+ }
+},true);
+document.addEventListener('input',function(e){
+ if(e.target.hasAttribute&&e.target.hasAttribute('data-ap50-search')){
+  V.search=e.target.value;
+  var pos=e.target.selectionStart;
+  renderList(true);
+  var inp=document.querySelector('[data-ap50-search]');
+  if(inp){inp.focus();try{inp.setSelectionRange(pos,pos)}catch(err){}}
+ }
+},true);
+document.addEventListener('change',async function(e){
+ if(e.target.id==='ap50File'&&e.target.files&&e.target.files[0]){
+  try{await uploadAndSend(e.target.files[0],'text')}
+  catch(err){if(window.AP)AP.toast('Could not send attachment')}
+ }
+ if(e.target.id==='ap50VideoFile'&&e.target.files&&e.target.files[0]){
+  try{await uploadAndSend(e.target.files[0],'video')}
+  catch(err){if(window.AP)AP.toast('Could not send video note')}
+ }
+},true);
+var obs=new MutationObserver(function(){
+ clearTimeout(obs.t);obs.t=setTimeout(apply,60)});
+function start(){
+ var sec=document.getElementById('s-pastoral');
+ if(sec)obs.observe(sec,{childList:true,subtree:true});
+ wrapOpen();apply();
+}
+setInterval(function(){wrapOpen();apply()},700);
+start();
+window.__apFix50=true;
 })();
 </script>
 </body>

@@ -10131,7 +10131,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v77';
+window.__AP_VERSION='v78';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21665,6 +21665,93 @@ document.addEventListener('scroll',function(){
  idle=setTimeout(function(){document.body.classList.remove('ap77-scrolling')},140);
 },{passive:true,capture:true});
 window.__apFix77=true;
+})();
+</script>
+
+<style id="apFix78css">
+/* v78 Allan desktop New Life screenshot: own messages right pale
+   green no avatar/name, no green dots on chat-list avatars,
+   header pill clear of first message, Quick Actions compact. */
+#chatList .online-dot,#chatList .avatar::after{display:none!important;content:none!important}
+#s-churchchat #chatScroll{padding-top:calc(224px + env(safe-area-inset-top,0px))!important;scroll-padding-top:calc(232px + env(safe-area-inset-top,0px))}
+#chatHead.is-typing~#chatScroll{padding-top:calc(248px + env(safe-area-inset-top,0px))!important}
+#chatHead.show-actions~#chatScroll,#chatHead.is-live~#chatScroll{padding-top:calc(304px + env(safe-area-inset-top,0px))!important}
+@media(min-width:1024px){
+ #s-churchchat #chatScroll{padding-top:236px!important;scroll-padding-top:244px}
+ #chatHead.is-typing~#chatScroll{padding-top:260px!important}
+ #chatHead.show-actions~#chatScroll,#chatHead.is-live~#chatScroll{padding-top:316px!important}
+}
+/* Quick Actions shrink: slim single row of small chips */
+#ap52Quick{margin:4px 12px 0;padding:5px 9px 6px;border-radius:16px}
+#ap52Quick h4{font-size:11px;margin:0 2px 4px;letter-spacing:.02em}
+.ap52-qgrid{gap:6px}
+.ap52-q{border-radius:12px;padding:5px 3px;font-size:12px;line-height:1.15;display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px}
+.ap52-q span{display:inline;font-size:16px;margin:0;line-height:1}
+@media(min-width:1024px){#ap52Quick{margin:4px 26px 0}}
+/* own (incl. reclassified) right pale green, no avatar/name */
+#s-churchchat .msg.me{justify-content:flex-end!important}
+#s-churchchat .msg.me>.avatar{display:none!important}
+#s-churchchat .msg.me .bubble{background:#E7FFDB!important;border-radius:18px 18px 6px 18px!important}
+#s-churchchat .msg.me .bubble .who{display:none!important}
+#s-churchchat .msg.me .reactrow{justify-content:flex-end!important}
+.ap50-msgrow.me{justify-content:flex-end!important}
+.ap50-msgrow.me .ap50-msgav{display:none!important}
+.ap50-msgrow.me .ap50-bubble{background:#E7FFDB!important;border-radius:18px 18px 6px 18px!important}
+.ap50-msgrow.me .ap50-who{display:none!important}
+</style>
+<script id="apFix78js">
+/* v78 own-message detection: some own messages (e.g. author
+   "allma") rendered left/white because sender_profile_id did not
+   match me.id. Reclassify by sender id (me/profile) OR author name
+   matching the signed-in identity (display/full name, metadata
+   name, email prefix, myName()). */
+(function(){
+'use strict';
+function norm(t){return String(t||'').trim().toLowerCase().replace(/\s+/g,' ')}
+function aliases(){
+ var out={},p=window.profile||{},m=window.me||{},md=m.user_metadata||{};
+ [p.display_name,p.full_name,md.full_name,md.name,
+  m.email?String(m.email).split('@')[0]:'',
+  (typeof window.myName==='function'?myName():'')
+ ].forEach(function(x){var n=norm(x);if(n&&n!=='member')out[n]=1});
+ return out;
+}
+function isOwn(m,al){
+ if(!m)return false;
+ var sid=String(m.sender_profile_id||'');
+ if(sid&&(sid===String(window.me&&me.id)||
+   (window.profile&&sid===String(profile.id))))return true;
+ return !!al[norm(m.author)];
+}
+function apply(){
+ var al=aliases();if(!Object.keys(al).length&&!window.me)return;
+ var byId={};
+ (window.currentMsgs||[]).forEach(function(m){byId[String(m.id)]=m});
+ document.querySelectorAll('#s-churchchat .msg[data-msg-id]').forEach(function(el){
+  if(el.classList.contains('me'))return;
+  var m=byId[el.getAttribute('data-msg-id')];
+  var who=el.querySelector('.bubble .who');
+  var own=isOwn(m,al)||(who&&al[norm(who.textContent)]);
+  if(!own)return;
+  el.classList.add('me');
+  var av=el.querySelector(':scope > .avatar');if(av)av.remove();
+  el.querySelectorAll('.bubble').forEach(function(b){b.classList.add('me')});
+  var rr=el.querySelector('.reactrow');if(rr)rr.style.justifyContent='flex-end';
+ });
+ document.querySelectorAll('.ap50-msgrow:not(.me)').forEach(function(el){
+  var who=el.querySelector('.ap50-who');
+  if(who&&al[norm(who.textContent)]){
+   el.classList.add('me');
+   var av=el.querySelector('.ap50-msgav');if(av)av.remove();
+  }
+ });
+}
+var pending=null;
+function schedule(){if(pending)return;
+ pending=setTimeout(function(){pending=null;apply()},180)}
+new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+setInterval(apply,1200);apply();
+window.__apFix78=true;
 })();
 </script>
 </body>

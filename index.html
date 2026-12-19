@@ -10302,7 +10302,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v114';
+window.__AP_VERSION='v115';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -27639,6 +27639,66 @@ var iv=setInterval(function(){
 window.__ap112={reveal:reveal,isLive:window.__ap112Live};
 })();
 </script>
+<style id="ap115css">
+/* v115 Allan: congregation View All photos were extremely squeezed.
+   Root cause: 50 tiles in a height-constrained grid - the auto rows
+   compressed to fit the visible area instead of scrolling, and the
+   simulated tile photo span was position:relative (collapsed), so
+   faces squashed. Fix: wrapping flex square grid (rows can never
+   compress, list scrolls), photo absolutely fills its square tile,
+   img/video object-fit:cover. Stage/header/UI otherwise unchanged. */
+#vcPeopleList{display:flex!important;flex-wrap:wrap!important;
+ align-content:flex-start!important;align-items:flex-start!important;
+ gap:8px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ -webkit-overflow-scrolling:touch;scrollbar-width:none;
+ padding:8px 0 calc(10px + env(safe-area-inset-bottom,0px))!important}
+#vcPeopleList .vcp-tile{flex:0 0 calc((100% - 16px)/3)!important;
+ width:calc((100% - 16px)/3)!important;height:auto!important;
+ aspect-ratio:1/1!important;min-height:0!important;min-width:0!important;
+ position:relative!important;overflow:hidden!important;border-radius:14px!important;
+ box-sizing:border-box}
+#vcPeopleList.vcp-d2{justify-content:center!important}
+#vcPeopleList.vcp-d2 .vcp-tile{flex-basis:min(140px,calc((100% - 8px)/2))!important;
+ width:min(140px,calc((100% - 8px)/2))!important}
+#vcPeopleList .vcp-tile .vcp-photo{position:absolute!important;inset:0!important;
+ left:0!important;top:0!important;transform:none!important;
+ width:100%!important;height:100%!important;aspect-ratio:auto!important;
+ border-radius:0!important;border:0!important;overflow:hidden!important;
+ display:block!important}
+#vcPeopleList .vcp-tile .vcp-photo img,
+#vcPeopleList .vcp-tile video{position:absolute!important;inset:0!important;
+ width:100%!important;height:100%!important;max-width:none!important;
+ object-fit:cover!important;object-position:50% 18%!important;display:block!important}
+#vcPeopleList .vcp-nm{left:5px!important;right:5px!important;bottom:5px!important;
+ padding:4px 7px!important;border-radius:10px!important;z-index:3}
+#vcPeopleList .vcp-nm b{font-size:11px!important;line-height:1.15!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#vcPeopleList .vcp-nm small{font-size:9px!important;line-height:1.15!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+@media(min-width:600px){
+ #vcPeopleList .vcp-tile{flex-basis:calc((100% - 24px)/4)!important;
+  width:calc((100% - 24px)/4)!important}
+ #vcPeopleList.vcp-d2 .vcp-tile{flex-basis:min(160px,calc((100% - 8px)/2))!important;
+  width:min(160px,calc((100% - 8px)/2))!important}
+}
+@media(min-width:900px){
+ #vcPeopleList .vcp-tile{flex-basis:calc((100% - 40px)/6)!important;
+  width:calc((100% - 40px)/6)!important}
+}
+/* congregation strip on the stage: true squares, never squeezed */
+@media(max-width:899px){
+ #vcGallery .vc-tile{flex:0 0 78px!important;width:78px!important;height:78px!important;
+  aspect-ratio:1/1!important;min-width:78px!important}
+}
+@media(min-width:900px){
+ #vcGallery .vc-tile{height:auto!important;aspect-ratio:1/1!important;min-width:0!important}
+}
+#vcGallery .vc-tile .vc-av{position:absolute!important;inset:0!important;
+ width:100%!important;height:100%!important;border-radius:0!important;overflow:hidden!important}
+#vcGallery .vc-tile .vc-av img,#vcGallery .vc-tile video{position:absolute!important;
+ inset:0!important;width:100%!important;height:100%!important;max-width:none!important;
+ object-fit:cover!important;object-position:50% 18%!important;display:block!important}
+</style>
 </body>
 
 </html>

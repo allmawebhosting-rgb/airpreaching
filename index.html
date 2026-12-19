@@ -176,6 +176,23 @@ html.ap-boot-signedin #s-splash{display:flex!important}
    Also: SOME churches are live, some are not (rotates every 6 hours,
    same answer in Chats, Churches, church chat header and stage). */
 (function(){
+ /* v117 ONE live-state source: watching + elapsed for a simulated
+    church service are deterministic functions of the church + clock,
+    so Chats, Churches, header card and stage always agree. */
+ window.__ap117Elapsed=function(a){
+  if(!a)return 0;
+  var x=Math.sin((a.id+1)*127.1)*43758.5453;var h=x-Math.floor(x);
+  return 240+Math.floor((Math.floor(Date.now()/1000)+Math.floor(h*3600))%4200);
+ };
+ window.__ap117Watching=function(a){
+  if(!a)return 0;
+  var base=Math.max(80,Math.round(Math.min(a.followers||200,400)*0.18)+((a.id*37)%140));
+  return base+Math.min(140,Math.floor(window.__ap117Elapsed(a)/20));
+ };
+ window.__ap117SimPossible=function(){
+  var on=true;try{on=window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){}
+  return !!(on&&!window.liveStream&&!window.liveRoom);
+ };
  window.__ap112Live=function(a){
   if(!a||a.type!=='church')return false;
   var block=Math.floor(Date.now()/21600000); /* 6-hour blocks */
@@ -6317,6 +6334,12 @@ async function renderLive(){
     if(badge){badge.innerHTML='<i></i>LIVE';badge.classList.remove('liveoff');}
     if(title)title.textContent=liveStream.title;
     if(sub)sub.textContent=(liveStream.subtitle||'AirPreaching')+' • Live • '+fmtClock(liveStream.created_at);
+  }else if(window.__ap117SimPossible&&__ap117SimPossible()){
+    /* v117 simulated service is live: never OFFLINE / No live service */
+    if(badge){badge.innerHTML='<i></i>LIVE';badge.classList.remove('liveoff');}
+    var simName='';try{simName=sessionStorage.getItem('ap111-church')||''}catch(e){}
+    if(title)title.textContent=simName?simName+' — Live Service':'Live Service';
+    if(sub)sub.textContent='Live now';
   }else{
     if(badge){badge.innerHTML='OFFLINE';badge.classList.add('liveoff');}
     if(title)title.textContent='No live service right now';
@@ -6345,7 +6368,7 @@ async function renderLive(){
           liveRoom?'You are connected — video and sound are live above.':
           'Tap Join live above to watch with video and sound.')+
         ' Chat and reactions below are live for everyone here.':
-        'When a pastor starts a service, it appears here with live video, sound, chat and reactions.')+'</p>'+
+        (window.__ap117SimPossible&&__ap117SimPossible()?'Live now — chat and reactions below are live for everyone here.':'When a pastor starts a service, it appears here with live video, sound, chat and reactions.'))+'</p>'+
       (isLiveHost()?
         '<button class="btn gold" data-bact="live-end" style="margin-top:14px">End Livestream</button>':'')+
       '<button class="btn ghost" data-module="sermons" style="margin-top:11px">Recordings, Replay &amp; Moderation</button>';
@@ -6356,8 +6379,11 @@ async function renderLive(){
 async function renderLiveChat(){
   var box=$('liveChat');if(!box)return;
   if(!liveStream){
-    box.innerHTML='<div class="livemsg"><span><b>AirPreaching</b>'+
+    /* v117: simulated live service has real chat — no placeholder */
+    box.innerHTML=(window.__ap117SimPossible&&__ap117SimPossible())?'<div id="liveNew"></div>':
+      '<div class="livemsg"><span><b>AirPreaching</b>'+
       'When a pastor goes live, the service and chat appear here.</span></div><div id="liveNew"></div>';
+    if(window.__ap111&&__ap111.active())__ap111.sync();
     return;
   }
   var comments=await moduleRecords('live_comment',function(query){
@@ -6552,6 +6578,11 @@ function renderLiveActionBar(){
       '<button class="btn gold" data-bact="live-join">Join Live</button>'+
       (isLiveHost()?
         '<button class="btn gold" data-bact="live-end">End service</button>':'');
+  }else if(window.__ap117SimPossible&&__ap117SimPossible()){
+    /* v117 viewer of a simulated live service: no Start button */
+    var simSt=(window.__ap111&&__ap111.state)?__ap111.state():null;
+    html='<span class="livestate on">● Watching live'+(simSt&&simSt.church?': '+esc(simSt.church):'')+
+      ' • <span id="liveBarViewers">'+(simSt?simSt.views:'')+'</span> watching</span>';
   }else{
     html='<span class="livestate">No live service right now.</span>'+
       '<button class="btn" data-bact="live-goto-start">Start live service</button>';
@@ -10328,7 +10359,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v116';
+window.__AP_VERSION='v117';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10743,16 +10774,18 @@ function syncHead(parts){
  if(window.__ap111&&__ap111.active())count=__ap111.state().joined; /* v112 congregation 50, never zero */
  ['vcEyeCount','vcPeopleCount','liveBarViewers','viewerCount'].forEach(function(id){var el=$(id);if(el)el.textContent=count;});
  if(window.__ap111&&__ap111.active()){var st=__ap111.state();var fv=st.views>=1000?(Math.round(st.views/100)/10)+'K':''+st.views;['vcEyeCount','viewerCount','liveBarViewers'].forEach(function(id){var el=$(id);if(el)el.textContent=fv;});var pc2=$('vcPeopleCount');if(pc2)pc2.textContent=st.joined;}
- document.querySelectorAll('#liveBarViewers').forEach(function(el){el.textContent=count;});
+ document.querySelectorAll('#liveBarViewers').forEach(function(el){el.textContent=(window.__ap111&&__ap111.active())?__ap111.state().views:count;}); /* v117 */
  var ll=$('vcLiveLabel');if(ll)ll.textContent=(ls||(window.__ap111&&__ap111.active()))?'LIVE':'OFFLINE';
  var bc=$('vcBannerChurch');if(bc)bc.textContent=ls?(ls.subtitle||'AirPreaching Church'):((window.__ap111&&__ap111.active()&&__ap111.state().church)||'No live service');
- var bs=$('vcBannerService');if(bs)bs.textContent=ls?ls.title:((window.__ap111&&__ap111.active())?'Live Service • '+__ap111.state().joined+' in congregation':'When a pastor starts, it appears here');
+ var bs=$('vcBannerService');if(bs)bs.textContent=ls?ls.title:((window.__ap111&&__ap111.active())?'Live Service • '+(__ap111.state().town||'AirPreaching'):'When a pastor starts, it appears here');
  var wide=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
  var ht=$('vcHeadTitle');if(ht)ht.textContent=wide&&ls?(ls.subtitle||'AirPreaching'):'AirPreaching';
- var hs=$('vcHeadSub');if(hs)hs.innerHTML=wide?(ls?'● Live Service • '+count+' attending':'Not live'):'<span class="vc-mobtag">Pray • Worship • Fellowship</span>';
+ var hs=$('vcHeadSub');if(hs)hs.innerHTML=wide?(ls?'● Live Service • '+count+' attending':((window.__ap111&&__ap111.active())?'● Live Service • '+__ap111.state().views+' watching • '+__ap111.state().joined+' in congregation':'Not live')):'<span class="vc-mobtag">Pray • Worship • Fellowship</span>'; /* v117 never Not live over a live stage */
  var tm=$('vcTimer');
  if(tm){if(ls&&ls.created_at){var sec=Math.max(0,Math.floor((Date.now()-new Date(ls.created_at))/1000));
    tm.textContent=String(Math.floor(sec/3600)).padStart(2,'0')+':'+String(Math.floor(sec/60)%60).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+  else if(window.__ap111&&__ap111.active()){var sec2=__ap111.state().elapsed||0; /* v117 service timer counts up */
+   tm.textContent=String(Math.floor(sec2/3600)).padStart(2,'0')+':'+String(Math.floor(sec2/60)%60).padStart(2,'0')+':'+String(sec2%60).padStart(2,'0');}
   else tm.textContent='00:00:00';}
  var sp=$('vcStagePerson'),sr=$('vcStageRole');
  /* Pastor is always the main stage name/role; the approved speaker
@@ -10760,8 +10793,13 @@ function syncHead(parts){
  if(sp){var hostName=ls&&ls.meta&&ls.meta.host_name;
    if(parts&&ls){var hp=parts.filter(function(p){return p.identity&&String(p.identity).indexOf(String(ls.created_by))>-1})[0];
      if(hp&&hp.name)hostName=hp.name;}
-   sp.textContent=(hostName&&String(hostName).trim().length>2)?hostName:(ls?'Pastor':'No live service');
-   if(sr)sr.textContent=ls?('Pastor • '+(ls.subtitle||'Live service')):'Live service';}
+   if(!ls&&window.__ap111&&__ap111.active()&&__ap111.state().church){ /* v117 label by church, no mismatched person */
+    sp.textContent=__ap111.state().church+' Live Service';
+    if(sr)sr.textContent='● Live now • '+(__ap111.state().town||'');
+   }else{
+    sp.textContent=(hostName&&String(hostName).trim().length>2)?hostName:(ls?'Pastor':'No live service');
+    if(sr)sr.textContent=ls?('Pastor • '+(ls.subtitle||'Live service')):'Live service';
+   }}
  var gc=$('vcGalleryCount');if(gc)gc.textContent=(window.__ap111&&__ap111.active())?(__ap111.state().views>=1000?(Math.round(__ap111.state().views/100)/10)+'K':__ap111.state().views)+' watching • '+count+' in congregation':(ls?(count+' attending'):'');
 }
 function emptyTiles(n){var out='';for(var i=0;i<n;i++)out+='<div class="vc-tile vc-empty" aria-hidden="true"><span class="vc-av">👥</span><span class="vc-nm">Waiting to join</span></div>';return out}
@@ -26900,7 +26938,7 @@ setInterval(function(){
  var a=accounts().filter(function(x){return x.id===id})[0];if(!a)return;
  var post=POSTS[Math.floor(Math.random()*POSTS.length)];
  var p=row.querySelector('[data-ap106preview]');
- if(p)p.textContent=a.town+' • '+fmt(a.followers||0)+' followers • '+post;
+ if(p)p.textContent=((a.type==='church'&&window.__ap112Live&&__ap112Live(a))?'🔴 LIVE now • '+fmt(window.__ap117Watching?__ap117Watching(a):0)+' watching • ':'')+a.town+' • '+fmt(a.followers||0)+' followers • '+post; /* v117 */
  var act=$('ap106Activity');
  if(act)act.textContent=(a.type==='church'?'⛪ ':'✝️ ')+a.name+' posted: '+post;
  setTimeout(function(){
@@ -26951,7 +26989,7 @@ function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():loc
 function scrolling(){return document.body.classList.contains('ap106-scrolling')}
 function churches(){return accounts().filter(function(a){return a.type==='church'})
  .sort(function(x,y){return (y.followers||0)-(x.followers||0)}).slice(0,12)}
-function watching(a){return Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
+function watching(a){return window.__ap117Watching?__ap117Watching(a):Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
 
 /* LIVE badges on the church rows listed in Chats (v106) */
 function badgeChats(){
@@ -26959,13 +26997,14 @@ function badgeChats(){
  document.querySelectorAll('#ap106Block .ap106-row').forEach(function(row){
   var id=+row.getAttribute('data-ap106id');
   var a=accounts().filter(function(x){return x.id===id})[0];
-  if(!a||a.type!=='church'||row.querySelector('.ap107-live'))return;
+  if(!a||a.type!=='church')return;
   if(window.__ap112Live&&!__ap112Live(a))return; /* v112 some live, some not */
   var b=row.querySelector('.main b');
-  if(b)b.insertAdjacentHTML('beforeend','<span class="ap107-live">● LIVE</span>');
+  if(b&&!row.querySelector('.ap107-live'))b.insertAdjacentHTML('beforeend','<span class="ap107-live">● LIVE</span>');
   var p=row.querySelector('[data-ap106preview]');
-  if(p&&p.textContent.indexOf('watching')<0)
-   p.textContent='🔴 LIVE now • '+fmt(watching(a))+' watching • '+p.textContent;
+  if(p){var line='🔴 LIVE now • '+fmt(watching(a))+' watching • ';
+   if(p.textContent.indexOf('watching')<0)p.textContent=line+p.textContent;
+   else p.textContent=p.textContent.replace(/🔴 LIVE now • [\d.,]+K? watching • /,line);} /* v117 count stays current */
  });
 }
 /* churches live now rail on the Live page */
@@ -27145,7 +27184,7 @@ function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.account
 function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
 function norm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
 /* same watching figure Chats shows (ap107) so header matches Chats */
-function watching(a){return Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
+function watching(a){return window.__ap117Watching?__ap117Watching(a):Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
 
 /* ---- clean Live page leftovers ---- */
 function cleanLive(){
@@ -27267,7 +27306,7 @@ function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.account
 function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
 function scrolling(){return document.body.classList.contains('ap106-scrolling')}
 /* same watching figure Chats (ap107) and header card (ap109) show */
-function watching(a){return Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
+function watching(a){return window.__ap117Watching?__ap117Watching(a):Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
 function follows(){try{var o={};(JSON.parse(localStorage.getItem('ap103-follows')||'[]')||[]).forEach(function(id){o[id]=1});return o}catch(e){return{}}}
 
 /* all virtual church accounts, deduped by name, biggest first */
@@ -27404,7 +27443,7 @@ function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.account
 function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
 function norm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
 /* same watching figure Chats (ap107) / header card (ap109) / Churches (ap110) show */
-function watchingBase(a){return Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
+function watchingBase(a){return window.__ap117Watching?__ap117Watching(a):Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
 function hash(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 
 /* remember which church's service Allan tapped into */
@@ -27434,17 +27473,46 @@ function pickChurch(){
  churches.sort(function(a,b){return (b.followers||0)-(a.followers||0)});
  return churches[new Date().getDate()%Math.min(10,churches.length)]||churches[0];
 }
+function baseFace(a){var m=/user-([mf])-(\d+)\.jpg/.exec(a.img||'');
+ return m?m[1]+':'+(((+m[2]-1)%90)+1):(a.img||a.id)}
+function plainName(a){return String(a.name||'').replace(/^Pastor\s+/,'')}
+function firstName(a){return plainName(a).split(' ')[0]}
 function buildPeople(c){
+ /* v117 congregation is mostly Personal members (some pastors).
+    Followers list sorts pastors first, which made every tile a
+    Pastor; and photo variants repeat the same base face, which
+    made duplicate faces. Dedupe by base face + plain name. */
  var fans=[];
  try{if(window.__ap103&&__ap103.followersOf)fans=__ap103.followersOf(c.id)||[]}catch(e){}
  fans=fans.filter(function(a){return a&&a.id!==100000&&a.type!=='church'});
- var seen={},out=[];
- function push(a){if(a&&!seen[a.id]){seen[a.id]=1;out.push(a)}}
- fans.filter(function(a){return a.online}).forEach(push);
- fans.forEach(push);
- var rest=accounts().filter(function(a){return a.type==='personal'&&a.online});
+ var rest=accounts().filter(function(a){return a.type!=='church'&&a.id!==100000});
  rest.sort(function(a,b){return hash(a.id+c.id*3)-hash(b.id+c.id*3)});
- rest.forEach(push);
+ function candidates(type){
+  var out=[],seen={};
+  function add(a){if(a&&a.type===type&&!seen[a.id]){seen[a.id]=1;out.push(a)}}
+  fans.filter(function(a){return a.online}).forEach(add);
+  fans.forEach(add);
+  rest.filter(function(a){return a.online}).forEach(add);
+  rest.forEach(add);
+  return out;
+ }
+ var personal=candidates('personal'),pastors=candidates('pastor');
+ var out=[],seenId={},seenFace={},seenName={};
+ function take(list){
+  while(list.length){
+   var a=list.shift();
+   var face=baseFace(a),nm=norm(plainName(a));
+   if(seenId[a.id]||seenFace[face]||seenName[nm])continue;
+   seenId[a.id]=1;seenFace[face]=1;seenName[nm]=1;out.push(a);return true;
+  }
+  return false;
+ }
+ while(out.length<140&&(personal.length||pastors.length)){
+  var moved=false;
+  for(var k=0;k<4;k++)if(take(personal))moved=true;
+  if(take(pastors))moved=true;
+  if(!moved)break;
+ }
  return out;
 }
 function reset(){church=null;seededFor='';people=[];pool=[];joined=0;givers=[];}
@@ -27453,7 +27521,8 @@ function ensure(){
  var c=pickChurch();if(!c)return false;
  church=c;pool=buildPeople(c);
  people=pool.slice(0,50);joined=people.length;
- views=watchingBase(c);likes=Math.round(views*0.62);amens=Math.round(views*0.45);
+ views=watchingBase(c);var el0=window.__ap117Elapsed?__ap117Elapsed(c):0;
+ likes=Math.round(views*0.62)+Math.floor(el0/25);amens=Math.round(views*0.45)+Math.floor(el0/35);
  givers=[0,1,2].map(function(k){var a=people[(k*7+3)%Math.max(1,people.length)]||pool[0];
   return{a:a,type:['Offering','Tithe','Building'][k],amt:[20000,50000,10000][k]}});
  seededFor=c.name;
@@ -27472,7 +27541,7 @@ function tileHtml(a,isNew){
  return '<div class="vc-tile ap111-tile'+(isNew?' ap111-new':'')+'" data-ap111="'+a.id+'" title="'+esc(a.name)+' • '+esc(a.town)+'">'+
   '<span class="vc-av"><img loading="lazy" src="'+a.img+'" alt=""></span>'+
   '<span class="ap111-mut">🔇</span>'+
-  '<span class="vc-nm">'+esc(a.name.split(' ')[0])+' '+esc((a.name.split(' ')[1]||'').slice(0,1))+'.</span></div>';
+  '<span class="vc-nm">'+esc(plainName(a))+'</span></div>'; /* v117 full name, not Pastor L. */
 }
 function renderGallery(){
  var g=$('vcGallery');if(!g)return;
@@ -27510,8 +27579,8 @@ function setStageHead(){
  if(window.liveStream)return; /* real service keeps its own title */
  var bc=$('vcBannerChurch');if(bc&&church)bc.textContent=church.name;
  var bs=$('vcBannerService');if(bs&&church)bs.textContent='Live Service • '+church.town;
- var sp=$('vcStagePerson');if(sp)sp.textContent=pastorName();
- var sr=$('vcStageRole');if(sr&&church)sr.textContent='Pastor • '+church.name;
+ var sp=$('vcStagePerson');if(sp&&church)sp.textContent=church.name+' Live Service'; /* v117 no mismatched host name */
+ var sr=$('vcStageRole');if(sr&&church)sr.textContent='● Live now • '+church.town;
  var badge=document.querySelector('#s-live .livebadge');
  if(badge){badge.innerHTML='<i></i>LIVE';badge.classList.remove('liveoff');}
  var h2=document.querySelector('#s-live .stageimg h2');
@@ -27523,7 +27592,7 @@ function chatMsg(a,text,cls){
  var chat=$('liveChat');
  var nearBottom=!chat||(chat.scrollHeight-chat.scrollTop-chat.clientHeight<160);
  var d=document.createElement('div');d.className='livemsg ap111-msg '+(cls||'');
- d.innerHTML='<img src="'+a.img+'" alt=""><span><b>'+esc(a.name.split(' ')[0])+' • '+esc(a.town)+'</b> '+esc(text)+'</span>';
+ d.innerHTML='<img src="'+a.img+'" alt=""><span><b>'+esc(firstName(a))+' • '+esc(a.town)+'</b> '+esc(text)+'</span>';
  box.appendChild(d);
  while(box.children.length>16)box.firstChild.remove();
  if(chat&&nearBottom)chat.scrollTop=chat.scrollHeight;
@@ -27559,8 +27628,9 @@ function event(){
  var roll=Math.random();
  var a=people[Math.floor(Math.random()*people.length)]||pool[0];
  if(!a)return;
- /* views + likes rise every event */
- views+=1+Math.floor(Math.random()*8);
+ /* v117 views come from the one shared live state (same figure
+    Chats/Churches/header show) and rise with elapsed service time */
+ views=watchingBase(church);
  likes+=1+Math.floor(Math.random()*6);
  if(roll<0.22){
   /* someone new joins the congregation */
@@ -27584,7 +27654,7 @@ function event(){
   var amt=GIVE_AMTS[Math.floor(Math.random()*GIVE_AMTS.length)];
   givers.unshift({a:a,type:type,amt:amt});givers=givers.slice(0,6);
   chatMsg(a,'🤲 gave '+type+' UGX '+amt.toLocaleString('en-US')+' 🙏','ap111-give');
-  announce('🤲 '+a.name.split(' ')[0]+' from '+a.town+' gave '+type+' UGX '+amt.toLocaleString('en-US')+' — God bless you! 🙏');
+  announce('🤲 '+firstName(a)+' from '+a.town+' gave '+type+' UGX '+amt.toLocaleString('en-US')+' — God bless you! 🙏');
   floatReaction('🤲');
  }else{
   /* a hand goes up in the gallery */
@@ -27599,13 +27669,18 @@ function event(){
 function sync(){
  if(!active())return;
  if(!ensure())return;
+ views=watchingBase(church); /* v117 one watching figure everywhere */
+ document.querySelectorAll('#liveChat .livemsg').forEach(function(m){
+  if(m.textContent.indexOf('When a pastor goes live')>-1)m.remove();});
+ var bar=$('liveActionBar');
+ if(bar&&bar.textContent.indexOf('No live service right now')>-1&&window.renderLiveActionBar)renderLiveActionBar();
  renderGallery();renderPeopleList();setCounts();setStageHead();seedChat();
  /* recent givers inside the Give sheet */
  var sheet=$('vcSheet');
  if(sheet&&!sheet.hidden&&sheet.querySelector('.vc-givetypes')&&!sheet.querySelector('.ap111-givers')&&givers.length){
   var d=document.createElement('div');d.className='ap111-givers';
   d.innerHTML='<h4>Recent giving in this service 🤲</h4>'+givers.map(function(g){
-   return '<div><img src="'+g.a.img+'" alt=""><b>'+esc(g.a.name.split(' ')[0])+' • '+esc(g.a.town)+'</b><span>'+esc(g.type)+' UGX '+g.amt.toLocaleString('en-US')+'</span></div>'}).join('');
+   return '<div><img src="'+g.a.img+'" alt=""><b>'+esc(firstName(g.a))+' • '+esc(g.a.town)+'</b><span>'+esc(g.type)+' UGX '+g.amt.toLocaleString('en-US')+'</span></div>'}).join('');
   sheet.appendChild(d);
  }
 }
@@ -27613,7 +27688,7 @@ setInterval(sync,900);
 setInterval(event,3400);
 sync();setTimeout(sync,1300);
 window.__ap111={sync:sync,event:event,active:active,
- state:function(){return{church:church&&church.name,joined:joined,views:views,likes:likes,amens:amens}}};
+ state:function(){return{church:church&&church.name,churchId:church&&church.id,town:church&&church.town,elapsed:church&&window.__ap117Elapsed?__ap117Elapsed(church):0,joined:joined,views:views,likes:likes,amens:amens}}};
 })();
 </script>
 <script id="ap112js">
@@ -27718,6 +27793,103 @@ window.__ap112={reveal:reveal,isLive:window.__ap112Live};
  inset:0!important;width:100%!important;height:100%!important;max-width:none!important;
  object-fit:cover!important;object-position:50% 18%!important;display:block!important}
 </style>
+<style id="ap117css">
+/* v117 Allan desktop screenshots: stage said Not live / No live
+   service over a live simulated service, watching counts disagreed
+   (106 vs 222/195), congregation was all Pastor with duplicate
+   faces, and View All squeezed 55 tiles into the narrow side
+   column with labels covering faces while chat/controls vanished.
+   One shared live state (head) + mostly-Personal unique-face
+   congregation (ap111) + this desktop layout. Phone unchanged. */
+@media(min-width:900px){
+ /* congregation column scrolls inside itself, above bottom bar */
+ #vcSide{min-height:0!important;overflow:hidden!important}
+ #vcAnnounce,#vcGalleryHead{flex:none!important}
+ #vcGallery{flex:1 1 auto!important;min-height:0!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  align-content:start!important;scrollbar-width:none}
+ #vcGallery::-webkit-scrollbar{display:none}
+ #vcHands{flex:0 0 auto!important;max-height:132px!important;overflow-y:auto!important}
+ /* View All: wide overlay panel using desktop space, stage and
+    chat/controls stay visible; closing restores exactly */
+ #s-live .livewrap.vc-peopleopen #vcGalleryHead{display:flex!important}
+ #s-live .livewrap.vc-peopleopen #vcGallery{display:grid!important}
+ #s-live .livewrap.vc-peopleopen #vcHands{display:block!important}
+ #s-live .livewrap.vc-peopleopen .liveactionbar{display:flex!important}
+ #s-live .livewrap.vc-peopleopen #vcChatRow{display:flex!important}
+ #s-live .livewrap.vc-peopleopen #liveForm{display:flex!important}
+ #s-live .livewrap.vc-peopleopen #vcBar{display:grid!important}
+ #vcPeople{position:fixed!important;top:64px!important;right:16px!important;
+  bottom:96px!important;left:auto!important;z-index:96!important;
+  width:min(780px,max(520px,56vw))!important;max-width:calc(100vw - 32px)!important;
+  height:auto!important;border:1px solid rgba(217,180,94,.5)!important;
+  border-radius:20px!important;padding:14px 16px!important;
+  background:linear-gradient(180deg,#0A3522,#04180F)!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.6)!important;overflow:hidden!important}
+ #vcPeople[hidden]{display:none!important}
+ #vcPeople .vcp-head{padding:0 2px 10px!important}
+ #vcPeople .vcp-head b{font-size:19px!important}
+ #vcPeopleClose{width:auto!important;height:40px!important;padding:0 16px!important;
+  border-radius:999px!important;font-size:14px!important;white-space:nowrap}
+ /* comfortable square tiles, 6 across the wide panel (v115 flex) */
+ #vcPeopleList .vcp-tile{flex:0 0 calc((100% - 40px)/6)!important;
+  width:calc((100% - 40px)/6)!important}
+}
+/* name/town readable at tile bottom, face stays visible */
+#vcPeopleList .vcp-nm{background:linear-gradient(transparent,rgba(2,20,12,.88) 38%)!important;
+ border:0!important;padding:20px 8px 6px!important;border-radius:0 0 12px 12px!important;
+ left:0!important;right:0!important;bottom:0!important}
+#vcPeopleList .vcp-nm b{font-size:12px!important;white-space:nowrap!important;
+ overflow:hidden!important;text-overflow:ellipsis!important}
+#vcPeopleList .vcp-nm small{font-size:10.5px!important;white-space:nowrap!important;
+ overflow:hidden!important;text-overflow:ellipsis!important}
+#vcGallery .vc-tile .vc-nm{font-size:11px!important}
+</style>
+<script id="ap117js">
+(function(){
+'use strict';
+if(window.__ap117)return;window.__ap117=true;
+function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.accounts)||[]}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+Math.round(n)}
+/* keep every visible watching figure on the one shared live state:
+   Chats rows, Churches rows, church-chat blinking card. Text-only,
+   in place, only when the number actually changed (no repaint). */
+function syncCounts(){
+ if(document.hidden||document.body.classList.contains('ap106-scrolling'))return;
+ if(!window.__ap117Watching)return;
+ var byId={};accounts().forEach(function(a){byId[a.id]=a});
+ document.querySelectorAll('#ap106Block .ap106-row,#ap110Rows .ap110-row').forEach(function(row){
+  var id=row.getAttribute('data-ap106id')||row.getAttribute('data-ap110id');
+  var a=byId[+id];if(!a||a.type!=='church')return;
+  if(window.__ap112Live&&!__ap112Live(a))return;
+  var el=row.querySelector('[data-ap106preview]')||row.querySelector('.main small');
+  if(!el)return;
+  var line='🔴 LIVE now • '+fmt(__ap117Watching(a))+' watching • ';
+  var t=el.textContent;
+  var nt=/🔴 LIVE now • [\d.,]+K? watching • /.test(t)?
+   t.replace(/🔴 LIVE now • [\d.,]+K? watching • /,line):
+   (t.indexOf('watching')<0?line+t:t);
+  if(nt!==t)el.textContent=nt;
+ });
+ var card=document.getElementById('ap109LiveCard');
+ if(card&&card.style.display!=='none'&&window.__ap111){
+  var st=__ap111.state();
+  if(st&&st.churchId&&byId[st.churchId]){
+   var sm=card.querySelector('small');
+   if(sm){var want='👁 '+fmt(__ap117Watching(byId[st.churchId]))+' watching • Tap to join the service on stage';
+    if(sm.textContent!==want)sm.textContent=want;}
+  }
+ }
+ /* clear restore label on View All close */
+ var close=document.getElementById('vcPeopleClose');
+ if(close&&close.textContent.indexOf('Back')<0)close.textContent='✕ Back to service';
+}
+setInterval(syncCounts,2000);
+syncCounts();setTimeout(syncCounts,1500);
+window.__ap117Sync=syncCounts;
+})();
+</script>
 </body>
+
 
 </html>

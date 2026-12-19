@@ -5296,6 +5296,13 @@ function renderChatList(){
     var preview=last?((last.author?last.author+': ':'')+
       (last.deleted?'This message was deleted':ap91Preview(last))):
       (c.subtitle||'Start the conversation');
+    /* v119: generic subtitle previews ("Official church channel •
+       Town" on every row) become that church/pastor's own latest
+       post line from the v118 generator. */
+    if(!last&&window.__ap118&&/^(Official church channel|Pastor channel|Start the conversation)/.test(preview)){
+      var _town=(String(c.subtitle||'').split('•')[1]||'').trim();
+      preview=__ap118.preview(c.title,c.kind==='church'?'church':'pastor',0,_town||undefined);
+    }
     return '<button class="chatrow'+(muted?' muted':'')+(archived?' archived':'')+
       '" data-kind="'+convKindKey(c)+'" data-name="'+esc((c.title+' '+(last?last.author:'')).toLowerCase())+
       '" data-open-chat="'+esc(c.title)+'|'+esc(chatHeaderSub(c))+'|'+
@@ -6340,7 +6347,7 @@ function ytSlotHtml(id,thumb){
   return '<div class="yt-slot" data-yt-slot="'+esc(id)+'">'+
     '<img class="yt-thumb" loading="lazy" src="'+esc(thumb||ytThumb(id))+'" alt="">'+
     '<button type="button" class="yt-play" data-yt-play="'+esc(id)+'" aria-label="Play video">'+
-    '<span class="yt-play-c"><svg class="ic"><use href="#i-play"/></svg></span></button></div>';
+    '<span class="yt-play-c"><svg class="ic"><use href="#i-play"/></svg></span><span class="yt-tap">Tap to watch</span></button></div>';
 }
 var ytMemCache=null;
 async function ytSearch(params){
@@ -6424,7 +6431,7 @@ function ytApiCard(v,isLive){
     '<p>'+(isLive?'Live now on YouTube':'Sermon on YouTube')+
     (isLive&&v.viewers?' &nbsp;<span class="fviewers2"><svg class="ic sm"><use href="#i-eye"/></svg>'+
       esc(v.viewers)+' watching</span>':'')+'</p>'+
-    '<a class="yt-open" href="https://www.youtube.com/watch?v='+esc(v.id)+'" target="_blank" rel="noopener">Open on YouTube</a></div></div></article>';
+    '<a class="yt-open" href="https://www.youtube.com/watch?v='+esc(v.id)+'" target="_blank" rel="noopener">Watch on YouTube</a></div></div></article>';
 }
 async function renderLive(){
   var streams=me?await moduleRecords('livestream'):[] ;
@@ -7122,18 +7129,71 @@ function applyFeedTab(){
     b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
   var sc=$('feedScroll');if(sc)sc.scrollTop=0;
 }
-function ytSlotPlay(slot,auto){
+/* v119: a YouTube embed must never sit as the main Live experience
+   showing the "Sign in to confirm you're not a bot" wall. No autoplay
+   embed at all (facade first); on tap we try the player API and if it
+   does not reach playing/buffering quickly, or errors, we restore the
+   thumbnail facade with Watch on YouTube (external, only on tap) and
+   skip to the next service. We do not bypass YouTube bot checks. */
+var ytBlocked={};
+try{ytBlocked=JSON.parse(sessionStorage.getItem('ap119-yt-blocked')||'{}')}catch(e){}
+function ytMarkBlocked(vid){ytBlocked[vid]=1;
+  try{sessionStorage.setItem('ap119-yt-blocked',JSON.stringify(ytBlocked))}catch(e){}}
+function ytFallback(slot,vid,skip){
   if(!slot)return;
-  if(slot.querySelector('iframe')){
-    if(auto||slot.dataset.auto!=='1')return;
-    slot.innerHTML=''; /* tap on muted autoplay: restart with sound */
+  if(slot.dataset.facade)slot.innerHTML=slot.dataset.facade;
+  var play=slot.querySelector('.yt-play');if(play)play.style.display='none';
+  var d=document.createElement('div');d.className='yt-fallback';
+  d.innerHTML='<b>This service can’t play here right now.</b>'+
+    '<span>Watch it on YouTube, or swipe for another live church.</span>'+
+    '<a class="yt-open" href="https://www.youtube.com/watch?v='+encodeURIComponent(vid)+
+    '" target="_blank" rel="noopener">Watch on YouTube</a>';
+  slot.appendChild(d);
+  if(skip){
+    var card=slot.closest('.feedcard'),sc=document.getElementById('feedScroll');
+    if(card&&sc){
+      var cards=[].slice.call(sc.querySelectorAll('.feedcard')).filter(function(c){
+        return c.style.display!=='none';});
+      var nxt=cards[cards.indexOf(card)+1];
+      if(nxt)setTimeout(function(){
+        if(document.getElementById('s-livefeed').classList.contains('active'))
+          sc.scrollTo({top:nxt.offsetTop,behavior:'smooth'});
+      },1100);
+    }
   }
+}
+function ytSlotPlay(slot,auto){
+  if(!slot||auto)return; /* v119: never autoplay-embed YouTube */
   var vid=slot.getAttribute('data-yt-slot');if(!vid)return;
+  if(slot.querySelector('iframe'))return;
   if(!slot.dataset.facade)slot.dataset.facade=slot.innerHTML;
-  slot.dataset.auto=auto?'1':'';
-  slot.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+
-    encodeURIComponent(vid)+'?autoplay=1&rel=0'+(auto?'&mute=1':'')+
-    '&playsinline=1&enablejsapi=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  if(ytBlocked[vid]){ytFallback(slot,vid,false);return;}
+  var thumb=slot.querySelector('.yt-thumb');
+  var thumbHtml=thumb?thumb.outerHTML:'';
+  slot.innerHTML=thumbHtml+'<iframe src="https://www.youtube-nocookie.com/embed/'+
+    encodeURIComponent(vid)+'?autoplay=1&rel=0&playsinline=1&enablejsapi=1" '+
+    'title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" '+
+    'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  var frame=slot.querySelector('iframe'),done=false;
+  function cleanup(){window.removeEventListener('message',onMsg);clearTimeout(timer);clearInterval(ping);}
+  function fail(){if(done)return;done=true;cleanup();ytMarkBlocked(vid);ytFallback(slot,vid,true);}
+  function ok(){if(done)return;done=true;cleanup();}
+  function onMsg(e){
+    if(!/youtube(-nocookie)?\.com$/.test(new URL(e.origin||'https://x.invalid').hostname))return;
+    var data=e.data;
+    try{if(typeof data==='string')data=JSON.parse(data);}catch(err){return;}
+    if(!data)return;
+    if(data.event==='onError')fail();
+    else if(data.event==='onStateChange'&&(data.info===1||data.info===3))ok();
+    else if(data.event==='infoDelivery'&&data.info&&
+      (data.info.playerState===1||data.info.playerState===3))ok();
+  }
+  window.addEventListener('message',onMsg);
+  var ping=setInterval(function(){
+    try{frame.contentWindow.postMessage(JSON.stringify(
+      {event:'listening',id:vid,channel:'widget'}),'*');}catch(e){}
+  },700);
+  var timer=setTimeout(fail,5200);
 }
 function ytSlotReset(slot){
   if(!slot||!slot.querySelector('iframe'))return;
@@ -7144,29 +7204,22 @@ function stopFeedAutoplay(){
   document.querySelectorAll('#feedList [data-yt-slot]').forEach(ytSlotReset);
 }
 function setupFeedAutoplay(){
+  /* v119: no autoplay YouTube embed (bot wall). Cards show a
+     thumbnail facade with Tap to watch; embeds start only on tap
+     and are reset when swiped away. */
   var sc=$('feedScroll');if(!sc)return;
   if(feedObserver)feedObserver.disconnect();
-  var visible=function(c){return c.style.display!=='none';};
   if(window.IntersectionObserver){
     feedObserver=new IntersectionObserver(function(entries){
       entries.forEach(function(en){
         var slot=en.target.querySelector('[data-yt-slot]');
-        if(!slot)return;
-        if(en.isIntersecting&&en.intersectionRatio>=0.55)ytSlotPlay(slot,true);
-        else ytSlotReset(slot);
+        if(slot&&!en.isIntersecting)ytSlotReset(slot);
       });
-    },{root:sc,threshold:[0,0.55,0.9]});
+    },{root:sc,threshold:[0,0.55]});
     sc.querySelectorAll('.feedcard').forEach(function(c){
-      if(visible(c)&&c.querySelector('[data-yt-slot]'))feedObserver.observe(c);});
+      if(c.style.display!=='none'&&c.querySelector('[data-yt-slot]'))
+        feedObserver.observe(c);});
   }
-  requestAnimationFrame(function(){
-    var cards=sc.querySelectorAll('.feedcard');
-    for(var i=0;i<cards.length;i++){
-      if(!visible(cards[i]))continue;
-      var slot=cards[i].querySelector('[data-yt-slot]');
-      if(slot){ytSlotPlay(slot,true);break;}
-    }
-  });
 }
 window.__apRenderFeed=renderLiveFeed;
 document.addEventListener('click',function(e){
@@ -10466,7 +10519,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v118';
+window.__AP_VERSION='v119';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -28296,6 +28349,141 @@ setInterval(stageLife,2800);
 document.addEventListener('visibilitychange',stageLife);
 [300,1200,2600].forEach(function(ms){setTimeout(rescue,ms)});
 window.__ap118LayerApi={rescue:rescue,fixImages:fixImages,dedupeVisible:dedupeVisible};
+})();
+</script>
+
+<style id="ap119css">
+/* v119 Allan desktop Live screenshot: YouTube bot wall as main
+   content, narrow 520px card left-of-centre with huge empty black
+   right half, 1.8K vs 238 watching, ghost rows behind the
+   transparent Chats header, generic church previews. */
+/* one watching figure: the ap92 simulated pill duplicated the
+   card's own figure with a different number — remove it on Live */
+#s-livefeed .ap92-livepill{display:none!important}
+/* facade */
+.yt-play{flex-direction:column;gap:14px}
+.yt-tap{background:rgba(0,0,0,.62);color:#fff;font-size:14px;font-weight:900;
+ padding:9px 18px;border-radius:999px}
+.yt-fallback{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
+ z-index:4;width:min(420px,88%);background:rgba(8,12,10,.88);color:#fff;
+ border-radius:20px;padding:22px;text-align:center;display:flex;
+ flex-direction:column;gap:10px;align-items:center;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.yt-fallback b{font-size:18px}.yt-fallback span{font-size:14px;opacity:.88;line-height:1.45}
+.yt-fallback .yt-open{background:#E5484D;font-size:14px;padding:11px 20px}
+/* caption clear of rail on every size */
+#s-livefeed .fmain{right:86px;max-width:680px}
+#s-livefeed .frail button{background:rgba(0,0,0,.55)!important;border-radius:50%}
+/* Chats header: solid cream (v114 killed backdrop blur, so the
+   translucent header let rows ghost through behind Edit/Chats) */
+#s-chats .apphead.cleanhead{background:#FAF8F2!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ border-bottom:1px solid rgba(35,39,43,.08)}
+#s-chats .tg-search{background:#fff!important}
+@media(min-width:1024px){
+ /* desktop Live uses the full Live area: the old max-width:520px
+    cap survived while margin centring was overridden, sticking
+    the card left with a giant empty black half */
+ #s-livefeed .feedcard{max-width:none!important;width:100%!important;margin:0!important}
+ #s-livefeed .yt-slot .yt-thumb{object-fit:cover;filter:brightness(.82)}
+ #s-livefeed .yt-slot iframe{width:min(1180px,calc(100% - 190px))!important;
+  height:auto!important;aspect-ratio:16/9;max-height:calc(100% - 210px);
+  left:50%!important;top:45%!important;transform:translate(-50%,-50%)!important;
+  border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+ #s-livefeed .fmain{left:34px;bottom:44px}
+ #s-livefeed .frail{right:26px;bottom:44px}
+ #s-livefeed .feedtabs{justify-content:center}
+}
+</style>
+<script id="ap119js">
+/* v119: AirPreaching live churches first on the Live page, so a
+   YouTube card is never the main experience. Simulated live
+   churches (some live, some not — v112) join the stage on tap,
+   with the same watching figure Chats/Churches/header show. */
+(function(){
+'use strict';if(window.__ap119)return;window.__ap119=true;
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(n){n=+n||0;return n>=1000?(Math.round(n/100)/10)+'K':''+Math.round(n)}
+function communityOn(){try{return localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function liveChurches(){
+ var all=(window.__ap93Accounts&&__ap93Accounts.accounts)||[];
+ return all.filter(function(a){return a.type==='church'&&
+   (!window.__ap112Live||__ap112Live(a))})
+  .sort(function(x,y){return (y.followers||0)-(x.followers||0)}).slice(0,6);
+}
+function cardHtml(a){
+ var watching=window.__ap117Watching?__ap117Watching(a):0;
+ var title=window.__ap118?__ap118.post(a.name,'church',0,a.town).title
+   :'Live Service — '+a.town;
+ return '<article class="feedcard ap119-card" data-kind="live" data-ap119id="'+a.id+'">'+
+  '<img class="bg" loading="eager" src="'+esc(a.img)+'" alt="">'+
+  '<div class="fshade"><div class="fmain">'+
+  '<div class="fhandle">@'+esc(a.name)+
+  ' <span class="livebadge"><i></i>LIVE</span></div>'+
+  '<h3>'+esc(title)+'</h3>'+
+  '<p>Live now • '+esc(a.town)+' &nbsp;<span class="fviewers2">'+
+  '👁 '+fmt(watching)+' watching</span></p>'+
+  '<button type="button" class="btn gold fjoin" data-ap119join="'+
+  esc(a.name)+'">Join Live</button></div></div>'+
+  '<div class="frail">'+
+  '<button type="button" data-feed-react aria-label="Amen — send love">'+
+  '<svg class="ic"><use href="#i-heart"/></svg><span data-react-count>0</span></button>'+
+  '<button type="button" data-feed-comment aria-label="Comment">'+
+  '<svg class="ic"><use href="#i-chat"/></svg>Comment</button>'+
+  '<button type="button" data-feed-testify aria-label="Request to testify">'+
+  '<svg class="ic"><use href="#i-mega"/></svg>Testify</button>'+
+  '<button type="button" data-module="giving" aria-label="Give offering">'+
+  '<svg class="ic"><use href="#i-heart"/></svg>Offer</button>'+
+  '<button type="button" data-ap119share="'+esc(a.name)+'" aria-label="Share">'+
+  '<svg class="ic"><use href="#i-send"/></svg>Share</button></div></article>';
+}
+var inserting=false;
+function decorate(){
+ var list=document.getElementById('feedList');
+ if(!list||inserting||!communityOn())return;
+ if(list.querySelector('.ap119-card'))return;
+ if(!list.querySelector('.feedcard'))return;
+ if(/Loading live services/.test(list.textContent))return;
+ var churches=liveChurches();if(!churches.length)return;
+ inserting=true;
+ var tpl=document.createElement('template');
+ tpl.innerHTML=churches.map(cardHtml).join('');
+ var firstYt=list.querySelector('.feedcard.ytcard');
+ var empty=[].slice.call(list.querySelectorAll('.feedcard.lightcard'))
+   .filter(function(c){return /No church is live/.test(c.textContent)})[0];
+ if(empty)empty.remove();
+ if(firstYt)list.insertBefore(tpl.content,firstYt);
+ else list.insertBefore(tpl.content,list.firstChild);
+ if(document.querySelector('[data-feed-tab="replays"].on'))
+  list.querySelectorAll('.ap119-card').forEach(function(c){c.style.display='none'});
+ inserting=false;
+}
+document.addEventListener('click',function(e){
+ var j=e.target.closest?e.target.closest('[data-ap119join]'):null;
+ if(j){
+  var name=j.getAttribute('data-ap119join');
+  try{sessionStorage.setItem('ap111-church',name)}catch(err){}
+  if(window.AP&&AP.show)AP.show('live');
+  if(window.renderLive){var p=renderLive();
+   if(p&&p.then)p.then(function(){if(window.joinLive)joinLive();});}
+  else if(window.joinLive)joinLive();
+  return;
+ }
+ var sh=e.target.closest?e.target.closest('[data-ap119share]'):null;
+ if(sh&&window.copyText)copyText('https://airpreaching.com/live/','Livestream link');
+ if(e.target.closest&&e.target.closest('[data-nav="livefeed"],[data-go="livefeed"],[data-feed-tab]'))
+  [120,600,1600].forEach(function(ms){setTimeout(decorate,ms)});
+},true);
+var pending=null;
+function watch(){
+ var list=document.getElementById('feedList');if(!list)return;
+ new MutationObserver(function(){
+  if(pending||inserting)return;
+  pending=setTimeout(function(){pending=null;decorate()},300);
+ }).observe(list,{childList:true});
+}
+watch();[400,1400,3200].forEach(function(ms){setTimeout(decorate,ms)});
+window.__ap119api={decorate:decorate,liveChurches:liveChurches};
 })();
 </script>
 </body>

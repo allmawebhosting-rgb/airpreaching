@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v108';
+window.__AP_VERSION='v109';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -26858,7 +26858,7 @@ function badgeChats(){
  });
 }
 /* churches live now rail on the Live page */
-function rail(){
+function rail(){return; /* v109: no churches rail on Live page */
  var live=$('s-livefeed');if(!live)return;
  var old=$('ap107Rail');
  if(!communityOn()){if(old)old.remove();return}
@@ -26876,7 +26876,7 @@ function person(){
  var pool=accounts().filter(function(a){return a.type==='personal'&&a.online});
  return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
 }
-function liveEvent(){
+function liveEvent(){return; /* v109: activity belongs on the stage, not the Live page */
  var live=$('s-livefeed');
  if(!live||!live.classList.contains('active')||document.hidden||!communityOn())return;
  var box=$('ap107Box');
@@ -26971,8 +26971,7 @@ function churchName(card){
  var c=card.querySelector('.fchurch');
  return c?c.textContent.trim():'Church service';
 }
-function decorate(){
- killRail();
+function decorate(){killRail();return; /* v109: LIVE card lives in church chat header, not on Live feed */
  document.querySelectorAll('#s-livefeed .feedcard[data-kind="live"]').forEach(function(card){
   var main=card.querySelector('.fmain');
   if(!main||main.querySelector('.ap108-livecard'))return;
@@ -27002,6 +27001,131 @@ new MutationObserver(function(){
 }).observe(document.body,{childList:true,subtree:true});
 decorate();setTimeout(decorate,1200);
 window.__ap108={decorate:decorate};
+})();
+</script>
+
+<style id="ap109css">
+/* v109 Allan: Live page clean again — no activity bubbles, no rail, no
+   LIVE card on the feed. Joining/commenting/Amen activity belongs on the
+   stage. The blinking LIVE card sits in the church chat header, under the
+   profile picture/name pill, matching the LIVE badge in Chats. */
+#ap107Rail,#ap107Box,#s-livefeed .ap108-livecard{display:none!important}
+.ap109-livecard{display:flex;align-items:center;gap:9px;margin:8px auto 0;width:max-content;max-width:94%;padding:9px 16px;border:0;border-radius:16px;background:rgba(229,72,77,.95);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 22px rgba(229,72,77,.45);animation:ap108blink 1.6s ease-in-out infinite;position:relative;z-index:21;pointer-events:auto}
+.ap109-livecard .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#fff;animation:ap108dot 1s ease-in-out infinite}
+.ap109-livecard b{font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap109-livecard small{display:block;font-size:11px;font-weight:800;opacity:.92;white-space:nowrap}
+body.ap109-live #s-churchchat.ap84-channel #ap84Feed{padding-top:calc(272px + env(safe-area-inset-top,0px));scroll-padding-top:calc(280px + env(safe-area-inset-top,0px))}
+body.ap109-live #s-churchchat #chatScroll{padding-top:calc(282px + env(safe-area-inset-top,0px))!important;scroll-padding-top:calc(290px + env(safe-area-inset-top,0px))}
+@media(min-width:1024px){
+ body.ap109-live #s-churchchat.ap84-channel #ap84Feed{padding-top:280px;scroll-padding-top:288px}
+ body.ap109-live #s-churchchat #chatScroll{padding-top:294px!important;scroll-padding-top:302px}}
+body.ap109-live .ch-pill .ch-liveline{display:none!important}
+body.ap109-live #churchLiveBar{display:none!important}
+#liveNew .ap109-msg img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+</style>
+<script id="ap109js">
+(function(){
+'use strict';
+if(window.__ap109)return;
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+n}
+function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.accounts)||[]}
+function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function norm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+/* same watching figure Chats shows (ap107) so header matches Chats */
+function watching(a){return Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
+
+/* ---- clean Live page leftovers ---- */
+function cleanLive(){
+ ['ap107Rail','ap107Box'].forEach(function(id){var el=$(id);if(el)el.remove();});
+ document.querySelectorAll('#s-livefeed .ap108-livecard').forEach(function(el){el.remove();});
+}
+
+/* ---- blinking LIVE card in church chat header, under profile/name ---- */
+var card=null,cardKey='';
+function ensureCard(){
+ var head=$('chatHead');if(!head)return null;
+ if(card&&card.parentNode===head)return card;
+ card=document.createElement('button');
+ card.type='button';card.className='ap109-livecard';card.id='ap109LiveCard';
+ card.style.display='none';
+ head.appendChild(card);
+ return card;
+}
+function realLiveBar(){
+ var bar=$('churchLiveBar');
+ return (bar&&bar.style.display!=='none'&&bar.querySelector('[data-clb-join]'))?bar:null;
+}
+function sync(){
+ cleanLive();
+ var sec=$('s-churchchat'),head=$('chatHead');
+ var c=ensureCard();if(!c||!sec||!head)return;
+ var name=(($('chatHeadName')||{}).textContent||'').trim();
+ var acct=null;
+ if(communityOn()&&name){
+  var n=norm(name);
+  acct=accounts().filter(function(a){return a.type==='church'&&norm(a.name)===n})[0]||null;
+ }
+ var real=realLiveBar();
+ var show=sec.classList.contains('active')&&!!(acct||real);
+ if(!show){
+  if(c.style.display!=='none')c.style.display='none';
+  document.body.classList.remove('ap109-live');cardKey='';return;
+ }
+ var key=name+'|'+(acct?watching(acct):'real');
+ if(key!==cardKey){
+  cardKey=key;
+  c.innerHTML='<span class="dot"></span><span><b>'+esc(name)+' is LIVE</b><small>'+
+   (acct?'\uD83D\uDC41 '+fmt(watching(acct))+' watching \u2022 ':'')+
+   'Tap to join the service on stage</small></span>';
+ }
+ if(c.style.display==='none')c.style.display='flex';
+ document.body.classList.add('ap109-live');
+}
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest?e.target.closest('.ap109-livecard'):null;
+ if(!b)return;
+ e.preventDefault();e.stopPropagation();
+ var bar=realLiveBar();
+ var join=bar?bar.querySelector('[data-clb-join]'):null;
+ if(join){join.click();return;}
+ /* join the service on the stage */
+ if(window.AP&&AP.show)AP.show('live');
+ if(window.renderLive){var p=renderLive();if(p&&p.then)p.then(function(){if(window.joinLive)joinLive();});}
+ else if(window.joinLive)joinLive();
+},true);
+
+/* ---- activity belongs on the stage: joining / commenting / Amen ---- */
+var MSGS=['joined the service \uD83D\uDE4F','Amen! \uD83D\uDE4F','Amen, glory to God! \uD83D\uDD25','Watching with my family \uD83D\uDE4F','Amen Pastor! \uD83D\uDE4F','God is faithful!','Praying along \uD83D\uDE4F','Hallelujah! \uD83D\uDE4C'];
+function stageEvent(){
+ var stage=$('s-live');
+ if(!stage||!stage.classList.contains('active')||document.hidden||!communityOn())return;
+ var box=$('liveNew');if(!box)return;
+ var pool=accounts().filter(function(a){return a.type==='personal'&&a.online});
+ if(!pool.length)return;
+ var a=pool[Math.floor(Math.random()*pool.length)];
+ var chat=$('liveChat');
+ var nearBottom=!chat||(chat.scrollHeight-chat.scrollTop-chat.clientHeight<140);
+ var d=document.createElement('div');d.className='livemsg ap109-msg';
+ d.innerHTML='<img src="'+a.img+'" alt=""><span><b>'+esc(a.name.split(' ')[0])+' \u2022 '+esc(a.town)+'</b> '+esc(MSGS[Math.floor(Math.random()*MSGS.length)])+'</span>';
+ box.appendChild(d);
+ while(box.children.length>12)box.firstChild.remove();
+ if(chat&&nearBottom)chat.scrollTop=chat.scrollHeight;
+ var ac=$('amenCount');
+ if(ac){var n=parseInt(String(ac.textContent).replace(/[^0-9]/g,''),10)||0;
+  ac.textContent=fmt(n+Math.floor(1+Math.random()*6));}
+}
+setInterval(stageEvent,4200);
+
+var pending=null;
+new MutationObserver(function(){
+ if(pending)return;
+ pending=setTimeout(function(){pending=null;sync();},250);
+}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+setInterval(sync,900);
+sync();setTimeout(sync,1200);
+window.__ap109={sync:sync,stageEvent:stageEvent};
 })();
 </script>
 </body>

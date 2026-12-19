@@ -10174,7 +10174,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v91';
+window.__AP_VERSION='v92';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23553,6 +23553,163 @@ new MutationObserver(function(){
 }).observe(document.body,{childList:true,subtree:true});
 fixPreviews();
 setTimeout(function(){fixPreviews();if(window.__apSweep82)window.__apSweep82();},350);
+})();
+</script>
+
+<style id="ap92css">
+/* v92 Allan: demonstration activity with 1,000 virtual users.
+   Clearly labelled DEMO everywhere, client-side only (no fake
+   records written to the database), toggleable, light on mobile:
+   ~14 chat rows + 8 channel posts represent the 1,000. */
+.ap92-banner{margin:10px 14px 4px;padding:11px 14px;border-radius:16px;background:linear-gradient(135deg,#FFF6D8,#EAF6E4);border:1.5px dashed #C9A227;color:#3D4A2E;font-size:13px;font-weight:700;line-height:1.45}
+.ap92-banner b{color:#14532D}
+.ap92-pill{display:inline-block;background:#C9A227;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;letter-spacing:.06em;vertical-align:2px;margin-left:6px}
+#ap92Toggle{position:fixed;left:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:9990;border:0;border-radius:999px;padding:8px 13px;background:#14532D;color:#FFF6D8;font:900 12px inherit;letter-spacing:.04em;box-shadow:0 8px 22px rgba(20,60,35,.35);cursor:pointer}
+#ap92Toggle.off{background:#fff;color:#5B6B5E;outline:1.5px solid #D8DDD2}
+.ap92-livepill{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));left:14px;z-index:8;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:800;backdrop-filter:blur(6px)}
+.ap92-media{width:100%;border-radius:20px;margin-top:12px;display:block;aspect-ratio:16/9;object-fit:cover}
+.ap92-voice{display:flex;align-items:center;gap:12px;margin-top:12px;background:#EDF6EC;border-radius:16px;padding:12px 14px;font-weight:800;color:#14532D}
+.ap92-voice .wave{flex:1;height:26px;border-radius:8px;background:repeating-linear-gradient(90deg,#2E8B5E 0 3px,transparent 3px 8px);opacity:.75}
+.ap92-event{margin-top:12px;background:#FFF6D8;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.55;color:#3D4A2E}
+.ap92-sheet{position:fixed;inset:0;z-index:9995;background:rgba(20,35,22,.45);display:none;align-items:flex-end;justify-content:center}
+.ap92-sheet.show{display:flex}
+.ap92-card{background:#fff;width:100%;max-width:560px;max-height:82dvh;overflow-y:auto;border-radius:28px 28px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px))}
+.ap92-card h3{margin:0 0 6px;font-size:19px;color:#101828}
+.ap92-card p{color:#5B6B5E;font-size:14px;line-height:1.55}
+.ap92-comment{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #EEF0E6}
+.ap92-comment img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.ap92-comment b{font-size:14px;color:#101828}.ap92-comment span{display:block;font-size:14px;color:#33413A;line-height:1.45}
+.ap92-btn{width:100%;border:0;border-radius:999px;padding:15px;background:#0B6B3A;color:#fff;font:900 15px inherit;cursor:pointer;margin-top:14px}
+.ap92-btn.ghost{background:#F5F4EE;color:#22301F}
+.ap92-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.ap92-stats div{background:#EDF6EC;border-radius:16px;padding:12px;text-align:center}
+.ap92-stats b{display:block;font-size:20px;color:#14532D}.ap92-stats span{font-size:12px;font-weight:800;color:#5B6B5E}
+</style>
+<script id="ap92js">
+(function(){
+'use strict';
+var KEY='ap92-demo';
+var on=true;try{on=localStorage.getItem(KEY)!=='off'}catch(e){}
+var seed=20261219;
+function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+function pick(a){return a[Math.floor(rnd()*a.length)]}
+var F=['Grace','Mary','Sarah','Esther','Ruth','Faith','Hope','Mercy','Joy','Peace','Agnes','Betty','Caroline','Doreen','Edith','Florence','Gloria','Harriet','Irene','Jane','Kezia','Lydia','Martha','Naomi','Olivia','Priscilla','Rebecca','Susan','Tabitha','Winnie'];
+var M=['Daniel','Peter','John','Paul','David','Joseph','Samuel','Moses','Isaac','Jacob','Aaron','Benjamin','Caleb','Elijah','Emmanuel','Francis','George','Henry','Ivan','James','Kenneth','Luke','Mark','Nathan','Patrick','Robert','Stephen','Timothy','Victor','Andrew'];
+var L=['Nakato','Mugisha','Okello','Namono','Kato','Achieng','Byaruhanga','Nansubuga','Ssemakula','Tumwine','Nabirye','Ochieng','Mutesi','Kiggundu','Auma','Wasswa','Nalwoga','Opio','Babirye','Ssekitto'];
+var TOWNS=['Kampala','Jinja','Mbarara','Gulu','Mbale','Masaka','Entebbe','Lira','Arua','Fort Portal'];
+function vuser(i){var f=i%2===0;return{name:(f?pick(F):pick(M))+' '+pick(L),img:'assets/avatars/user-'+(f?'f':'m')+'-'+(1+(i%18))+'.jpg',town:pick(TOWNS)}}
+var users=[];for(var i=0;i<1000;i++)users.push(vuser(i));
+var online=612,viewers=1843,followers=12847;
+var CHATS=[
+ ['New Life Church — Demo','church',3,'Pastor Daniel: Sunday service starts 9:00 AM 🙏','2m',24],
+ ['Grace Community Church','church',7,'Choir Team: Rehearsal today at 5 PM','9m',18],
+ ['Pastor Sarah Namono','user-f',4,'Thank you for your prayer request 🙏','14m',6],
+ ['Youth Ministry','group',5,'Brian: Youth revival this Saturday! 🔥','21m',31],
+ ['Women of Faith','group',2,'Mary: Women of faith, we meet Saturday','34m',12],
+ ['Bible Study Group','group',9,'John: Tonight we study Romans 8 📖','48m',9],
+ ['Men Fellowship','group',11,'Peter: Breakfast meeting Saturday 7 AM','1h',7],
+ ['Prayer Warriors','group',14,'Esther: Midnight prayer chain tonight','1h',42],
+ ['Worship Team','group',16,'Grace: New worship song uploaded 🎵','2h',5],
+ ['Hope Church Jinja','church',12,'Sunday sermon: Walking in Faith','2h',15],
+ ['Pastor Moses Kato','user-m',8,'Devotional: God is faithful','3h',4],
+ ['Counselling & Care','group',6,'Appointments open this week','3h',3],
+ ['Children Ministry','group',13,'Sunday school picnic preparations','5h',8],
+ ['Outreach Team','group',17,'Community visit this Sunday','Yesterday',11]];
+var POSTS=[
+ {type:'📖 Sermon',title:'Walking in Faith — Sunday Sermon',body:'Faith is not seeing the whole staircase, but taking the first step trusting God. Watch the full teaching and share it with someone who needs encouragement today.',media:'assets/avatars/group-8.jpg',likes:2481,comments:186,views:18432,time:'2h ago'},
+ {type:'🌅 Daily Devotional',title:'Morning Devotional: New Mercies',body:'“Because of the Lord’s great love we are not consumed… great is your faithfulness.” Lamentations 3:22–23. Start today with gratitude.',likes:1734,comments:142,views:12908,time:'5h ago'},
+ {type:'📅 Church Event',title:'Youth Revival Service',body:'All youth are invited for worship, teaching and prayer. Bring a friend!',event:'🗓 Saturday • 5:00 PM<br>📍 Main Church Hall<br>🎟 Free entry — register at the door',likes:986,comments:97,views:8421,time:'8h ago'},
+ {type:'🙏 Prayer',title:'Prayer for Families',body:'Lord, bless every family represented here. Bring healing, provision and peace into our homes. Type Amen and pray for the person above you. 🙏',likes:3210,comments:512,views:21044,time:'12h ago'},
+ {type:'🎥 Video',title:'Choir Ministration — Live Recording',body:'Our worship team leading the congregation in praise. Demo video preview.',media:'assets/avatars/group-1.jpg',likes:1542,comments:88,views:11230,time:'Yesterday'},
+ {type:'🎙 Voice Message',title:'Pastor’s Voice Note: Encouragement',body:'A short word of encouragement for your week.',voice:'2:34',likes:874,comments:64,views:6912,time:'Yesterday'},
+ {type:'🗳 Poll',title:'Which service time works best for you?',body:'Help us plan: 8:00 AM • 10:00 AM • 4:00 PM — vote in the comments.',likes:643,comments:231,views:5408,time:'2 days ago'},
+ {type:'✨ Testimony',title:'Testimony: God Provided',body:'“I prayed for school fees for my children, and God opened a door through this church family. Glory to God!” — Demo member',likes:1987,comments:176,views:14765,time:'2 days ago'}];
+var COMMENTS=['Amen! 🙏','Glory to God!','This blessed me today, thank you Pastor.','Praying for everyone here 🙏','Powerful teaching, I have shared it with my family.','God is faithful!','I will be there on Saturday, God willing.','Thank you for this encouragement.'];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+n}
+var sheet=document.createElement('div');sheet.className='ap92-sheet';sheet.id='ap92Sheet';
+sheet.innerHTML='<div class="ap92-card" id="ap92Card"></div>';document.body.appendChild(sheet);
+sheet.addEventListener('click',function(e){if(e.target===sheet)sheet.classList.remove('show')});
+function openSheet(html){document.getElementById('ap92Card').innerHTML=html;sheet.classList.add('show')}
+function commentsHtml(n){var h='';for(var j=0;j<Math.min(n,8);j++){var u=users[(j*37+11)%1000];
+ h+='<div class="ap92-comment"><img src="'+u.img+'" alt=""><div><b>'+esc(u.name)+'</b> <span class="ap92-pill">DEMO</span><span>'+esc(COMMENTS[j%COMMENTS.length])+'</span></div></div>'}return h}
+function openPost(idx){var p=POSTS[idx];if(!p)return;
+ openSheet('<h3>'+esc(p.title)+'<span class="ap92-pill">DEMO</span></h3><p>'+esc(p.body)+'</p>'+
+ (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
+ '<div class="ap92-stats"><div><b>❤️ '+fmt(p.likes)+'</b><span>Demo reactions</span></div><div><b>👁 '+fmt(p.views)+'</b><span>Demo views</span></div></div>'+
+ '<h3 style="font-size:16px">Comments ('+p.comments+' demo)</h3>'+commentsHtml(p.comments)+
+ '<button class="ap92-btn ghost" onclick="document.getElementById(\'ap92Sheet\').classList.remove(\'show\')">Close</button>')}
+function openInfo(){
+ openSheet('<h3>Demonstration Mode<span class="ap92-pill">DEMO</span></h3>'+
+ '<p>This activity is <b>virtual, for demonstration only</b> — 1,000 simulated users with sample posts, sermons, devotionals, events, prayers, media, reactions, comments, followers and live viewers. They are <b>not real people</b> and nothing is written to the real database.</p>'+
+ '<div class="ap92-stats"><div><b>1,000</b><span>Virtual users</span></div><div><b>'+online+'</b><span>Demo online now</span></div><div><b>'+fmt(followers)+'</b><span>Demo followers</span></div><div><b>'+fmt(viewers)+'</b><span>Demo live viewers</span></div></div>'+
+ '<button class="ap92-btn" id="ap92Flip">'+(on?'Turn demo OFF':'Turn demo ON')+'</button>'+
+ '<button class="ap92-btn ghost" onclick="document.getElementById(\'ap92Sheet\').classList.remove(\'show\')">Close</button>');
+ document.getElementById('ap92Flip').addEventListener('click',function(){setOn(!on);sheet.classList.remove('show')})}
+var toggle=document.createElement('button');toggle.id='ap92Toggle';toggle.type='button';
+toggle.addEventListener('click',openInfo);document.body.appendChild(toggle);
+function setOn(v){on=v;try{localStorage.setItem(KEY,on?'on':'off')}catch(e){}render()}
+function bannerHtml(){return '<b>🎭 Demonstration activity</b> — 1,000 virtual users, posts and reactions for showing how AirPreaching looks active. Not real people. Tap the DEMO button to turn off.'}
+function decorate(){
+ var tt=on?'🎭 DEMO • 1,000 virtual':'🎭 Demo off';
+ if(toggle.textContent!==tt)toggle.textContent=tt;
+ toggle.classList.toggle('off',!on);
+ var signedOut=['s-splash','s-welcome','s-signin','s-account'].some(function(id){
+  var el=document.getElementById(id);return el&&el.classList.contains('active')});
+ toggle.style.display=signedOut?'none':'';
+ document.querySelectorAll('.ap92-injected').forEach(function(el){if(!on)el.remove()});
+ if(!on)return;
+ var list=document.getElementById('chatList');
+ if(list&&!list.querySelector('.ap92-banner')){
+  var b=document.createElement('div');b.className='ap92-banner ap92-injected';b.innerHTML=bannerHtml();
+  list.insertBefore(b,list.firstChild);
+  CHATS.forEach(function(c,idx){
+   var row=document.createElement('button');row.className='chatrow ap92-injected';row.type='button';
+   row.setAttribute('data-ap92chat',idx);
+   var img=c[1]==='church'?'assets/avatars/church-'+c[2]+'.jpg':c[1]==='group'?'assets/avatars/group-'+c[2]+'.jpg':'assets/avatars/'+c[1]+'-'+c[2]+'.jpg';
+   row.innerHTML='<span class="avatar"><span class="clip"><img src="'+img+'" alt="" style="width:100%;height:100%;object-fit:cover"></span></span>'+
+    '<span class="main"><b>'+esc(c[0])+'<span class="ap92-pill">DEMO</span></b><p>'+esc(c[3])+'</p></span>'+
+    '<span class="meta"><time class="hot">'+c[4]+'</time><span class="metarow"><span class="unread">'+c[5]+'</span></span></span>';
+   row.addEventListener('click',function(){
+    openSheet('<h3>'+esc(c[0])+'<span class="ap92-pill">DEMO</span></h3><p>'+esc(c[3])+'</p><p>Demo conversation with virtual members from '+TOWNS[idx%TOWNS.length]+'. Real chats stay separate — turn demo off anytime with the DEMO button.</p><h3 style="font-size:16px">Recent demo messages</h3>'+commentsHtml(5)+'<button class="ap92-btn ghost" onclick="document.getElementById(\'ap92Sheet\').classList.remove(\'show\')">Close</button>')});
+   list.appendChild(row)});
+ }
+ var posts=document.getElementById('ap84Posts');
+ if(posts&&document.getElementById('s-churchchat').classList.contains('ap84-channel')&&!posts.querySelector('.ap92-post')){
+  var sub=document.getElementById('ap84Sub');
+  if(sub&&sub.textContent.indexOf('demo')<0)sub.textContent+=' • +'+fmt(followers)+' demo followers';
+  POSTS.forEach(function(p,idx){
+   var a=document.createElement('article');a.className='ap84-post ap92-post ap92-injected';
+   a.innerHTML='<div class="ap84-phead"><span class="avatar"><img src="assets/avatars/user-m-1.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></span><div><b>Demo Channel</b><span class="ap92-pill">DEMO</span><br><small>'+p.time+' • virtual content</small></div></div>'+
+    '<span class="ap84-type">'+p.type+'</span><div class="ap84-title"><b>'+esc(p.title)+'</b></div><p class="ap84-body">'+esc(p.body)+'</p>'+
+    (p.media?'<img class="ap92-media" src="'+p.media+'" alt="">':'')+
+    (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
+    (p.voice?'<div class="ap92-voice">▶<span class="wave"></span>'+p.voice+'</div>':'')+
+    '<div class="ap84-engage"><button type="button" data-ap92like="'+idx+'">❤️ '+fmt(p.likes)+'</button><button type="button">🙏 '+fmt(Math.round(p.likes*.6))+'</button><button type="button">🔥 '+fmt(Math.round(p.likes*.3))+'</button><span class="sp"></span><span class="ap84-views">👁 '+fmt(p.views)+'</span><button type="button" data-ap92comments="'+idx+'">💬 '+p.comments+'</button><button type="button" data-ap92comments="'+idx+'">↗ Share</button></div>';
+   posts.appendChild(a)});
+  posts.querySelectorAll('[data-ap92comments]').forEach(function(btn){
+   btn.addEventListener('click',function(){openPost(+btn.getAttribute('data-ap92comments'))})});
+  posts.querySelectorAll('[data-ap92like]').forEach(function(btn){
+   btn.addEventListener('click',function(){var p=POSTS[+btn.getAttribute('data-ap92like')];p.likes++;btn.textContent='❤️ '+fmt(p.likes);btn.classList.add('on')})});
+ }
+ var live=document.getElementById('s-livefeed');
+ if(live&&live.classList.contains('active')&&!live.querySelector('.ap92-livepill')){
+  var pill=document.createElement('div');pill.className='ap92-livepill ap92-injected';pill.id='ap92LivePill';
+  pill.textContent='🎭 DEMO • '+fmt(viewers)+' virtual viewers';live.appendChild(pill)}
+}
+var pending=null;
+function render(){decorate()}
+new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;decorate()},250)})
+ .observe(document.body,{childList:true,subtree:true});
+setInterval(function(){if(!on||document.hidden)return;
+ online=Math.max(480,Math.min(760,online+Math.round((Math.random()-.48)*18)));
+ viewers=Math.max(900,viewers+Math.round((Math.random()-.45)*60));
+ followers+=Math.round(Math.random()*4);
+ var pill=document.getElementById('ap92LivePill');
+ if(pill)pill.textContent='🎭 DEMO • '+fmt(viewers)+' virtual viewers';
+},15000);
+decorate();
+window.__ap92Demo={users:users,setOn:setOn,isOn:function(){return on}};
 })();
 </script>
 </body>

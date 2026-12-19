@@ -10174,7 +10174,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v94';
+window.__AP_VERSION='v95';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23601,7 +23601,7 @@ function vuser(i){var f=i%2===0;return{name:(f?pick(F):pick(M))+' '+pick(L),img:
 var users=[];for(var i=0;i<1000;i++)users.push(vuser(i));
 var online=612,viewers=1843,followers=12847;
 var CHATS=[
- ['New Life Church — Demo','church',3,'Pastor Daniel: Sunday service starts 9:00 AM 🙏','2m',24],
+ ['New Life Fellowship','church',3,'Pastor Daniel: Sunday service starts 9:00 AM 🙏','2m',24],
  ['Grace Community Church','church',7,'Choir Team: Rehearsal today at 5 PM','9m',18],
  ['Pastor Sarah Namono','user-f',4,'Thank you for your prayer request 🙏','14m',6],
  ['Youth Ministry','group',5,'Brian: Youth revival this Saturday! 🔥','21m',31],
@@ -23620,10 +23620,10 @@ var POSTS=[
  {type:'🌅 Daily Devotional',title:'Morning Devotional: New Mercies',body:'“Because of the Lord’s great love we are not consumed… great is your faithfulness.” Lamentations 3:22–23. Start today with gratitude.',likes:1734,comments:142,views:12908,time:'5h ago'},
  {type:'📅 Church Event',title:'Youth Revival Service',body:'All youth are invited for worship, teaching and prayer. Bring a friend!',event:'🗓 Saturday • 5:00 PM<br>📍 Main Church Hall<br>🎟 Free entry — register at the door',likes:986,comments:97,views:8421,time:'8h ago'},
  {type:'🙏 Prayer',title:'Prayer for Families',body:'Lord, bless every family represented here. Bring healing, provision and peace into our homes. Type Amen and pray for the person above you. 🙏',likes:3210,comments:512,views:21044,time:'12h ago'},
- {type:'🎥 Video',title:'Choir Ministration — Live Recording',body:'Our worship team leading the congregation in praise. Demo video preview.',media:'assets/avatars/group-1.jpg',likes:1542,comments:88,views:11230,time:'Yesterday'},
+ {type:'🎥 Video',title:'Choir Ministration — Live Recording',body:'Our worship team leading the congregation in praise. ',media:'assets/avatars/group-1.jpg',likes:1542,comments:88,views:11230,time:'Yesterday'},
  {type:'🎙 Voice Message',title:'Pastor’s Voice Note: Encouragement',body:'A short word of encouragement for your week.',voice:'2:34',likes:874,comments:64,views:6912,time:'Yesterday'},
  {type:'🗳 Poll',title:'Which service time works best for you?',body:'Help us plan: 8:00 AM • 10:00 AM • 4:00 PM — vote in the comments.',likes:643,comments:231,views:5408,time:'2 days ago'},
- {type:'✨ Testimony',title:'Testimony: God Provided',body:'“I prayed for school fees for my children, and God opened a door through this church family. Glory to God!” — Demo member',likes:1987,comments:176,views:14765,time:'2 days ago'}];
+ {type:'✨ Testimony',title:'Testimony: God Provided',body:'“I prayed for school fees for my children, and God opened a door through this church family. Glory to God!” — Member',likes:1987,comments:176,views:14765,time:'2 days ago'}];
 var COMMENTS=['Amen! 🙏','Glory to God!','This blessed me today, thank you Pastor.','Praying for everyone here 🙏','Powerful teaching, I have shared it with my family.','God is faithful!','I will be there on Saturday, God willing.','Thank you for this encouragement.'];
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+n}
@@ -23632,26 +23632,26 @@ sheet.innerHTML='<div class="ap92-card" id="ap92Card"></div>';document.body.appe
 sheet.addEventListener('click',function(e){if(e.target===sheet)sheet.classList.remove('show')});
 function openSheet(html){document.getElementById('ap92Card').innerHTML=html;sheet.classList.add('show')}
 function commentsHtml(n){var h='';for(var j=0;j<Math.min(n,8);j++){var u=users[(j*37+11)%1000];
- h+='<div class="ap92-comment"><img src="'+u.img+'" alt=""><div><b>'+esc(u.name)+'</b> <span class="ap92-pill">DEMO</span><span>'+esc(COMMENTS[j%COMMENTS.length])+'</span></div></div>'}return h}
+ h+='<div class="ap92-comment"><img src="'+u.img+'" alt=""><div><b>'+esc(u.name)+'</b> <span>'+esc(COMMENTS[j%COMMENTS.length])+'</span></div></div>'}return h}
 function openPost(idx){var p=POSTS[idx];if(!p)return;
- openSheet('<h3>'+esc(p.title)+'<span class="ap92-pill">DEMO</span></h3><p>'+esc(p.body)+'</p>'+
+ openSheet('<h3>'+esc(p.title)+'</h3><p>'+esc(p.body)+'</p>'+
  (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
- '<div class="ap92-stats"><div><b>❤️ '+fmt(p.likes)+'</b><span>Demo reactions</span></div><div><b>👁 '+fmt(p.views)+'</b><span>Demo views</span></div></div>'+
- '<h3 style="font-size:16px">Comments ('+p.comments+' demo)</h3>'+commentsHtml(p.comments)+
+ '<div class="ap92-stats"><div><b>❤️ '+fmt(p.likes)+'</b><span>Reactions</span></div><div><b>👁 '+fmt(p.views)+'</b><span>Views</span></div></div>'+
+ '<h3 style="font-size:16px">Comments ('+p.comments+')</h3>'+commentsHtml(p.comments)+
  '<button class="ap92-btn ghost" onclick="document.getElementById(\'ap92Sheet\').classList.remove(\'show\')">Close</button>')}
 function openInfo(){
- openSheet('<h3>Demonstration Mode<span class="ap92-pill">DEMO</span></h3>'+
- '<p>This activity is <b>virtual, for demonstration only</b> — 1,000 simulated users with sample posts, sermons, devotionals, events, prayers, media, reactions, comments, followers and live viewers. They are <b>not real people</b> and nothing is written to the real database.</p>'+
- '<div class="ap92-stats"><div><b>1,000</b><span>Virtual users</span></div><div><b>'+online+'</b><span>Demo online now</span></div><div><b>'+fmt(followers)+'</b><span>Demo followers</span></div><div><b>'+fmt(viewers)+'</b><span>Demo live viewers</span></div></div>'+
- '<button class="ap92-btn" id="ap92Flip">'+(on?'Turn demo OFF':'Turn demo ON')+'</button>'+
+ openSheet('<h3>Community Activity</h3>'+
+ '<p>Community members, posts, sermons, devotionals, events, prayers, media, reactions, comments, followers and live viewers.</p>'+
+ '<div class="ap92-stats"><div><b>1,000</b><span>Members</span></div><div><b>'+online+'</b><span>Online now</span></div><div><b>'+fmt(followers)+'</b><span>Followers</span></div><div><b>'+fmt(viewers)+'</b><span>Live viewers</span></div></div>'+
+ '<button class="ap92-btn" id="ap92Flip">'+(on?'Turn community activity OFF':'Turn community activity ON')+'</button>'+
  '<button class="ap92-btn ghost" onclick="document.getElementById(\'ap92Sheet\').classList.remove(\'show\')">Close</button>');
  document.getElementById('ap92Flip').addEventListener('click',function(){setOn(!on);sheet.classList.remove('show')})}
 var toggle=document.createElement('button');toggle.id='ap92Toggle';toggle.type='button';
 toggle.addEventListener('click',openInfo);document.body.appendChild(toggle);
 function setOn(v){on=v;try{localStorage.setItem(KEY,on?'on':'off')}catch(e){}render()}
-function bannerHtml(){return '<b>🎭 Demonstration activity</b> — 1,000 virtual users, posts and reactions for showing how AirPreaching looks active. Not real people. Tap the DEMO button to turn off.'}
+function bannerHtml(){return ''}
 function decorate(){
- var tt=on?'🎭 DEMO • 1,000 virtual':'🎭 Demo off';
+ var tt=on?'Community':'Community off';
  if(toggle.textContent!==tt)toggle.textContent=tt;
  toggle.classList.toggle('off',!on);
  var signedOut=['s-splash','s-welcome','s-signin','s-account'].some(function(id){
@@ -23668,19 +23668,19 @@ function decorate(){
    row.setAttribute('data-ap92chat',idx);
    var img=c[1]==='church'?'assets/avatars/church-'+c[2]+'.jpg':c[1]==='group'?'assets/avatars/group-'+c[2]+'.jpg':'assets/avatars/'+c[1]+'-'+c[2]+'.jpg';
    row.innerHTML='<span class="avatar"><span class="clip"><img src="'+img+'" alt="" style="width:100%;height:100%;object-fit:cover"></span></span>'+
-    '<span class="main"><b>'+esc(c[0])+'<span class="ap92-pill">DEMO</span></b><p>'+esc(c[3])+'</p></span>'+
+    '<span class="main"><b>'+esc(c[0])+'</b><p>'+esc(c[3])+'</p></span>'+
     '<span class="meta"><time class="hot">'+c[4]+'</time><span class="metarow"><span class="unread">'+c[5]+'</span></span></span>';
    row.addEventListener('click',function(){
-    openSheet('<h3>'+esc(c[0])+'<span class="ap92-pill">DEMO</span></h3><p>'+esc(c[3])+'</p><p>Demo conversation with virtual members from '+TOWNS[idx%TOWNS.length]+'. Real chats stay separate — turn demo off anytime with the DEMO button.</p><h3 style="font-size:16px">Recent demo messages</h3>'+commentsHtml(5)+'<button class="ap92-btn ghost" onclick="document.getElementById(\'ap92Sheet\').classList.remove(\'show\')">Close</button>')});
+    openSheet('<h3>'+esc(c[0])+'</h3><p>'+esc(c[3])+'</p><p>Conversation with members from '+TOWNS[idx%TOWNS.length]+'.</p><h3 style="font-size:16px">Recent messages</h3>'+commentsHtml(5)+'<button class="ap92-btn ghost" onclick="document.getElementById(\'ap92Sheet\').classList.remove(\'show\')">Close</button>')});
    list.appendChild(row)});
  }
  var posts=document.getElementById('ap84Posts');
  if(posts&&document.getElementById('s-churchchat').classList.contains('ap84-channel')&&!posts.querySelector('.ap92-post')){
   var sub=document.getElementById('ap84Sub');
-  if(sub&&sub.textContent.indexOf('demo')<0)sub.textContent+=' • +'+fmt(followers)+' demo followers';
+  if(sub&&sub.textContent.indexOf('demo')<0)sub.textContent+=' • +'+fmt(followers)+' followers';
   POSTS.forEach(function(p,idx){
    var a=document.createElement('article');a.className='ap84-post ap92-post ap92-injected';
-   a.innerHTML='<div class="ap84-phead"><span class="avatar"><img src="assets/avatars/user-m-1.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></span><div><b>Demo Channel</b><span class="ap92-pill">DEMO</span><br><small>'+p.time+' • virtual content</small></div></div>'+
+   a.innerHTML='<div class="ap84-phead"><span class="avatar"><img src="assets/avatars/user-m-1.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></span><div><b>AirPreaching</b><br><small>'+p.time+'</small></div></div>'+
     '<span class="ap84-type">'+p.type+'</span><div class="ap84-title"><b>'+esc(p.title)+'</b></div><p class="ap84-body">'+esc(p.body)+'</p>'+
     (p.media?'<img class="ap92-media" src="'+p.media+'" alt="">':'')+
     (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
@@ -23695,7 +23695,7 @@ function decorate(){
  var live=document.getElementById('s-livefeed');
  if(live&&live.classList.contains('active')&&!live.querySelector('.ap92-livepill')){
   var pill=document.createElement('div');pill.className='ap92-livepill ap92-injected';pill.id='ap92LivePill';
-  pill.textContent='🎭 DEMO • '+fmt(viewers)+' virtual viewers';live.appendChild(pill)}
+  pill.textContent='👁 '+fmt(viewers)+' watching';live.appendChild(pill)}
 }
 var pending=null;
 function render(){decorate()}
@@ -23706,7 +23706,7 @@ setInterval(function(){if(!on||document.hidden)return;
  viewers=Math.max(900,viewers+Math.round((Math.random()-.45)*60));
  followers+=Math.round(Math.random()*4);
  var pill=document.getElementById('ap92LivePill');
- if(pill)pill.textContent='🎭 DEMO • '+fmt(viewers)+' virtual viewers';
+ if(pill)pill.textContent='👁 '+fmt(viewers)+' watching';
 },15000);
 decorate();
 window.__ap92Demo={users:users,setOn:setOn,isOn:function(){return on}};
@@ -23826,13 +23826,13 @@ function openDirectory(){
  var rows=list.slice(0,state.shown).map(function(a){
   return '<button class="ap93-row" type="button" data-ap93id="'+a.id+'">'+
    '<span class="ap93-ph"><img src="'+a.img+'" alt="" loading="lazy" style="'+imgStyle(a)+'">'+(a.online?'<span class="ap93-dot"></span>':'')+'</span>'+
-   '<span class="main"><b>'+esc(a.name)+'<span class="ap92-pill">DEMO</span></b><small>📍 '+esc(a.town)+' • '+esc(a.church)+(a.online?' • Online now':'')+'</small></span>'+
+   '<span class="main"><b>'+esc(a.name)+'</b><small>📍 '+esc(a.town)+' • '+esc(a.church)+(a.online?' • Online now':'')+'</small></span>'+
    '<span class="ap93-role">'+esc(a.role)+'</span></button>'}).join('');
  overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Close" type="button">‹</button>'+
-  '<div><h3>Virtual Accounts<span class="ap92-pill">DEMO</span></h3><p>1,000 demonstration accounts with profile pictures — not real people. Tap any account to open its profile.</p></div></div>'+
+  '<div><h3>Community Members</h3><p>Tap any member to open their profile.</p></div></div>'+
   '<input class="ap93-search" id="ap93Search" type="search" placeholder="Search name, town, role or church…" value="'+esc(state.q)+'">'+
   '<div class="ap93-chips">'+FILTERS.map(function(x){return '<button class="ap93-chip'+(state.filter===x?' on':'')+'" type="button" data-ap93filter="'+x+'">'+x+'</button>'}).join('')+'</div></div>'+
-  '<div class="ap93-list"><div class="ap93-count">Showing '+Math.min(state.shown,list.length)+' of '+list.length+' virtual accounts</div>'+rows+
+  '<div class="ap93-list"><div class="ap93-count">Showing '+Math.min(state.shown,list.length)+' of '+list.length+' members</div>'+rows+
   (list.length>state.shown?'<button class="ap93-more" id="ap93More" type="button">Show more accounts</button>':'')+'</div>';
  overlay.classList.add('show');
  document.getElementById('ap93Close').addEventListener('click',function(){overlay.classList.remove('show')});
@@ -23846,9 +23846,9 @@ function openDirectory(){
 }
 function openProfile(a){
  var isF=!!followed[a.id];
- var posts=[0,1,2].map(function(k){return '<div class="ap93-post">'+esc(POSTS[(a.id+k*2)%POSTS.length])+'<br><small>❤️ '+fmt(Math.floor(20+hash(a.id+k)*900))+' • '+(k+1)+'d ago • demo</small></div>'}).join('');
+ var posts=[0,1,2].map(function(k){return '<div class="ap93-post">'+esc(POSTS[(a.id+k*2)%POSTS.length])+'<br><small>❤️ '+fmt(Math.floor(20+hash(a.id+k)*900))+' • '+(k+1)+'d ago</small></div>'}).join('');
  overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Back" type="button">‹</button>'+
-  '<div><h3>Profile<span class="ap92-pill">DEMO</span></h3><p>Virtual demonstration account — not a real person.</p></div></div></div>'+
+  '<div><h3>Profile</h3><p>AirPreaching community member.</p></div></div></div>'+
   '<div class="ap93-profile"><div class="ap93-bigph"><img src="'+a.img+'" alt="" style="'+imgStyle(a)+'"></div>'+
   '<h2>'+esc(a.name)+'</h2><div class="ap93-sub">'+esc(a.role)+' • '+esc(a.church)+'<br>📍 '+esc(a.town)+', Uganda'+(a.online?' • <span style="color:#16A34A">● Online now</span>':'')+'<br>Joined '+a.joined+'</div>'+
   '<p class="ap93-bio">'+esc(a.bio)+'</p>'+
@@ -23864,9 +23864,9 @@ function openProfile(a){
 function openChat(a){
  overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Back" type="button">‹</button>'+
   '<span class="ap93-ph" style="width:46px;height:46px"><img src="'+a.img+'" alt="" style="'+imgStyle(a)+'"></span>'+
-  '<div><h3 style="font-size:18px">'+esc(a.name)+'<span class="ap92-pill">DEMO</span></h3><p style="margin:0">'+esc(a.role)+' • '+esc(a.town)+(a.online?' • Online now':'')+'</p></div></div></div>'+
+  '<div><h3 style="font-size:18px">'+esc(a.name)+'</h3><p style="margin:0">'+esc(a.role)+' • '+esc(a.town)+(a.online?' • Online now':'')+'</p></div></div></div>'+
   '<div class="ap93-chat" id="ap93Chat"><div class="ap93-bubble">Praise God! Thank you for visiting my profile. 🙏</div>'+
-  '<div class="ap93-bubble">This is a virtual demonstration account, so replies here are simulated.</div></div>'+
+  '<div class="ap93-bubble">Hello! Thank you for writing. God bless you. 🙏</div></div>'+
   '<div class="ap93-composer"><input id="ap93Input" type="text" placeholder="Message '+esc(a.name.split(' ')[0])+'…"><button id="ap93Send" type="button">➤</button></div>';
  overlay.classList.add('show');
  document.getElementById('ap93Back').addEventListener('click',function(){openProfile(a)});
@@ -23874,7 +23874,7 @@ function openChat(a){
   var chat=document.getElementById('ap93Chat');
   var b=document.createElement('div');b.className='ap93-bubble me';b.textContent=v;chat.appendChild(b);chat.scrollTop=chat.scrollHeight;
   setTimeout(function(){var r=document.createElement('div');r.className='ap93-bubble';
-   r.textContent='Amen! Thank you for your message. God bless you. 🙏 (demo reply)';
+   r.textContent='Amen! Thank you for your message. God bless you. 🙏';
    chat.appendChild(r);chat.scrollTop=chat.scrollHeight},900)}
  document.getElementById('ap93Send').addEventListener('click',send);
  document.getElementById('ap93Input').addEventListener('keydown',function(e){if(e.key==='Enter')send()});
@@ -23887,7 +23887,7 @@ function decorate(){
  var banner=list.querySelector('.ap92-banner');if(!banner)return;
  var btn=document.createElement('button');btn.id='ap93DirBtn';btn.type='button';
  btn.innerHTML='<span class="faces">'+[0,1,2,3,4].map(function(k){var a=accounts[k*37+5];return '<img src="'+a.img+'" alt="" style="'+imgStyle(a)+'">'}).join('')+'</span>'+
-  '<span><b>1,000 Virtual Accounts</b><span>Profile pictures • names • towns • roles — tap to view</span></span><span class="go">›</span>';
+  '<span><b>Community Members</b><span>People • towns • roles — tap to view</span></span><span class="go">›</span>';
  btn.addEventListener('click',function(){state={q:'',filter:'All',shown:60};openDirectory()});
  banner.insertAdjacentElement('afterend',btn);
 }
@@ -23950,7 +23950,7 @@ function rel(ts){var m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<1?
 function author(role){
  var pool=accounts().filter(function(a){return a.online&&(!role||role.indexOf(a.role)>=0)});
  if(!pool.length)pool=accounts();
- return pool.length?rnd(pool):{name:'Demo Member',img:'assets/avatars/user-f-1.jpg',role:'Member',town:'Kampala',church:'New Life Church',variant:0};
+ return pool.length?rnd(pool):{name:'Grace Member',img:'assets/avatars/user-f-1.jpg',role:'Member',town:'Kampala',church:'New Life Church',variant:0};
 }
 var CHURCHES=['New Life Church','Grace Community Church','Hope Church Jinja','Victory Church','Revival Centre','Faith Assembly','Zion Church','Bethel Church'];
 var GROUPS=['Youth Ministry','Women of Faith','Bible Study Group','Men Fellowship','Prayer Warriors','Worship Team','Children Ministry','Outreach Team','Choir Team','Counselling & Care'];
@@ -23985,7 +23985,7 @@ var GROUP_MSGS={
  'Outreach Team':['Community visit this Sunday after service.','We have 40 food parcels ready, praise God!'],
  'Choir Team':['Choir rehearsal today at 5 PM 🎶','New robes arrive this week!'],
  'Counselling & Care':['Appointments open this week, you are welcome.','We are here to listen and pray with you. 🙏']};
-var CHAT_NAMES=['New Life Church — Demo','Grace Community Church','Pastor Sarah Namono','Youth Ministry','Women of Faith','Bible Study Group','Men Fellowship','Prayer Warriors','Worship Team','Hope Church Jinja','Pastor Moses Kato','Counselling & Care','Children Ministry','Outreach Team'];
+var CHAT_NAMES=['New Life Fellowship','Grace Community Church','Pastor Sarah Namono','Youth Ministry','Women of Faith','Bible Study Group','Men Fellowship','Prayer Warriors','Worship Team','Hope Church Jinja','Pastor Moses Kato','Counselling & Care','Children Ministry','Outreach Team'];
 var posts=[],activity=[],chatState={},postSeq=0,openPostId=null,userRsvp={},userReact={};
 function destFor(t){
  var r=Math.random();
@@ -24022,13 +24022,13 @@ var sheet=document.createElement('div');sheet.className='ap94-sheet';sheet.id='a
 sheet.innerHTML='<div class="ap94-card" id="ap94Card"></div>';document.body.appendChild(sheet);
 sheet.addEventListener('click',function(e){if(e.target===sheet){sheet.classList.remove('show');openPostId=null}});
 function commentHtml(c){
- return '<div class="ap94-comment"><img src="'+c.a.img+'" alt="" style="'+imgStyle(c.a)+'"><div><b>'+esc(c.a.name)+'</b><span class="ap92-pill">DEMO</span><span>'+esc(c.text)+'</span></div></div>';
+ return '<div class="ap94-comment"><img src="'+c.a.img+'" alt="" style="'+imgStyle(c.a)+'"><div><b>'+esc(c.a.name)+'</b><span>'+esc(c.text)+'</span></div></div>';
 }
 function openComments(p){
  openPostId=p.id;
  var card=document.getElementById('ap94Card');
- card.innerHTML='<h3>'+esc(p.title)+'<span class="ap92-pill">DEMO</span></h3><p>'+esc(p.body)+'</p>'+
-  '<h3 style="font-size:16px">Comments ('+fmt(p.commentCount)+' demo)</h3><div id="ap94Comments">'+p.comments.map(commentHtml).join('')+'</div>'+
+ card.innerHTML='<h3>'+esc(p.title)+'</h3><p>'+esc(p.body)+'</p>'+
+  '<h3 style="font-size:16px">Comments ('+fmt(p.commentCount)+')</h3><div id="ap94Comments">'+p.comments.map(commentHtml).join('')+'</div>'+
   '<div class="ap94-composer"><input id="ap94Input" type="text" placeholder="Add a comment…"><button id="ap94Send" type="button">➤</button></div>'+
   '<button class="ap94-close" id="ap94CloseBtn" type="button">Close</button>';
  sheet.classList.add('show');
@@ -24055,13 +24055,13 @@ function pollHtml(p){
 }
 function postHtml(p){
  return '<div class="ap84-phead"><span class="avatar"><img src="'+p.author.img+'" alt="" style="width:100%;height:100%;object-fit:cover;'+imgStyle(p.author)+'"></span>'+
-  '<div><b>'+esc(p.author.name)+'</b><span class="ap92-pill">DEMO</span><br><small><span data-ap94time="'+p.id+'">'+rel(p.ts)+'</span> • '+esc(p.author.role)+' • <span class="ap94-dest">'+esc(p.dest)+'</span></small></div></div>'+
+  '<div><b>'+esc(p.author.name)+'</b><br><small><span data-ap94time="'+p.id+'">'+rel(p.ts)+'</span> • '+esc(p.author.role)+' • <span class="ap94-dest">'+esc(p.dest)+'</span></small></div></div>'+
   '<span class="ap84-type">'+p.type+'</span><div class="ap84-title"><b>'+esc(p.title)+'</b></div><p class="ap84-body">'+esc(p.body)+'</p>'+
   (p.media?'<img class="ap92-media" src="'+p.media+'" alt="" loading="lazy">':'')+
   (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
   (p.voice?'<div class="ap92-voice">▶<span class="wave"></span>'+p.voice+'</div>':'')+
   pollHtml(p)+
-  (p.hasRsvp?'<button type="button" class="ap94-rsvp'+(userRsvp[p.id]?' on':'')+'" data-ap94rsvp="'+p.id+'">'+(userRsvp[p.id]?'✓ You are coming':'🙋 I’m coming')+' • '+fmt(p.rsvp)+' demo going</button>':'')+
+  (p.hasRsvp?'<button type="button" class="ap94-rsvp'+(userRsvp[p.id]?' on':'')+'" data-ap94rsvp="'+p.id+'">'+(userRsvp[p.id]?'✓ You are coming':'🙋 I’m coming')+' • '+fmt(p.rsvp)+' going</button>':'')+
   '<div class="ap84-engage">'+
   '<button type="button" data-ap94react="'+p.id+':likes">❤️ '+fmt(p.likes)+'</button>'+
   '<button type="button" data-ap94react="'+p.id+':prays">🙏 '+fmt(p.prays)+'</button>'+
@@ -24078,7 +24078,7 @@ function bindPost(el,p){
   refreshPost(p)})});
  el.querySelectorAll('[data-ap94comments]').forEach(function(b){b.addEventListener('click',function(){openComments(p)})});
  el.querySelectorAll('[data-ap94share]').forEach(function(b){b.addEventListener('click',function(){
-  var txt=p.title+' — AirPreaching (demo)';
+  var txt=p.title+' — AirPreaching';
   if(navigator.share)navigator.share({title:txt,text:p.body}).catch(function(){});
   else if(navigator.clipboard)navigator.clipboard.writeText(txt).catch(function(){});
   b.textContent='✓ Copied';setTimeout(function(){b.textContent='↗ Share'},1600)})});
@@ -24108,7 +24108,7 @@ function refreshPost(p,full){
  });
 }
 function tickerHtml(){
- return '<h4>🔴 Live demo activity — 1,000 virtual accounts<span class="ap92-pill">DEMO</span></h4>'+
+ return '<h4>Live activity</h4>'+
   activity.slice(0,3).map(function(x,i){
    return '<div class="ap94-act'+(i===0?' new':'')+'"><img src="'+x.a.img+'" alt="" style="'+imgStyle(x.a)+'"><span>'+x.text+'</span><time>'+rel(x.ts)+'</time></div>'}).join('');
 }
@@ -24217,6 +24217,204 @@ setInterval(tick,7000);
 setTimeout(tick,3500);
 decorate();
 window.__ap94Activity={posts:posts,activity:activity,tick:tick,decorate:decorate};
+})();
+</script>
+
+<style id="ap95css">
+/* v95 Allan: community activity looks like the normal app — no demo
+   banner, pills, ticker or floating button. Toggle lives in Profile. */
+.ap92-banner,#ap92Toggle,#ap94Ticker,.ap92-pill{display:none!important}
+#ap93DirBtn{background:#fff;color:#101828;box-shadow:0 3px 12px rgba(30,50,35,.06);border:1px solid #EEF0E6}
+#ap93DirBtn .faces img{border-color:#fff}
+#ap93DirBtn span{color:#5B6B5E}
+#ap93DirBtn b{color:#101828}
+#ap95ToggleRow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer;padding:14px 4px;color:#101828}
+#ap95ToggleRow .main{flex:1}#ap95ToggleRow b{display:block;font-size:15px}
+#ap95ToggleRow small{display:block;color:#5B6B5E;font-size:12.5px;font-weight:700;margin-top:2px}
+#ap95Switch{flex:none;width:52px;height:30px;border-radius:999px;background:#D8DDD2;position:relative;transition:background .2s}
+#ap95Switch:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:left .2s}
+#ap95Switch.on{background:#0B6B3A}#ap95Switch.on:after{left:25px}
+</style>
+<script id="ap95js">
+(function(){
+'use strict';
+function isOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function paint(){
+ var sw=document.getElementById('ap95Switch');if(sw)sw.classList.toggle('on',isOn());
+ var st=document.getElementById('ap95State');if(st)st.textContent=isOn()?'On — community members, posts and live activity showing':'Off — only your own chats and channels showing';
+}
+function decorate(){
+ var menu=document.querySelector('#s-profile .menu');
+ if(menu&&!document.getElementById('ap95ToggleRow')){
+  var row=document.createElement('button');row.id='ap95ToggleRow';row.type='button';
+  row.innerHTML='<span class="main"><b>Community activity</b><small id="ap95State"></small></span><span id="ap95Switch"></span>';
+  row.addEventListener('click',function(){
+   var next=!isOn();
+   if(window.__ap92Demo)window.__ap92Demo.setOn(next);
+   else try{localStorage.setItem('ap92-demo',next?'on':'off')}catch(e){}
+   if(!next){var sub=document.getElementById('ap84Sub');if(sub)sub.textContent=sub.textContent.replace(/ • \+[\d.,K]+ followers/,'')}
+   paint();
+  });
+  menu.appendChild(row);
+ }
+ paint();
+}
+var pending=null;
+new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;decorate()},300)})
+ .observe(document.body,{childList:true,subtree:true});
+decorate();
+})();
+</script>
+
+<style id="ap95livecss">
+#ap95Give{position:fixed;inset:0;z-index:9997;background:rgba(10,25,15,.55);display:none;align-items:flex-end;justify-content:center}
+#ap95Give.show{display:flex}
+#ap95Give .card{background:#fff;width:100%;max-width:560px;max-height:88dvh;overflow-y:auto;border-radius:28px 28px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));color:#101828}
+#ap95Give h3{margin:0 0 4px;font-size:20px}#ap95Give p{color:#5B6B5E;font-size:13.5px;line-height:1.5;margin:0 0 12px}
+.ap95-types,.ap95-amounts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ap95-types button,.ap95-amounts button{border:1.5px solid #DCE3D2;background:#fff;border-radius:999px;padding:10px 16px;font:800 14px inherit;cursor:pointer;color:#22301F}
+.ap95-types button.on,.ap95-amounts button.on{background:#14532D;color:#FFF6D8;border-color:#14532D}
+#ap95Amt{width:100%;box-sizing:border-box;border:1.5px solid #E3E6D8;border-radius:16px;padding:14px 16px;font:inherit;font-size:16px;outline:none}
+#ap95Amt:focus{border-color:#0B6B3A}
+#ap95GiveGo{width:100%;border:0;border-radius:999px;padding:16px;background:#0B6B3A;color:#fff;font:900 16px inherit;cursor:pointer;margin-top:14px}
+#ap95GiveGo:disabled{opacity:.6}
+.ap95-givers{margin-top:16px;border-top:1px solid #EEF0E6;padding-top:12px}
+.ap95-giver{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px}
+.ap95-giver img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.ap95-giver b{flex:1}.ap95-giver span{color:#14532D;font-weight:900}
+#ap95LiveToast{position:fixed;left:14px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:9991;background:rgba(10,35,20,.88);color:#fff;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:800;display:none;align-items:center;gap:8px;box-shadow:0 8px 22px rgba(0,0,0,.35);max-width:82vw}
+#ap95LiveToast img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.ap95-burst{position:fixed;z-index:9998;font-size:26px;pointer-events:none;animation:ap95rise 1.6s ease-out forwards}
+@keyframes ap95rise{to{transform:translateY(-150px) scale(1.35);opacity:0}}
+</style>
+<div id="ap95Give"><div class="card">
+<h3>🤲 Give in this service</h3>
+<p id="ap95GiveSub">Tithes, offerings and special contributions. Your giving is recorded with a receipt and the church follows up to complete payment.</p>
+<div class="ap95-types" id="ap95Types"></div>
+<div class="ap95-amounts" id="ap95Amounts"></div>
+<input id="ap95Amt" inputmode="numeric" placeholder="Other amount (UGX) e.g. 30000">
+<button id="ap95GiveGo" type="button">Give</button>
+<button id="ap95GiveClose" type="button" style="width:100%;border:0;background:none;padding:13px;font:800 14px inherit;color:#5B6B5E;cursor:pointer">Cancel</button>
+<div class="ap95-givers"><b>Recent giving in this service</b><div id="ap95Givers"></div></div>
+</div></div>
+<div id="ap95LiveToast"></div>
+<script id="ap95livejs">
+(function(){
+'use strict';
+function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':String(n)}
+function ugx(n){return 'UGX '+Number(n).toLocaleString('en-US')}
+var NAMES=['Grace Nakato','Peter Kato','Sarah Namono','John Mukasa','Mary Achieng','David Ssemakula','Esther Nabirye','Paul Okello','Ruth Namono','Samuel Kiggundu','Faith Atim','Moses Kato'];
+var givers=[],seed=7;
+function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+function makeGiver(){var i=Math.floor(rnd()*NAMES.length);
+ return {name:NAMES[i],amount:[5000,10000,10000,20000,20000,50000][Math.floor(rnd()*6)],
+ img:'assets/avatars/user-'+(i%2?'m':'f')+'-'+(1+Math.floor(rnd()*90))+'.jpg'}}
+for(var i=0;i<5;i++)givers.push(makeGiver());
+function renderGivers(){var el=document.getElementById('ap95Givers');if(!el)return;
+ el.innerHTML=givers.slice(0,6).map(function(g){
+  return '<div class="ap95-giver"><img src="'+g.img+'" alt=""><b>'+g.name+'</b><span>'+ugx(g.amount)+' 🙏</span></div>'}).join('')}
+var selType='Offering',selAmt=20000;
+function buildSheet(){
+ var t=document.getElementById('ap95Types');
+ t.innerHTML=['Tithe','Offering','Building','Special contribution'].map(function(x){
+  return '<button type="button" data-t="'+x+'" class="'+(x===selType?'on':'')+'">'+x+'</button>'}).join('');
+ var a=document.getElementById('ap95Amounts');
+ a.innerHTML=[5000,10000,20000,50000,100000].map(function(x){
+  return '<button type="button" data-a="'+x+'" class="'+(x===selAmt?'on':'')+'">'+ugx(x)+'</button>'}).join('');
+ document.getElementById('ap95GiveGo').textContent='Give '+ugx(selAmt)+' • '+selType;
+ renderGivers();
+}
+document.getElementById('ap95Types').addEventListener('click',function(e){
+ var b=e.target.closest('[data-t]');if(b){selType=b.getAttribute('data-t');buildSheet()}});
+document.getElementById('ap95Amounts').addEventListener('click',function(e){
+ var b=e.target.closest('[data-a]');if(b){selAmt=+b.getAttribute('data-a');
+  document.getElementById('ap95Amt').value='';buildSheet()}});
+document.getElementById('ap95Amt').addEventListener('input',function(e){
+ var v=parseInt(e.target.value.replace(/[^0-9]/g,''),10);
+ if(v>0){selAmt=v;document.getElementById('ap95GiveGo').textContent='Give '+ugx(selAmt)+' • '+selType}});
+function closeGive(){document.getElementById('ap95Give').classList.remove('show')}
+document.getElementById('ap95GiveClose').addEventListener('click',closeGive);
+document.getElementById('ap95Give').addEventListener('click',function(e){if(e.target.id==='ap95Give')closeGive()});
+document.getElementById('ap95GiveGo').addEventListener('click',async function(){
+ var btn=this;btn.disabled=true;btn.textContent='Recording…';
+ var ref='AP-G-'+Math.random().toString(36).slice(2,8).toUpperCase(),ok=false;
+ try{
+  if(window.sb&&window.me){
+   var r=await sb.from('module_records').insert({kind:'donation',title:selType,amount:selAmt,
+    created_by:me.id,status:'recorded',
+    parent_id:(window.liveStream&&liveStream.id)||null,
+    meta:{ref:ref,method:'Live service',live:true}}).select().limit(1);
+   ok=!r.error;
+  }
+ }catch(e){}
+ if(!ok){try{var local=JSON.parse(localStorage.getItem('ap95-giving')||'[]');
+  local.unshift({type:selType,amount:selAmt,ref:ref,when:Date.now()});
+  localStorage.setItem('ap95-giving',JSON.stringify(local.slice(0,50)));ok=true}catch(e){}}
+ givers.unshift({name:(window.me&&window.myName)?myName():'You',amount:selAmt,
+  img:'assets/avatars/user-m-1.jpg'});renderGivers();
+ btn.disabled=false;buildSheet();
+ document.getElementById('ap95GiveSub').innerHTML='✅ <b>'+selType+' of '+ugx(selAmt)+' recorded.</b> Receipt <b>'+ref+'</b> — the church will follow up to complete payment. God bless you 🙏';
+ if(window.__apPostLiveComment&&window.liveStream&&window.me){
+  try{__apPostLiveComment('🤲 I have given my '+selType.toLowerCase()+' — glory to God!')}catch(e){}}
+ showToast(null,'Thank you for giving '+ugx(selAmt)+' 🙏');
+ setTimeout(closeGive,1600);
+});
+function showToast(g,text){
+ var t=document.getElementById('ap95LiveToast');
+ t.innerHTML=(g?'<img src="'+g.img+'" alt="">':'')+'<span>'+text+'</span>';
+ t.style.display='flex';clearTimeout(t._h);
+ t._h=setTimeout(function(){t.style.display='none'},4200);
+}
+/* Offer button stays inside Live */
+document.addEventListener('click',function(e){
+ if(!e.target.closest)return;
+ var offer=e.target.closest('#s-livefeed [data-module="giving"], #s-live [data-module="giving"]');
+ if(offer){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  buildSheet();document.getElementById('ap95Give').classList.add('show');return}
+ var rb=e.target.closest('#s-livefeed [data-feed-react]');
+ if(rb){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  var cnt=rb.querySelector('[data-react-count]');
+  var n=(parseInt(String(cnt?cnt.textContent:'0').replace(/[^0-9]/g,''),10)||0)+1;
+  if(cnt)cnt.textContent=fmt(n);rb.classList.add('on');
+  burst(rb);
+  try{if(window.sb&&window.me&&window.liveStream){
+   sb.from('module_records').insert({kind:'live_reaction',parent_id:liveStream.id,
+    created_by:me.id,title:(window.myName?myName():'Member'),body:'❤️',status:'active'}).then(function(){});
+  }}catch(err){}
+ }
+},true);
+function burst(el){
+ var r=el.getBoundingClientRect();
+ ['❤️','🙏','🔥'].forEach(function(em,i){
+  var s=document.createElement('span');s.className='ap95-burst';s.textContent=em;
+  s.style.left=(r.left+r.width/2-13+(i-1)*22)+'px';s.style.top=(r.top-10)+'px';
+  document.body.appendChild(s);setTimeout(function(){s.remove()},1700)});
+}
+/* seed + tick reaction counts, community giving while Live is open */
+function seedCounts(){
+ document.querySelectorAll('#s-livefeed [data-react-count]').forEach(function(c,idx){
+  if(c.getAttribute('data-ap95'))return;c.setAttribute('data-ap95','1');
+  c.textContent=fmt(communityOn()?1240+idx*370+Math.floor(rnd()*300):0)});
+}
+var pending=null;
+new MutationObserver(function(){if(pending)return;
+ pending=setTimeout(function(){pending=null;seedCounts()},300)})
+ .observe(document.body,{childList:true,subtree:true});
+seedCounts();
+setInterval(function(){
+ if(document.hidden||!communityOn())return;
+ var live=document.getElementById('s-livefeed');
+ if(!live||!live.classList.contains('active'))return;
+ document.querySelectorAll('#s-livefeed [data-react-count]').forEach(function(c){
+  var n=parseInt(String(c.textContent).replace(/[^0-9.]/g,''),10)||0;
+  if(String(c.textContent).indexOf('K')>-1)n*=1000;
+  c.textContent=fmt(n+1+Math.floor(rnd()*8))});
+ if(rnd()<0.45){var g=makeGiver();givers.unshift(g);renderGivers();
+  showToast(g,g.name+' gave '+ugx(g.amount)+' 🙏')}
+},9000);
+window.__ap95Live={openGive:function(){buildSheet();
+ document.getElementById('ap95Give').classList.add('show')}};
 })();
 </script>
 </body>

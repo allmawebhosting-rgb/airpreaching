@@ -10164,7 +10164,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v86';
+window.__AP_VERSION='v87';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23295,47 +23295,103 @@ window.__ap85Church={load:load,canLive:canLive,perms:perms,state:C};
 })();
 </script>
 
-<style id="ap86css">
-/* v86 polish both Pastor & Church channels to reference. Header untouched. */
-#ap84Feed{background:linear-gradient(180deg,#FFFEF7 0%,#F4FAEF 55%,#EAF6E7 100%)}
+<style id="ap87css">
+/* v87 Pastor & Church channels matched to Allan's New Life Church
+   Channel Feed reference. Header (.chathead) markup/CSS untouched. */
+#ap84Feed{background-color:#FBF7EA;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27380%27%20height%3D%27320%27%20viewBox%3D%270%200%20380%20320%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%238FB996%27%20stroke-opacity%3D%270.20%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M190%2018v44M168%2040h44%27%2F%3E%3Cpath%20d%3D%27M190%2062%20L268%20128%20H112%20Z%27%2F%3E%3Cpath%20d%3D%27M128%20128v150M252%20128v150M104%20278h172%27%2F%3E%3Cpath%20d%3D%27M84%20278V178l44-34M296%20278V178l-44-34%27%2F%3E%3Cpath%20d%3D%27M84%20178h44M252%20178h44%27%2F%3E%3Cpath%20d%3D%27M172%20278v-58a18%2018%200%200%201%2036%200v58%27%2F%3E%3Cpath%20d%3D%27M146%20196v-34a11%2011%200%200%201%2022%200v34M212%20196v-34a11%2011%200%200%201%2022%200v34%27%2F%3E%3Ccircle%20cx%3D%27190%27%20cy%3D%27108%27%20r%3D%2713%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),linear-gradient(135deg,#FFFDF4 0%,#FBF7EA 38%,#EFF6E9 74%,#E7F2E0 100%);background-repeat:no-repeat,no-repeat;background-size:380px auto,cover;background-position:right -70px top 105px,center;padding-left:20px;padding-right:20px;padding-bottom:22px}
 .ap84-wrap{max-width:720px}
-.ap84-sub{display:table;margin:0 auto 14px;background:rgba(255,255,255,.92);border:1px solid #E4EDDD;color:#14532D;border-radius:999px;padding:7px 16px;box-shadow:0 3px 12px rgba(60,80,50,.08)}
-.ap84-post{position:relative;margin:0 0 16px 56px;border:0;border-radius:20px;padding:14px 16px 11px;background:#fff;box-shadow:0 6px 22px rgba(50,70,45,.10)}
-.ap84-post.pinned{border:1.5px solid #E7CF8A;background:linear-gradient(180deg,#FFFDF2,#fff)}
-.ap84-phead{margin-bottom:7px}
-.ap84-phead .avatar{position:absolute;left:-56px;top:2px;width:46px;height:46px;border:2.5px solid #fff;box-shadow:0 4px 14px rgba(50,70,45,.22);border-radius:50%}
-.ap84-phead b{color:#0B6B3A;font-size:16.5px;letter-spacing:-.01em}
+.ap84-sub{text-align:center;background:none;border:0;box-shadow:none;color:#5F7263;font-size:13px;font-weight:700;margin:0 0 14px;padding:0}
+.ap84-publish{border-radius:999px;padding:14px;margin:0 0 12px}
+/* shortcut pills: equal white pills, soft shadow, no border */
+#s-churchchat.ap84-channel .ap85-tools.show{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.ap85-tools button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:48px;background:#fff;border:0;border-radius:999px;padding:10px 8px;color:#14532D;font:700 14.5px inherit;box-shadow:0 5px 16px rgba(70,90,60,.10);cursor:pointer}
+.ap85-tools button.live{background:#fff;border:0;color:#14532D}
+.ap85-tools button svg{flex:none}
+/* post cards */
+.ap84-post{position:relative;margin:0 0 18px;border:0;border-radius:28px;padding:18px 18px 14px;background:#fff;box-shadow:0 10px 30px rgba(70,90,60,.10)}
+.ap84-post.pinned{border:0;background:#fff}
+.ap84-phead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ap84-phead .avatar{position:static;left:auto;top:auto;width:48px;height:48px;flex:none;border:0;border-radius:50%;overflow:hidden;box-shadow:0 3px 10px rgba(70,90,60,.16)}
+.ap84-phead b{color:#101828;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
 .ap84-phead small{color:#7A877C;font-size:12.5px}
-.ap84-pin{background:#EAF7EE;color:#0B6B3A;border-radius:999px;padding:5px 10px}
-.ap84-type{background:#E7F6EA;color:#0B6B3A}
-.ap84-title{font-size:17.5px}
-.ap84-body{font-size:15.8px;line-height:1.5;color:#1E2A21}
-.ap84-media{border-radius:16px;margin-top:11px}
-.ap84-engage{border-top:0;margin-top:10px;padding-top:2px;gap:5px}
-.ap84-engage button{background:#F2F4F0;border-radius:999px;padding:6px 10px;font-size:13px;color:#2C3A30}
+.ap84-pin{margin-left:auto;background:none;color:#8A978C;font-size:11.5px;font-weight:700;padding:0;white-space:nowrap}
+.ap84-type{display:inline-block;max-width:100%;box-sizing:border-box;background:#E4F4E6;color:#0B6B3A;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:800;margin:0 0 10px}
+.ap84-title{font-size:17.5px;color:#101828}
+.ap84-body{font-size:15.5px;line-height:1.55;color:#17233B}
+.ap84-media{border-radius:20px;margin-top:12px}
+.ap84-engage{display:flex;align-items:center;flex-wrap:nowrap;gap:4px;border-top:0;margin-top:12px;padding-top:2px;overflow-x:auto;scrollbar-width:none}
+.ap84-engage::-webkit-scrollbar{display:none}
+.ap84-engage button{flex:none;background:#F5F4EE;border:0;border-radius:999px;padding:6px 9px;font:800 12.5px inherit;color:#22301F;cursor:pointer}
 .ap84-engage button:active{transform:scale(.96)}
 .ap84-engage button.on{background:#DFF3E2;outline:1.5px solid #0B6B3A}
-.ap84-publish{border-radius:999px;padding:14px}
-.ap85-tools button{background:rgba(255,255,255,.96);border-color:#DCE9D8;padding:12px 8px;box-shadow:0 4px 14px rgba(60,80,50,.09)}
-#ap84Actions{gap:10px;background:linear-gradient(180deg,rgba(244,250,239,0),#EFF7EA 35%)}
-#ap84Actions button{padding:17px 8px;font-size:16.5px;box-shadow:0 8px 22px rgba(40,70,45,.18)}
-#ap84Follow{background:linear-gradient(135deg,#0E8A43,#0B6B3A)}
-#ap84Write{background:#fff;border:0;color:#14261B}
+.ap84-engage .sp{flex:1;min-width:6px}
+.ap84-engage .sp+.ap84-views{border-left:1px solid #E1E6DC;padding-left:10px;margin-left:2px}
+.ap84-views{flex:none;color:#22301F;font-size:12.5px;font-weight:800;white-space:nowrap}
+.ap84-engage button[data-ap84comments],.ap84-engage button[data-ap84share]{background:transparent;padding:6px 4px}
+.ap84-engage button[data-ap84share]{display:inline-flex;align-items:center;color:#22301F}
+.ap84-owner button{border:0;background:#F5F4EE}
+.ap84-empty{margin:0;border:0;border-radius:28px;background:#fff;box-shadow:0 10px 30px rgba(70,90,60,.10)}
+/* bottom actions: no bar/sheet — two floating pills on the background */
+#ap84Actions{gap:12px;background:linear-gradient(180deg,#EAF3E1,#E7F2E0);border:0;box-shadow:none;padding:8px 20px calc(14px + env(safe-area-inset-bottom,0px))}
+#ap84Actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:999px;padding:0 10px;font:800 15px inherit;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+#ap84Follow{background:#0B6B3A;color:#fff;border:0;box-shadow:0 10px 24px rgba(11,107,58,.28)}
+#ap84Follow.following{background:#0B6B3A;color:#fff;outline:0;box-shadow:0 10px 24px rgba(11,107,58,.28)}
+#ap84Write{background:#FFFDF4;border:2px solid #D9A62E;color:#17233B;box-shadow:0 10px 24px rgba(70,90,60,.14)}
+#ap84Notify{flex:0 0 54px!important;background:#fff;border:0;color:#14532D;box-shadow:0 10px 24px rgba(70,90,60,.14)}
+#ap84Actions #ap84Notify{display:none}
+#ap84Actions #ap84Notify.show{display:inline-flex}
+/* category sheet: clean white, soft green tiles */
 .ap84-overlay{background:rgba(20,35,22,.45);backdrop-filter:blur(2px)}
-.ap84-sheet{background:#FFFEF8;border-radius:30px 30px 0 0;padding-top:14px}
+.ap84-sheet{background:#fff;border-radius:30px 30px 0 0;padding-top:14px}
 .ap84-sheet:before{content:"";display:block;width:46px;height:5px;border-radius:99px;background:#D8DDD2;margin:0 auto 14px}
-.ap84-cat{background:#EAF6E7;border:0;border-radius:18px;padding:18px 6px 14px}
+.ap84-cat{background:#EDF6EC;border:0;border-radius:18px;padding:18px 6px 14px}
 .ap84-cat.on{background:#D6F0DA;outline:2px solid #0B6B3A}
-.ap84-continue{padding:17px;background:linear-gradient(135deg,#0E8A43,#0B6B3A)}
-.ap84-empty{margin-left:0;border-radius:22px;box-shadow:0 6px 22px rgba(50,70,45,.08)}
-@media(max-width:430px){.ap84-post{margin-left:50px;padding:13px 13px 10px}.ap84-phead .avatar{left:-50px;width:42px;height:42px}#ap84Actions button{font-size:15.5px}}
+.ap84-continue{padding:17px;background:#0B6B3A}
+@media(max-width:430px){.ap84-post{margin-left:0;padding:16px 16px 12px}.ap84-phead .avatar{width:46px;height:46px}#ap84Actions button{font-size:14px}}
 </style>
-<script id="ap86js">
-/* v86 reference labels with icons; state logic unchanged */
-(function(){function relabel(){var f=document.getElementById('ap84Follow'),w=document.getElementById('ap84Write');
- if(f){var t=f.textContent.trim();if(t==='FOLLOW')f.textContent='👤＋  Follow';else if(t==='✓ FOLLOWING')f.textContent='✓  Following'}
- if(w){var u=w.textContent.trim();if(u==='WRITE TO PASTOR')w.textContent='💬  Write to Pastor';else if(u==='WRITE TO CHURCH')w.textContent='💬  Write to Church'}}
- setInterval(relabel,500);relabel();})();
+<script id="ap87js">
+/* v87 reference icons/labels; state logic unchanged. Header untouched. */
+(function(){
+var I={
+ personPlus:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.6-3.4 3.2-5.2 6.5-5.2 1.6 0 3 .4 4.1 1.2M18 14v6M15 17h6"/></svg>',
+ check:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg>',
+ church:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B6B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v4M10 4.5h4M12 6.5L19 12H5zM7 12v8.5M17 12v8.5M4.5 20.5h15M10.2 20.5v-3.6a1.8 1.8 0 0 1 3.6 0v3.6"/></svg>',
+ chat:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B6B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v3.5L11.5 17H20a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/></svg>',
+ users:'<svg width="19" height="19" viewBox="0 0 24 24" fill="#2563EB"><circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c.7-3.3 3.1-5 6.2-5s5.5 1.7 6.2 5z"/><circle cx="17" cy="9.5" r="2.7" opacity=".65"/><path d="M16.4 14.6c2.5.2 4.2 1.8 4.8 4.9h-4.1c-.3-2-1-3.6-2.2-4.7.5-.1 1-.2 1.5-.2z" opacity=".65"/></svg>',
+ cal:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="#fff" stroke="#DC2626" stroke-width="2"/><path d="M3.5 9.5h17" stroke="#DC2626" stroke-width="2"/><path d="M8 3v4M16 3v4" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round"/><circle cx="8.2" cy="13.5" r="1.3" fill="#DC2626"/><circle cx="12" cy="13.5" r="1.3" fill="#DC2626"/><circle cx="15.8" cy="13.5" r="1.3" fill="#DC2626"/></svg>',
+ gear:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14532D" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>',
+ live:'<span style="width:10px;height:10px;border-radius:50%;background:#DC2626;flex:none"></span>',
+ share:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22301F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5.5H19V11M18.6 5.9L11 13.5M19 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V8A1.5 1.5 0 0 1 6.5 6.5H11"/></svg>'};
+function setBtn(el,icon,label){
+ if(!el)return;
+ if(el.querySelector('svg,span')&&el.textContent.indexOf(label)>-1)return;
+ el.innerHTML=icon+'<span>'+label+'</span>';}
+function decorate(){
+ var f=document.getElementById('ap84Follow'),w=document.getElementById('ap84Write');
+ if(f){var t=f.textContent.trim();
+  if(t==='FOLLOW')setBtn(f,I.personPlus,'FOLLOW');
+  else if(t.indexOf('FOLLOWING')>-1)setBtn(f,I.check,'FOLLOWING');}
+ if(w){var u=w.textContent.trim();
+  if(u==='WRITE TO CHURCH')setBtn(w,I.church,'WRITE TO CHURCH');
+  else if(u==='WRITE TO PASTOR')setBtn(w,I.chat,'WRITE TO PASTOR');}
+ document.querySelectorAll('.ap85-tools button').forEach(function(b){
+  var a=b.getAttribute('data-ap85');
+  if(a==='groups')setBtn(b,I.users,'Departments');
+  else if(a==='events')setBtn(b,I.cal,'Events');
+  else if(a==='manage')setBtn(b,I.gear,'Manage');
+  else if(a==='live')setBtn(b,I.live,'Go Live');});
+ document.querySelectorAll('[data-ap84share]').forEach(function(b){
+  if(!b.querySelector('svg'))b.innerHTML=I.share;});
+ document.querySelectorAll('[data-ap84addreact]').forEach(function(b){
+  if(b.textContent.trim()==='＋')b.textContent='☺＋';});
+ document.querySelectorAll('.ap84-pin').forEach(function(el){
+  if(el.textContent.indexOf('📌')>-1)el.textContent='Pinned';});
+ document.querySelectorAll('.ap84-type').forEach(function(el){
+  var x=el.textContent.trim();
+  if(x&&x.indexOf('💬')!==0)el.textContent='💬 '+x.replace(/^[^A-Za-z]+/,'');});
+}
+setInterval(decorate,400);decorate();
+})();
 </script>
 </body>
 </html>

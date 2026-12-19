@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v106';
+window.__AP_VERSION='v107';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -26809,6 +26809,103 @@ new MutationObserver(function(){
 }).observe(document.body,{childList:true,subtree:true});
 decorate();setTimeout(decorate,1200);
 window.__ap106={decorate:decorate,isScrolling:function(){return scrolling}};
+})();
+</script>
+
+<style id="ap107css">
+/* v107 Allan: churches always live — LIVE badges in Chats, churches
+   live now on Live, people joining/commenting/Amen in real time. */
+.ap107-live{display:inline-block;background:#E5484D;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;letter-spacing:.05em;vertical-align:2px;margin-left:6px}
+#ap107Rail{position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:0;right:0;z-index:9;display:flex;gap:14px;overflow-x:auto;padding:6px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#ap107Rail::-webkit-scrollbar{display:none}
+.ap107-ch{flex:none;border:0;background:none;color:#fff;font:inherit;text-align:center;cursor:pointer;width:66px;padding:0}
+.ap107-ch .ring{position:relative;width:56px;height:56px;margin:0 auto;border-radius:50%;padding:2.5px;background:linear-gradient(145deg,#E5484D,#C9A227)}
+.ap107-ch img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:2px solid #111;box-sizing:border-box}
+.ap107-ch .tag{position:absolute;left:50%;transform:translateX(-50%);bottom:-6px;background:#E5484D;color:#fff;border-radius:6px;padding:0 6px;font-size:9px;font-weight:900;letter-spacing:.06em}
+.ap107-ch b{display:block;font-size:10.5px;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.ap107-ch small{font-size:10px;font-weight:800;opacity:.92;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#ap107Box{position:absolute;left:12px;bottom:calc(168px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;flex-direction:column;gap:7px;max-width:min(78vw,340px);pointer-events:none}
+.ap107-c{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.48);color:#fff;border-radius:999px;padding:6px 12px 6px 6px;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+.ap107-c img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+.ap107-c b{font-weight:900}
+</style>
+<script id="ap107js">
+(function(){
+'use strict';
+if(window.__ap107)return;
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?'':t).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+n}
+function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.accounts)||[]}
+function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function scrolling(){return document.body.classList.contains('ap106-scrolling')}
+function churches(){return accounts().filter(function(a){return a.type==='church'})
+ .sort(function(x,y){return (y.followers||0)-(x.followers||0)}).slice(0,12)}
+function watching(a){return Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
+
+/* LIVE badges on the church rows listed in Chats (v106) */
+function badgeChats(){
+ if(scrolling()||!communityOn())return;
+ document.querySelectorAll('#ap106Block .ap106-row').forEach(function(row){
+  var id=+row.getAttribute('data-ap106id');
+  var a=accounts().filter(function(x){return x.id===id})[0];
+  if(!a||a.type!=='church'||row.querySelector('.ap107-live'))return;
+  var b=row.querySelector('.main b');
+  if(b)b.insertAdjacentHTML('beforeend','<span class="ap107-live">● LIVE</span>');
+  var p=row.querySelector('[data-ap106preview]');
+  if(p&&p.textContent.indexOf('watching')<0)
+   p.textContent='🔴 LIVE now • '+fmt(watching(a))+' watching • '+p.textContent;
+ });
+}
+/* churches live now rail on the Live page */
+function rail(){
+ var live=$('s-livefeed');if(!live)return;
+ var old=$('ap107Rail');
+ if(!communityOn()){if(old)old.remove();return}
+ if(old||!churches().length)return;
+ var r=document.createElement('div');r.id='ap107Rail';
+ r.innerHTML=churches().map(function(a){
+  return '<button type="button" class="ap107-ch" data-open-chat="'+esc(a.name)+'|Official church channel • '+esc(a.town)+'|church">'+
+   '<span class="ring"><img src="'+a.img+'" alt="" decoding="async"><span class="tag">LIVE</span></span>'+
+   '<b>'+esc(a.name)+'</b><small>👁 '+fmt(watching(a))+'</small></button>'}).join('');
+ live.appendChild(r);
+}
+/* realtime joining / commenting / Amen on Live */
+var MSGS=['joined the service 🙏','Amen! 🙏','Amen, glory to God! 🔥','Watching with my family 🙏','Amen Pastor! 🙏','God is faithful!','Praying along 🙏','Hallelujah! 🙌'];
+function person(){
+ var pool=accounts().filter(function(a){return a.type==='personal'&&a.online});
+ return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+}
+function liveEvent(){
+ var live=$('s-livefeed');
+ if(!live||!live.classList.contains('active')||document.hidden||!communityOn())return;
+ var box=$('ap107Box');
+ if(!box){box=document.createElement('div');box.id='ap107Box';live.appendChild(box)}
+ var a=person();if(!a)return;
+ var d=document.createElement('div');d.className='ap107-c';
+ d.innerHTML='<img src="'+a.img+'" alt=""><span><b>'+esc(a.name.split(' ')[0])+' • '+esc(a.town)+'</b> '+esc(MSGS[Math.floor(Math.random()*MSGS.length)])+'</span>';
+ box.appendChild(d);
+ while(box.children.length>4)box.firstChild.remove();
+ setTimeout(function(){if(d.parentNode)d.remove()},9000);
+ /* Amen count keeps rising as people respond */
+ var ac=$('amenCount');
+ if(ac){var n=parseInt(String(ac.textContent).replace(/[^0-9]/g,''),10)||0;
+  ac.textContent=fmt(n+Math.floor(1+Math.random()*6));}
+ /* watching counts tick up on the rail */
+ document.querySelectorAll('#ap107Rail .ap107-ch small').forEach(function(sm){
+  if(Math.random()<0.4){var cur=parseFloat(sm.textContent.replace(/[^0-9.]/g,''))||1;
+   sm.textContent='👁 '+fmt(Math.round(cur*(sm.textContent.indexOf('K')>=0?1000:1))+Math.floor(Math.random()*9));}
+ });
+}
+setInterval(liveEvent,4200);
+setTimeout(liveEvent,1500);
+var pending=null;
+new MutationObserver(function(){
+ if(pending||scrolling())return;
+ pending=setTimeout(function(){pending=null;badgeChats();rail()},350);
+}).observe(document.body,{childList:true,subtree:true});
+badgeChats();rail();setTimeout(function(){badgeChats();rail()},1400);
+window.__ap107={badgeChats:badgeChats,rail:rail,liveEvent:liveEvent};
 })();
 </script>
 </body>

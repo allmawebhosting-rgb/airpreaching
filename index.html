@@ -3620,19 +3620,22 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
     simulateReply();
   });
   /* voice message playback */
+  /* v127: seed voice message was removed in v121; guard so a missing
+     seed element can never kill this script before window.AP is set. */
   var wave=document.getElementById('voiceWave'),heights=[10,18,24,14,26,18,10,22,15,25,12,19,9,17,23,13];
-  for(var wi=0;wi<heights.length;wi++){
+  if(wave)for(var wi=0;wi<heights.length;wi++){
     var barEl=document.createElement('i');barEl.style.height=heights[wi]+'px';wave.appendChild(barEl);
   }
   var voiceBtn=document.getElementById('voiceBtn'),voiceTime=document.getElementById('voiceTime');
   var playing=false,voiceSecs=45,voiceTimer=null;
   function renderVoice(){
+    if(!voiceBtn||!voiceTime||!wave)return;
     voiceBtn.innerHTML='<svg class="ic"><use href="#i-'+(playing?'pause':'play')+'"/></svg>';
     voiceTime.textContent='0:'+(voiceSecs<10?'0':'')+voiceSecs;
     var bars=wave.children,done=Math.round((45-voiceSecs)/45*bars.length);
     for(var i=0;i<bars.length;i++)bars[i].classList.toggle('played',i<done);
   }
-  voiceBtn.addEventListener('click',function(){
+  if(voiceBtn)voiceBtn.addEventListener('click',function(){
     playing=!playing;
     if(playing){
       if(voiceSecs<=0)voiceSecs=45;
@@ -10537,7 +10540,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v126';
+window.__AP_VERSION='v127';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 

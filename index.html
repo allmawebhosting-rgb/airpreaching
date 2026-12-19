@@ -288,12 +288,30 @@ html.ap-boot-signedin #s-splash{display:flex!important}
    return lines[hash(seed)%lines.length]+' Join us '+pick(DAYS,seed,'d')+' at '+pick(TIMES,seed,'tm')+' in '+pick(VENUES,seed,'vn')+'.';
   }
   function liveLine(name,town,church,k){
+   /* v120: stage chat is members talking during the service —
+      Amen, greetings, prayer, testimony. Never announcement
+      templates ("Join us Wednesday at 8:00 AM in the hall"). */
    var seed=name+'|'+church+'|'+k,tw=townOf(name,town);
-   var lines=['Amen! 🙏','Greetings from '+tw+'!','Praise God! 🔥 Watching the '+(church||'service')+' from '+tw+'.',
-    'Watching with my family in '+tw+' 🙏','Glory to God!','Powerful teaching — '+pick(VERSES,seed,'v')+' 🙏',
-    'Praying along from '+tw+' for '+pick(FOCUS,seed,'f')+'.','Amen, amen! 🙏','Thank you Jesus! Blessed here in '+tw+'.',
-    'Hallelujah! 🙌 Greetings to everyone from '+tw+'.'];
-   return lines[hash(seed)%lines.length]+' Join us '+pick(DAYS,seed,'d')+' at '+pick(TIMES,seed,'tm')+' in '+pick(VENUES,seed,'vn')+'.';
+   var lines=['Amen! 🙏','Amen and amen! 🙏','Greetings from '+tw+'! 🙏',
+    'Praise God! 🔥 Watching from '+tw+'.',
+    'Watching with my family here in '+tw+' 🙏','Glory to God! 🙌',
+    'Powerful word, Pastor 🙏','This teaching is blessing me — '+pick(VERSES,seed,'v')+' 🙏',
+    'Praying along from '+tw+' 🙏','Thank you Jesus! 🙏',
+    'Hallelujah! 🙌 Greetings to everyone from '+tw+'.',
+    'God is faithful! Testifying from '+tw+' 🙏',
+    'Please pray for '+pick(FOCUS,seed,'f')+' here in '+tw+' 🙏',
+    'I receive it in Jesus’ name! 🙏','Blessed by this service, watching from '+tw+'.',
+    'Amen! The worship has lifted my spirit 🔥',
+    'Standing in prayer with everyone watching 🙏',
+    'My children are singing along here in '+tw+' 🎶',
+    'Thank God for this service — greetings from '+tw+'.',
+    'That scripture, '+pick(VERSES,seed,'v2')+', has spoken to me today 🙏',
+    'Praying for healing and peace for '+pick(FOCUS,seed,'f2')+' 🙏',
+    'What a blessing to join from '+tw+' tonight 🙏',
+    'Amen! God bless '+(church||'this church')+' and everyone watching.',
+    'Feeling encouraged here in '+tw+' — glory to God! 🙌'];
+   var tail=['','',' 🙏',' 🔥',' Amen!',' God bless you all.'];
+   return lines[hash(seed)%lines.length]+tail[hash(seed+'|tail')%tail.length];
   }
   function bio(a){
    var seed=a.name+'|'+a.id,focus=pick(FOCUS,seed,'f'),verse=pick(VERSES,seed,'v');
@@ -10519,7 +10537,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v119';
+window.__AP_VERSION='v120';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -28486,6 +28504,74 @@ watch();[400,1400,3200].forEach(function(ms){setTimeout(decorate,ms)});
 window.__ap119api={decorate:decorate,liveChurches:liveChurches};
 })();
 </script>
+<style id="ap120css">
+/* v120 Allan desktop stage screenshot: right Congregation gallery
+   tiles squeezed/overlapping like stacked cards, faces cut in half,
+   only speaking-ring tiles full square. Root cause: 53 tiles in a
+   height-constrained 3-column GRID — rows distributed/compressed
+   to fit the column height (row pitch = height/18) instead of
+   scrolling, tile height staying square so rows overlapped; name
+   labels at tile bottoms were covered by the next row. Same fault
+   v115 fixed in View All. Fix the same proven way: wrapping FLEX
+   with flex-shrink:0 square tiles — flex rows can never compress,
+   the column scrolls internally. Counts/timer/label/chat kept. */
+#vcGallery .vc-tile,#vcPeopleList .vcp-tile{contain:none!important;
+ position:relative!important;overflow:hidden!important;box-sizing:border-box!important}
+#vcGallery .vc-tile .vc-av{position:absolute!important;inset:0!important;
+ width:100%!important;height:100%!important;border-radius:0!important;overflow:hidden!important}
+#vcGallery .vc-tile .vc-av img,#vcGallery .vc-tile video{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;object-fit:cover!important;object-position:50% 18%!important;display:block!important}
+#vcGallery .vc-tile .vc-nm{position:absolute!important;left:0!important;right:0!important;
+ bottom:0!important;z-index:2!important;padding:14px 6px 5px!important;
+ background:linear-gradient(transparent,rgba(0,0,0,.80))!important;color:#fff!important;
+ font-size:11px!important;font-weight:800!important;line-height:1.15!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#vcGallery .vc-tile .ap111-mut{position:absolute!important;top:4px!important;right:5px!important;
+ z-index:2!important;font-size:11px!important;text-shadow:0 1px 4px #000}
+/* speaking = ring/glow only, never resize or scale the tile */
+#vcGallery .vc-tile.ap118-speaking,#vcPeopleList .vcp-tile.ap118-speaking{
+ transform:none!important;box-shadow:0 0 0 2.5px #2FBF71,0 0 14px rgba(47,191,113,.55)!important;z-index:2}
+@media(min-width:900px){
+ #vcSide{display:flex!important;flex-direction:column!important;
+  min-height:0!important;overflow:hidden!important}
+ #vcAnnounce,#vcGalleryHead{flex:none!important}
+ /* desktop side congregation: 3 square columns, scrolls inside
+    itself above Raised Hands / bottom bar, no overlap */
+ #vcGallery,
+ #s-live .livewrap.vc-galleryview #vcGallery,
+ #s-live .livewrap.vc-peopleopen #vcGallery{
+  display:flex!important;flex-wrap:wrap!important;
+  align-content:flex-start!important;align-items:flex-start!important;
+  gap:8px!important;flex:1 1 auto!important;min-height:0!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  padding:4px 2px 8px!important;scrollbar-width:none}
+ #vcGallery::-webkit-scrollbar{display:none}
+ #vcGallery .vc-tile{flex:0 0 calc((100% - 16px)/3)!important;
+  width:calc((100% - 16px)/3)!important;height:auto!important;
+  aspect-ratio:1/1!important;min-width:0!important;min-height:0!important;
+  border-radius:14px!important}
+ /* Raised Hands keeps its own area below the gallery */
+ #vcHands{flex:0 0 auto!important;margin:8px 0 0!important;
+  max-height:132px!important;overflow-y:auto!important;position:relative!important;z-index:1}
+}
+@media(max-width:899px){
+ /* phone strip: 78px true squares in a horizontal row */
+ #vcGallery{display:flex!important;flex-wrap:nowrap!important;
+  overflow-x:auto!important;overflow-y:hidden!important;gap:8px!important}
+ #vcGallery .vc-tile{flex:0 0 78px!important;width:78px!important;height:78px!important;
+  aspect-ratio:1/1!important;min-width:78px!important;border-radius:14px!important}
+ /* phone gallery-view: wrapping flex squares, rows never compress */
+ #s-live .livewrap.vc-galleryview #vcGallery{
+  flex-wrap:wrap!important;overflow-y:auto!important;overflow-x:hidden!important;
+  align-content:flex-start!important;align-items:flex-start!important}
+ #s-live .livewrap.vc-galleryview #vcGallery .vc-tile{
+  flex:0 0 calc((100% - 16px)/3)!important;width:calc((100% - 16px)/3)!important;
+  height:auto!important;aspect-ratio:1/1!important;min-width:0!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #vcGallery .vc-tile .vc-av img,#vcPeopleList .vcp-tile .vcp-photo img{animation:none!important}}
+</style>
 </body>
 
 

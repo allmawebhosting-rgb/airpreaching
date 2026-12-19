@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v104';
+window.__AP_VERSION='v105';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23112,7 +23112,9 @@ function openGroups(){
  $('ap84Sheet').querySelectorAll('[data-gopen]').forEach(function(b){
   b.addEventListener('click',function(){
    var g=C.groups.filter(function(x){return String(x.id)===b.getAttribute('data-gopen')})[0];
-   close();if(window.AP)AP.openChat(g.title+'|Department • '+s.name+'|group')})});
+   close();var fake=document.createElement('button');
+   fake.setAttribute('data-open-chat',g.title+'|Department \u2022 '+s.name+'|youth');
+   fake.style.display='none';document.body.appendChild(fake);fake.click();fake.remove()})});
  $('ap84Sheet').querySelectorAll('[data-gdel]').forEach(function(b){
   b.addEventListener('click',async function(){
    var g=C.groups.filter(function(x){return String(x.id)===b.getAttribute('data-gdel')})[0];
@@ -23711,12 +23713,15 @@ function decorate(){
   CHATS.forEach(function(c,idx){
    var row=document.createElement('button');row.className='chatrow ap92-injected';row.type='button';
    row.setAttribute('data-ap92chat',idx);
+   /* v105 Allan: tapping a group (or church/pastor) row opens the
+      real chat messages, not a Recent messages sheet. */
+   row.setAttribute('data-kind',c[1]==='church'?'churches':c[1]==='group'?'groups':'personal');
+   row.setAttribute('data-name',c[0].toLowerCase());
+   row.setAttribute('data-open-chat',c[0]+'|'+(c[1]==='church'?'Official church channel':c[1]==='group'?'Active now':'Online now \u2022 Senior Pastor')+'|'+(c[1]==='church'?'church':c[1]==='group'?'youth':'pastor'));
    var img=c[1]==='church'?'assets/avatars/church-'+c[2]+'.jpg':c[1]==='group'?'assets/avatars/group-'+c[2]+'.jpg':'assets/avatars/'+c[1]+'-'+c[2]+'.jpg';
    row.innerHTML='<span class="avatar"><span class="clip"><img src="'+img+'" alt="" style="width:100%;height:100%;object-fit:cover"></span></span>'+
     '<span class="main"><b>'+esc(c[0])+'</b><p>'+esc(c[3])+'</p></span>'+
     '<span class="meta"><time class="hot">'+c[4]+'</time><span class="metarow"><span class="unread">'+c[5]+'</span></span></span>';
-   row.addEventListener('click',function(){
-    openSheet('<h3>'+esc(c[0])+'</h3><p>'+esc(c[3])+'</p><p>Conversation with members from '+TOWNS[idx%TOWNS.length]+'.</p><h3 style="font-size:16px">Recent messages</h3>'+commentsHtml(5)+'<button class="ap92-btn ghost" onclick="document.getElementById(\'ap92Sheet\').classList.remove(\'show\')">Close</button>')});
    list.appendChild(row)});
  }
  var posts=document.getElementById('ap84Posts');
@@ -26555,6 +26560,106 @@ scan();setTimeout(scan,600);setTimeout(scan,1800);
 setInterval(scan,2500);
 window.__ap104={scan:scan,locks:function(){return locks},
  stats:function(){return{lockedIdentities:Object.keys(locks).length}}};
+})();
+</script>
+
+<style id="ap105css">
+/* v105 Allan screenshots IMG_8228/8229:
+   - header pill must clear the first channel post (feed top padding
+     was flat 196px with no safe-area, so on iPhone the pill sat over
+     the first post card);
+   - the header + opens a small card at the top, not a bottom sheet. */
+#s-churchchat.ap84-channel #ap84Feed{
+ padding-top:calc(214px + env(safe-area-inset-top,0px));
+ scroll-padding-top:calc(222px + env(safe-area-inset-top,0px))}
+@media(min-width:1024px){
+ #s-churchchat.ap84-channel #ap84Feed{padding-top:222px;scroll-padding-top:230px}}
+#ap105PlusCard{position:fixed;z-index:9998;top:calc(112px + env(safe-area-inset-top,0px));
+ right:12px;width:min(252px,calc(100vw - 24px));background:#fff;border-radius:20px;
+ box-shadow:0 18px 44px rgba(20,50,30,.28),0 2px 10px rgba(20,50,30,.14);
+ padding:6px;display:none;transform-origin:top right}
+#ap105PlusCard.show{display:block;animation:ap105in .16s ease}
+@keyframes ap105in{from{opacity:0;transform:scale(.94) translateY(-5px)}to{opacity:1;transform:none}}
+#ap105PlusCard button{display:flex;align-items:center;gap:11px;width:100%;border:0;
+ background:none;font:inherit;text-align:left;cursor:pointer;padding:10px 11px;
+ border-radius:14px;color:#14261B}
+#ap105PlusCard button:active{background:#EDF6EC}
+#ap105PlusCard .ic2{flex:none;width:38px;height:38px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-size:18px;background:#EDF6EC}
+#ap105PlusCard .ic2.live{background:#FDECEC}
+#ap105PlusCard b{display:block;font-size:15px;font-weight:800;line-height:1.25}
+#ap105PlusCard small{display:block;font-size:12px;font-weight:700;color:#718074;line-height:1.3}
+#ap105PlusCard button+button{border-top:1px solid #EEF0E6;border-radius:0 0 14px 14px}
+@media(min-width:1024px){#ap105PlusCard{top:118px;right:26px}}
+</style>
+<script id="ap105js">
+/* v105 Allan: header + = small card at the top (not bottom sheet).
+   Pastor chat: Video call + Audio call only, no Start Service
+   (only verified Church Accounts host official live services).
+   Group/church/pastor rows already open the real chat via
+   data-open-chat (see ap92 row fix). */
+(function(){
+'use strict';
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var card=document.createElement('div');card.id='ap105PlusCard';
+card.setAttribute('role','menu');document.body.appendChild(card);
+function close(){card.classList.remove('show');
+ var b=$('chatPlusBtn');if(b)b.setAttribute('aria-expanded','false')}
+function isPastorChat(){
+ var conv=window.currentConv||null;
+ if(conv&&conv.kind==='pastor')return true;
+ var sec=$('s-churchchat'),write=$('ap84Write');
+ if(sec&&sec.classList.contains('ap84-channel')&&write&&
+    /WRITE TO PASTOR/i.test(write.textContent))return true;
+ var name=($('chatHeadName')||{}).textContent||'';
+ var sub=($('chatHeadSub')||{}).textContent||'';
+ return /^pastor\b/i.test(name.trim())||
+        /\b(senior|associate) pastor\b/i.test(sub);
+}
+function isChurchChat(){
+ var conv=window.currentConv||null;
+ if(conv&&conv.kind==='church')return true;
+ var sec=$('s-churchchat'),write=$('ap84Write');
+ return !!(sec&&sec.classList.contains('ap84-channel')&&write&&
+    /WRITE TO CHURCH/i.test(write.textContent));
+}
+function open(){
+ var name=(($('chatHeadName')||{}).textContent||'Chat').trim();
+ var pastor=isPastorChat(),church=!pastor&&isChurchChat();
+ /* Start Service only on a Church Account chat; tapping it still
+    passes the verified-church live gate (ap85). Pastor, group and
+    personal chats get Video + Audio only. */
+ card.innerHTML=
+  (!church?'':
+   '<button type="button" data-golive><span class="ic2 live">🔴</span>'+
+   '<span><b>Start Service</b><small>Go live — audio or video</small></span></button>')+
+  '<button type="button" data-call="video"><span class="ic2">🎥</span>'+
+  '<span><b>Video call</b><small>Video call '+esc(name)+'</small></span></button>'+
+  '<button type="button" data-call="audio"><span class="ic2">📞</span>'+
+  '<span><b>Audio call</b><small>Call '+esc(name)+'</small></span></button>';
+ card.classList.add('show');
+ var b=$('chatPlusBtn');
+ if(b){b.setAttribute('aria-expanded','true');
+  b.setAttribute('aria-label',church?'Start service or call':'Video or audio call')}
+}
+/* window capture runs before the old bottom-sheet handler and before
+   the document data-call/data-golive handlers, so we can replace the
+   sheet and still let option clicks reach their real handlers. */
+window.addEventListener('click',function(e){
+ if(!e.target||!e.target.closest)return;
+ if(e.target.closest('#chatPlusBtn')){
+  e.preventDefault();e.stopPropagation();
+  if(card.classList.contains('show'))close();else open();
+  return;
+ }
+ if(card.classList.contains('show'))close();
+},true);
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape')close();
+});
+window.__ap105Plus={open:open,close:close,isPastorChat:isPastorChat,isChurchChat:isChurchChat};
 })();
 </script>
 </body>

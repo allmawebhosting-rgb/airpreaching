@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v110';
+window.__AP_VERSION='v111';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -27099,6 +27099,7 @@ document.addEventListener('click',function(e){
 /* ---- activity belongs on the stage: joining / commenting / Amen ---- */
 var MSGS=['joined the service \uD83D\uDE4F','Amen! \uD83D\uDE4F','Amen, glory to God! \uD83D\uDD25','Watching with my family \uD83D\uDE4F','Amen Pastor! \uD83D\uDE4F','God is faithful!','Praying along \uD83D\uDE4F','Hallelujah! \uD83D\uDE4C'];
 function stageEvent(){
+ if(window.__ap111&&__ap111.active())return; /* v111 stage simulation */
  var stage=$('s-live');
  if(!stage||!stage.classList.contains('active')||document.hidden||!communityOn())return;
  var box=$('liveNew');if(!box)return;
@@ -27253,6 +27254,252 @@ new MutationObserver(function(){
 decorate();discoverTap();
 setTimeout(function(){decorate();discoverTap();chatsLiveLine();},1400);
 window.__ap110={decorate:decorate,renderRows:renderRows,churches:churches};
+})();
+</script>
+<style id="ap111css">
+/* v111 Allan: simulate users in the live service on the stage —
+   congregation gallery (50 participants), View All, joining, chat,
+   Amen, reactions and giving, views/likes rising. */
+#vcGallery .ap111-tile{cursor:pointer}
+#vcGallery .ap111-tile .vc-av{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+#vcGallery .ap111-tile .vc-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#vcGallery .ap111-tile .vc-nm{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:14px 5px 4px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font-size:10.5px;font-weight:800;line-height:1.15;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vcGallery .ap111-tile .ap111-mut{position:absolute;top:4px;right:5px;z-index:2;font-size:11px;text-shadow:0 1px 4px #000}
+#vcGallery .ap111-tile.ap111-new{animation:ap111in .55s cubic-bezier(.22,.61,.36,1)}
+@keyframes ap111in{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+#vcPeopleList .ap111-ptile .vcp-photo{position:relative;overflow:hidden}
+#vcPeopleList .ap111-ptile .vcp-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ap111-float{position:absolute;right:16px;bottom:64px;z-index:9;font-size:26px;pointer-events:none;animation:ap111rise 2.6s ease-out forwards;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+@keyframes ap111rise{0%{transform:translateY(0) scale(.7);opacity:0}15%{opacity:1}100%{transform:translateY(-190px) translateX(-24px) scale(1.25);opacity:0}}
+#liveNew .ap111-msg img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+#liveNew .ap111-give span:last-child{background:linear-gradient(145deg,rgba(217,180,94,.32),rgba(217,180,94,.14))!important;border:1px solid rgba(217,180,94,.55)}
+#vcAnnounce.ap111-show{display:block!important;margin:8px 12px 0;padding:9px 13px;border-radius:14px;background:linear-gradient(145deg,rgba(217,180,94,.95),rgba(201,162,39,.95));color:#231a02;font-size:13px;font-weight:900;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.ap111-givers{margin-top:12px;text-align:left}
+.ap111-givers h4{margin:0 0 6px;font-size:14px}
+.ap111-givers div{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid rgba(0,0,0,.07);font-size:13.5px}
+.ap111-givers img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.ap111-givers b{flex:1}
+@media(prefers-reduced-motion:reduce){.ap111-float,#vcGallery .ap111-tile.ap111-new{animation:none}}
+</style>
+<script id="ap111js">
+(function(){
+'use strict';
+if(window.__ap111)return;
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?'':t).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+Math.round(n)}
+function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.accounts)||[]}
+function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function norm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+/* same watching figure Chats (ap107) / header card (ap109) / Churches (ap110) show */
+function watchingBase(a){return Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
+function hash(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+
+/* remember which church's service Allan tapped into */
+var chosenName='';
+try{chosenName=sessionStorage.getItem('ap111-church')||''}catch(e){}
+document.addEventListener('click',function(e){
+ var card=e.target&&e.target.closest?e.target.closest('.ap109-livecard'):null;
+ if(card){var b=card.querySelector('b');var n=b?b.textContent.replace(/\s+is LIVE\s*$/,'').trim():'';
+  if(n){chosenName=n;try{sessionStorage.setItem('ap111-church',n)}catch(err){}reset();}return;}
+ var row=e.target&&e.target.closest?e.target.closest('[data-open-chat]'):null;
+ if(row){var v=row.getAttribute('data-open-chat')||'';var parts=v.split('|');
+  if(parts[1]==='church'&&parts[0]){chosenName=parts[0];try{sessionStorage.setItem('ap111-church',chosenName)}catch(err){}reset();}}
+},true);
+
+var church=null,people=[],pool=[],joined=0,views=0,likes=0,amens=0,givers=[],seededFor='',tickN=0;
+function pickChurch(){
+ var all=accounts();if(!all.length)return null;
+ var churches=all.filter(function(a){return a.type==='church'});
+ if(chosenName){var n=norm(chosenName);
+  var hit=churches.filter(function(a){return norm(a.name)===n})[0];
+  if(hit)return hit;}
+ var head=(($('chatHeadName')||{}).textContent||'').trim();
+ if(head){var hn=norm(head);
+  var h2=churches.filter(function(a){return norm(a.name)===hn})[0];
+  if(h2)return h2;}
+ churches.sort(function(a,b){return (b.followers||0)-(a.followers||0)});
+ return churches[new Date().getDate()%Math.min(10,churches.length)]||churches[0];
+}
+function buildPeople(c){
+ var fans=[];
+ try{if(window.__ap103&&__ap103.followersOf)fans=__ap103.followersOf(c.id)||[]}catch(e){}
+ fans=fans.filter(function(a){return a&&a.id!==100000&&a.type!=='church'});
+ var seen={},out=[];
+ function push(a){if(a&&!seen[a.id]){seen[a.id]=1;out.push(a)}}
+ fans.filter(function(a){return a.online}).forEach(push);
+ fans.forEach(push);
+ var rest=accounts().filter(function(a){return a.type==='personal'&&a.online});
+ rest.sort(function(a,b){return hash(a.id+c.id*3)-hash(b.id+c.id*3)});
+ rest.forEach(push);
+ return out;
+}
+function reset(){church=null;seededFor='';people=[];pool=[];joined=0;givers=[];}
+function ensure(){
+ if(church&&seededFor===church.name)return true;
+ var c=pickChurch();if(!c)return false;
+ church=c;pool=buildPeople(c);
+ people=pool.slice(0,50);joined=people.length;
+ views=watchingBase(c);likes=Math.round(views*0.62);amens=Math.round(views*0.45);
+ givers=[0,1,2].map(function(k){var a=people[(k*7+3)%Math.max(1,people.length)]||pool[0];
+  return{a:a,type:['Offering','Tithe','Building'][k],amt:[20000,50000,10000][k]}});
+ seededFor=c.name;
+ return true;
+}
+function active(){
+ var s=$('s-live');
+ return !!(s&&s.classList.contains('active')&&communityOn()&&!window.liveRoom);
+}
+function pastorName(){
+ var p=people.filter(function(a){return a.type==='pastor'})[0]||
+  accounts().filter(function(a){return a.type==='pastor'&&a.online})[0];
+ return p?p.name:'Pastor';
+}
+function tileHtml(a,isNew){
+ return '<div class="vc-tile ap111-tile'+(isNew?' ap111-new':'')+'" data-ap111="'+a.id+'" title="'+esc(a.name)+' • '+esc(a.town)+'">'+
+  '<span class="vc-av"><img loading="lazy" src="'+a.img+'" alt=""></span>'+
+  '<span class="ap111-mut">🔇</span>'+
+  '<span class="vc-nm">'+esc(a.name.split(' ')[0])+' '+esc((a.name.split(' ')[1]||'').slice(0,1))+'.</span></div>';
+}
+function renderGallery(){
+ var g=$('vcGallery');if(!g)return;
+ var empty=g.querySelector('.vc-gallery-empty');if(empty)empty.remove();
+ var have={};
+ g.querySelectorAll('[data-ap111]').forEach(function(t){have[t.getAttribute('data-ap111')]=1});
+ var html='';
+ people.forEach(function(a){if(!have[a.id])html+=tileHtml(a,false)});
+ if(html)g.insertAdjacentHTML('beforeend',html);
+}
+function renderPeopleList(){
+ var list=$('vcPeopleList');if(!list)return;
+ var title=$('vcPeopleTitle');
+ if(title)title.textContent='Congregation ('+joined+')';
+ list.setAttribute('data-count',joined);
+ var empty=list.querySelector('.vcp-empty');if(empty)empty.remove();
+ var have={};
+ list.querySelectorAll('[data-ap111p]').forEach(function(t){have[t.getAttribute('data-ap111p')]=1});
+ var html='';
+ people.forEach(function(a){if(have[a.id])return;
+  html+='<div class="vcp-tile ap111-ptile" data-ap111p="'+a.id+'">'+
+   '<span class="vcp-photo"><img loading="lazy" src="'+a.img+'" alt=""></span>'+
+   '<span class="vcp-nm"><b>'+esc(a.name)+'</b><small>'+esc(a.town)+' • '+(a.type==='pastor'?'Pastor':'Member')+' • 🔇 Muted</small></span></div>';});
+ if(html)list.insertAdjacentHTML('beforeend',html);
+}
+function setCounts(){
+ ['vcEyeCount','viewerCount','liveBarViewers'].forEach(function(id){var e=$(id);if(e)e.textContent=fmt(views)});
+ var pc=$('vcPeopleCount');if(pc)pc.textContent=joined;
+ var gc=$('vcGalleryCount');if(gc)gc.textContent=fmt(views)+' watching • '+joined+' in congregation';
+ var hc=$('heartCount');if(hc)hc.textContent=fmt(likes);
+ var ac=$('amenCount');if(ac)ac.textContent=fmt(amens);
+ var ll=$('vcLiveLabel');if(ll)ll.textContent='LIVE';
+}
+function setStageHead(){
+ if(window.liveStream)return; /* real service keeps its own title */
+ var bc=$('vcBannerChurch');if(bc&&church)bc.textContent=church.name;
+ var bs=$('vcBannerService');if(bs&&church)bs.textContent='Live Service • '+church.town;
+ var sp=$('vcStagePerson');if(sp)sp.textContent=pastorName();
+ var sr=$('vcStageRole');if(sr&&church)sr.textContent='Pastor • '+church.name;
+ var badge=document.querySelector('#s-live .livebadge');
+ if(badge){badge.innerHTML='<i></i>LIVE';badge.classList.remove('liveoff');}
+ var h2=document.querySelector('#s-live .stageimg h2');
+ if(h2&&church)h2.textContent=church.name+' — Live Service';
+}
+function chatMsg(a,text,cls){
+ var box=$('liveNew');if(!box)return;
+ var chat=$('liveChat');
+ var nearBottom=!chat||(chat.scrollHeight-chat.scrollTop-chat.clientHeight<160);
+ var d=document.createElement('div');d.className='livemsg ap111-msg '+(cls||'');
+ d.innerHTML='<img src="'+a.img+'" alt=""><span><b>'+esc(a.name.split(' ')[0])+' • '+esc(a.town)+'</b> '+esc(text)+'</span>';
+ box.appendChild(d);
+ while(box.children.length>16)box.firstChild.remove();
+ if(chat&&nearBottom)chat.scrollTop=chat.scrollHeight;
+}
+function seedChat(){
+ var box=$('liveNew');if(!box||box.querySelector('.ap111-msg'))return;
+ var lines=['joined the service 🙏','Amen! 🙏','Watching from home with my family 🙏','Glory to God! 🔥','Amen Pastor, powerful teaching! 🙏','Praying along 🙏'];
+ for(var k=0;k<Math.min(6,people.length);k++)
+  chatMsg(people[(k*5+1)%people.length],lines[k]);
+}
+function floatReaction(emoji){
+ var stage=document.querySelector('#s-live .stageimg');if(!stage)return;
+ for(var k=0;k<3;k++){
+  var s=document.createElement('span');s.className='ap111-float';s.textContent=emoji;
+  s.style.right=(12+Math.random()*46)+'px';
+  s.style.animationDelay=(k*0.28)+'s';
+  stage.appendChild(s);
+  (function(el){setTimeout(function(){el.remove()},3400)})(s);
+ }
+}
+function announce(text){
+ var an=$('vcAnnounce');if(!an)return;
+ an.textContent=text;an.classList.add('ap111-show');an.hidden=false;
+ clearTimeout(announce._t);
+ announce._t=setTimeout(function(){an.classList.remove('ap111-show');an.hidden=true;},4200);
+}
+var CHAT=['Amen! 🙏','Amen, glory to God! 🔥','Hallelujah! 🙌','God is faithful!','Powerful word Pastor 🙏','Watching with my family 🙏','Praying along 🙏','Amen and amen! 🙏','Thank you Jesus! 🙏','Blessed by this service 🙏'];
+var GIVE_TYPES=['Offering','Tithe','Building','Special'];
+var GIVE_AMTS=[5000,10000,20000,30000,50000,100000];
+function event(){
+ if(!active()||document.hidden||!ensure())return;
+ tickN++;
+ var roll=Math.random();
+ var a=people[Math.floor(Math.random()*people.length)]||pool[0];
+ if(!a)return;
+ /* views + likes rise every event */
+ views+=1+Math.floor(Math.random()*8);
+ likes+=1+Math.floor(Math.random()*6);
+ if(roll<0.22){
+  /* someone new joins the congregation */
+  var nxt=pool[joined];
+  if(nxt){people.push(nxt);joined++;a=nxt;
+   var g=$('vcGallery');
+   if(g){var e=g.querySelector('.vc-gallery-empty');if(e)e.remove();
+    g.insertAdjacentHTML('beforeend',tileHtml(a,true));}
+   renderPeopleList();
+  }
+  chatMsg(a,'joined the service 🙏');
+ }else if(roll<0.52){
+  chatMsg(a,CHAT[Math.floor(Math.random()*CHAT.length)]);
+  if(Math.random()<0.6){amens+=1+Math.floor(Math.random()*5);floatReaction('🙏');}
+ }else if(roll<0.68){
+  amens+=2+Math.floor(Math.random()*7);
+  floatReaction(['❤️','🙏','🔥'][Math.floor(Math.random()*3)]);
+  if(Math.random()<0.5)chatMsg(a,'Amen! 🙏');
+ }else if(roll<0.84){
+  var type=GIVE_TYPES[Math.floor(Math.random()*GIVE_TYPES.length)];
+  var amt=GIVE_AMTS[Math.floor(Math.random()*GIVE_AMTS.length)];
+  givers.unshift({a:a,type:type,amt:amt});givers=givers.slice(0,6);
+  chatMsg(a,'🤲 gave '+type+' UGX '+amt.toLocaleString('en-US')+' 🙏','ap111-give');
+  announce('🤲 '+a.name.split(' ')[0]+' from '+a.town+' gave '+type+' UGX '+amt.toLocaleString('en-US')+' — God bless you! 🙏');
+  floatReaction('🤲');
+ }else{
+  /* a hand goes up in the gallery */
+  var tiles=document.querySelectorAll('#vcGallery [data-ap111]');
+  if(tiles.length){var t=tiles[Math.floor(Math.random()*tiles.length)];
+   if(!t.querySelector('.vc-hand')){var h=document.createElement('span');h.className='vc-hand';h.textContent='✋';t.appendChild(h);
+    setTimeout(function(){h.remove()},9000);}}
+  chatMsg(a,'✋ Please pray for my family 🙏');
+ }
+ setCounts();
+}
+function sync(){
+ if(!active())return;
+ if(!ensure())return;
+ renderGallery();renderPeopleList();setCounts();setStageHead();seedChat();
+ /* recent givers inside the Give sheet */
+ var sheet=$('vcSheet');
+ if(sheet&&!sheet.hidden&&sheet.querySelector('.vc-givetypes')&&!sheet.querySelector('.ap111-givers')&&givers.length){
+  var d=document.createElement('div');d.className='ap111-givers';
+  d.innerHTML='<h4>Recent giving in this service 🤲</h4>'+givers.map(function(g){
+   return '<div><img src="'+g.a.img+'" alt=""><b>'+esc(g.a.name.split(' ')[0])+' • '+esc(g.a.town)+'</b><span>'+esc(g.type)+' UGX '+g.amt.toLocaleString('en-US')+'</span></div>'}).join('');
+  sheet.appendChild(d);
+ }
+}
+setInterval(sync,900);
+setInterval(event,3400);
+sync();setTimeout(sync,1300);
+window.__ap111={sync:sync,event:event,active:active,
+ state:function(){return{church:church&&church.name,joined:joined,views:views,likes:likes,amens:amens}}};
 })();
 </script>
 </body>

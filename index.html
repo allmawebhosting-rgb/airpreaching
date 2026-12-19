@@ -10164,7 +10164,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v85';
+window.__AP_VERSION='v86';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23295,5 +23295,47 @@ window.__ap85Church={load:load,canLive:canLive,perms:perms,state:C};
 })();
 </script>
 
+<style id="ap86css">
+/* v86 polish both Pastor & Church channels to reference. Header untouched. */
+#ap84Feed{background:linear-gradient(180deg,#FFFEF7 0%,#F4FAEF 55%,#EAF6E7 100%)}
+.ap84-wrap{max-width:720px}
+.ap84-sub{display:table;margin:0 auto 14px;background:rgba(255,255,255,.92);border:1px solid #E4EDDD;color:#14532D;border-radius:999px;padding:7px 16px;box-shadow:0 3px 12px rgba(60,80,50,.08)}
+.ap84-post{position:relative;margin:0 0 16px 56px;border:0;border-radius:20px;padding:14px 16px 11px;background:#fff;box-shadow:0 6px 22px rgba(50,70,45,.10)}
+.ap84-post.pinned{border:1.5px solid #E7CF8A;background:linear-gradient(180deg,#FFFDF2,#fff)}
+.ap84-phead{margin-bottom:7px}
+.ap84-phead .avatar{position:absolute;left:-56px;top:2px;width:46px;height:46px;border:2.5px solid #fff;box-shadow:0 4px 14px rgba(50,70,45,.22);border-radius:50%}
+.ap84-phead b{color:#0B6B3A;font-size:16.5px;letter-spacing:-.01em}
+.ap84-phead small{color:#7A877C;font-size:12.5px}
+.ap84-pin{background:#EAF7EE;color:#0B6B3A;border-radius:999px;padding:5px 10px}
+.ap84-type{background:#E7F6EA;color:#0B6B3A}
+.ap84-title{font-size:17.5px}
+.ap84-body{font-size:15.8px;line-height:1.5;color:#1E2A21}
+.ap84-media{border-radius:16px;margin-top:11px}
+.ap84-engage{border-top:0;margin-top:10px;padding-top:2px;gap:5px}
+.ap84-engage button{background:#F2F4F0;border-radius:999px;padding:6px 10px;font-size:13px;color:#2C3A30}
+.ap84-engage button:active{transform:scale(.96)}
+.ap84-engage button.on{background:#DFF3E2;outline:1.5px solid #0B6B3A}
+.ap84-publish{border-radius:999px;padding:14px}
+.ap85-tools button{background:rgba(255,255,255,.96);border-color:#DCE9D8;padding:12px 8px;box-shadow:0 4px 14px rgba(60,80,50,.09)}
+#ap84Actions{gap:10px;background:linear-gradient(180deg,rgba(244,250,239,0),#EFF7EA 35%)}
+#ap84Actions button{padding:17px 8px;font-size:16.5px;box-shadow:0 8px 22px rgba(40,70,45,.18)}
+#ap84Follow{background:linear-gradient(135deg,#0E8A43,#0B6B3A)}
+#ap84Write{background:#fff;border:0;color:#14261B}
+.ap84-overlay{background:rgba(20,35,22,.45);backdrop-filter:blur(2px)}
+.ap84-sheet{background:#FFFEF8;border-radius:30px 30px 0 0;padding-top:14px}
+.ap84-sheet:before{content:"";display:block;width:46px;height:5px;border-radius:99px;background:#D8DDD2;margin:0 auto 14px}
+.ap84-cat{background:#EAF6E7;border:0;border-radius:18px;padding:18px 6px 14px}
+.ap84-cat.on{background:#D6F0DA;outline:2px solid #0B6B3A}
+.ap84-continue{padding:17px;background:linear-gradient(135deg,#0E8A43,#0B6B3A)}
+.ap84-empty{margin-left:0;border-radius:22px;box-shadow:0 6px 22px rgba(50,70,45,.08)}
+@media(max-width:430px){.ap84-post{margin-left:50px;padding:13px 13px 10px}.ap84-phead .avatar{left:-50px;width:42px;height:42px}#ap84Actions button{font-size:15.5px}}
+</style>
+<script id="ap86js">
+/* v86 reference labels with icons; state logic unchanged */
+(function(){function relabel(){var f=document.getElementById('ap84Follow'),w=document.getElementById('ap84Write');
+ if(f){var t=f.textContent.trim();if(t==='FOLLOW')f.textContent='👤＋  Follow';else if(t==='✓ FOLLOWING')f.textContent='✓  Following'}
+ if(w){var u=w.textContent.trim();if(u==='WRITE TO PASTOR')w.textContent='💬  Write to Pastor';else if(u==='WRITE TO CHURCH')w.textContent='💬  Write to Church'}}
+ setInterval(relabel,500);relabel();})();
+</script>
 </body>
 </html>

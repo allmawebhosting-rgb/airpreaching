@@ -10487,7 +10487,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v123';
+window.__AP_VERSION='v124';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -11682,7 +11682,28 @@ var FN='https://hykgbqlgcsqedknmikus.supabase.co/functions/v1/phone-signup';
 var KEY='sb_publishable_fViNupy05B0KUJt5gBuXkQ_IB_x1vr1';
 function $(id){return document.getElementById(id);}
 function toast(m){if(window.AP&&window.AP.toast)window.AP.toast(m);}
+/* v124: login failures plain + stay on screen (toast alone = dead button) */
+function authMsg(m,ok){
+  var box=$('apAuthMsg');
+  if(!box){box=document.createElement('div');box.id='apAuthMsg';
+    box.setAttribute('role','alert');
+    var btn=document.querySelector('#s-signin .btn[data-go="chats"]')||$('pjCreate');
+    if(btn&&btn.parentNode)btn.parentNode.insertBefore(box,btn.nextSibling);}
+  if(box){box.textContent=m;box.style.cssText='margin-top:14px;padding:13px 15px;border-radius:14px;'+
+    'font-size:14.5px;font-weight:700;line-height:1.5;text-align:left;'+
+    (ok?'background:#EAF4EC;border:1.5px solid #2E8B5E;color:#14532D'
+       :'background:#FDECEC;border:1.5px solid #E08A94;color:#7A1F2B');}
+  toast(m);}
+function waitSb(ms){return new Promise(function(res){
+  var t0=Date.now();(function poll(){
+    if(window.sb&&window.sb.auth)return res(window.sb);
+    if(Date.now()-t0>ms)return res(null);
+    setTimeout(poll,200);})();});}
+function withTimeout(promise,ms){return Promise.race([promise,
+  new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]);}
 function norm(v){var d=String(v||'').replace(/\D/g,'');
+  if(d.indexOf('00256')===0)d=d.slice(2);
+  if(d.indexOf('2560')===0&&d.length===13)d='256'+d.slice(4);
   if(d.charAt(0)==='0')d='256'+d.slice(1);
   else if(d.length===9&&d.charAt(0)==='7')d='256'+d;return d;}
 function loginEmail(d){return 'p'+d+'@phone.airpreaching.com';}
@@ -11751,41 +11772,87 @@ if(siEmail){
   if(siPass){siPass.setAttribute('inputmode','numeric');siPass.placeholder='Your passcode';}
   var btn=document.querySelector('#s-signin .btn[data-go="chats"]');
   if(btn)btn.textContent='Sign in';
+  siEmail.addEventListener('input',function(){
+    var isEmail=siEmail.value.indexOf('@')>-1;
+    if(siPass){siPass.setAttribute('inputmode',isEmail?'text':'numeric');
+      siPass.placeholder=isEmail?'Your password':'Your passcode';}
+    if(plab)plab.textContent=isEmail?'Password':'Passcode (PIN)';
+    if(lab)lab.textContent=isEmail?'Email address':'Phone number';});
   var div=document.querySelector('#s-signin .authdivider');
   if(div)div.textContent='or';
 }
 
 async function phoneCreate(){
   var d=norm($('pjPhone').value),pin=$('pjPin').value.trim();
-  if(!/^\d{10,15}$/.test(d)){toast('Enter your phone number, e.g. 0774 000 000');return;}
-  if(!/^\d{4,6}$/.test(pin)){toast('Choose a passcode of 4 to 6 digits');return;}
+  if(!/^\d{10,15}$/.test(d)){authMsg('Enter your phone number, e.g. 0774 000 000 or +256 774 000 000');return;}
+  if(!/^\d{4,6}$/.test(pin)){authMsg('Choose a PIN of 4 to 6 digits');return;}
   var btn=$('pjCreate');btn.disabled=true;btn.textContent='Creating your account…';
   try{
+    var ctl=('AbortController' in window)?new AbortController():null;
+    var kill=ctl?setTimeout(function(){ctl.abort();},20000):null;
     var r=await fetch(FN,{method:'POST',
       headers:{apikey:KEY,'Content-Type':'application/json'},
+      signal:ctl?ctl.signal:undefined,
       body:JSON.stringify({phone:'+'+d,pin:pin})});
+    if(kill)clearTimeout(kill);
     var data=await r.json().catch(function(){return{};});
-    if(!r.ok){toast(data.error||'Could not create account — try again');return;}
-    var s=await window.sb.auth.signInWithPassword(
-      {email:loginEmail(d),password:pinPass(pin)});
-    if(s.error){toast('Account created — now sign in with your phone and passcode');
+    if(!r.ok){var em=String(data.error||data.message||'');
+      if(/exist|already|registered/i.test(em))
+        authMsg('This phone number already has an account. Tap Sign in below and enter your phone number and PIN.');
+      else authMsg(em||'Could not create account — check your connection and tap Continue again');
+      return;}
+    var sb=await waitSb(8000);
+    if(!sb){authMsg('Account created — now tap Sign in below and enter your phone number and PIN.');
+      if(window.AP)window.AP.show('signin');return;}
+    var s=await withTimeout(sb.auth.signInWithPassword(
+      {email:loginEmail(d),password:pinPass(pin)}),20000);
+    if(s.error){authMsg('Account created — now sign in with your phone number and PIN');
       if(window.AP)window.AP.show('signin');return;}
     try{sessionStorage.setItem('ap_new_signup','1');}catch(e){}
     toast('Welcome to AirPreaching 🙏');
-  }catch(e){toast('No connection — check your internet and try again');}
+  }catch(e){authMsg('No connection — check your internet and tap Continue again');}
   finally{btn.disabled=false;btn.textContent='Continue →';}
 }
 async function phoneOrEmailSignIn(){
-  var id=$('siEmail').value.trim(),pass=$('siPass').value;
-  if(!id||!pass){toast('Enter your phone number and passcode');return;}
-  var email,password;
-  if(id.indexOf('@')>-1){email=id.toLowerCase();password=pass;}
+  var id=$('siEmail').value.trim(),pass=$('siPass').value.trim();
+  var btn=document.querySelector('#s-signin .btn[data-go="chats"]');
+  if(btn&&btn.disabled)return;
+  if(!id||!pass){authMsg('Enter your phone number and PIN, then tap Sign in');return;}
+  var email,password,isEmail=id.indexOf('@')>-1;
+  if(isEmail){email=id.toLowerCase();password=pass;}
   else{var d=norm(id);
-    if(!/^\d{10,15}$/.test(d)){toast('Enter your phone number, e.g. 0774 000 000');return;}
+    if(!/^\d{10,15}$/.test(d)){
+      authMsg('Enter your phone number, e.g. 0774 000 000 or +256 774 000 000');return;}
     email=loginEmail(d);password=/^\d{4,6}$/.test(pass)?pinPass(pass):pass;}
-  toast('Signing in…');
-  var r=await window.sb.auth.signInWithPassword({email:email,password:password});
-  if(r.error)toast('Sign-in failed: wrong phone number or passcode');
+  if(btn){btn.disabled=true;btn.textContent='Signing in…';}
+  authMsg('Signing in…',true);
+  try{
+    var sb=await waitSb(8000);
+    if(!sb)throw new Error('unavailable');
+    var r=await withTimeout(sb.auth.signInWithPassword(
+      {email:email,password:password}),20000);
+    if(r.error){
+      var em=String(r.error.message||'');
+      if(/rate|too many/i.test(em))
+        authMsg('Too many sign-in attempts. Wait one minute, then try again.');
+      else if(isEmail&&/^\d{4,6}$/.test(pass))
+        authMsg('Sign-in failed. That looks like an email address with a PIN. For phone sign-in, enter your phone number (e.g. 0774 000 000) and your PIN. With an email address, use your email password, not your PIN.');
+      else if(isEmail)
+        authMsg('Sign-in failed: wrong email or password. Check them and try again.');
+      else
+        authMsg('Sign-in failed: wrong phone number or PIN. Use the exact number you signed up with (0774… or +256 774…) and your 4-6 digit PIN.');
+      return;}
+    authMsg('Welcome back',true);
+    setTimeout(function(){
+      var act=document.querySelector('.screen.active');
+      if(act&&act.id==='s-signin'&&window.me&&window.AP)window.AP.show('chats');
+      else if(act&&act.id==='s-signin')
+        authMsg('Signed in, but Chats did not open. Close and reopen the app once.');
+    },4000);
+  }catch(e){
+    authMsg('Sign-in could not reach AirPreaching. Check your connection, wait a few seconds, then tap Sign in again.');
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='Sign in';}}
 }
 window.addEventListener('click',function(e){
   if(!e.target.closest)return;
@@ -19379,9 +19446,7 @@ function tick(){
  if(signedIn()&&!incomplete())return;
  if(!chosen&&incomplete()){
   var saved=null;try{saved=sessionStorage.getItem('ap42_type');}catch(e){}
-  var pt=window.profile&&(profile.account_type==='pastor'?'pastor':
-   (profile.roles&&profile.roles[0])||null);
-  chosen=TYPES[saved]?saved:(TYPES[pt]?pt:null);}
+  chosen=TYPES[saved]?saved:null;} /* v124 choice-first, no stored-name leak */
  if(!chosen){showChoice();return;}
  /* chosen: form (signed-out) or name step (signed-in incomplete).
     Only re-apply when something else flipped visibility. */
@@ -19718,11 +19783,14 @@ window.__apFix48=true;
      if(sessionStorage.getItem(key))return;
      sessionStorage.setItem(key,'1');
     }catch(e){}
-    location.reload();
+    try{var u=new URL(location.href);u.searchParams.set('apv',j.version);
+     location.replace(u.toString());}catch(e){location.reload();} /* v124 cache-bust */
    })
    .catch(function(){})
    .then(function(){checking=false});
  }
+ try{if(location.search.indexOf('apv=')>-1){var u2=new URL(location.href);
+  u2.searchParams.delete('apv');history.replaceState(null,'',u2.toString());}}catch(e){}
  setTimeout(check,350); /* v112: update behind boot screen */
  document.addEventListener('visibilitychange',function(){
   if(!document.hidden)setTimeout(check,600)});

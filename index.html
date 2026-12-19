@@ -10164,7 +10164,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v88';
+window.__AP_VERSION='v89';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23436,5 +23436,44 @@ function decorate(){
 setInterval(decorate,400);decorate();
 })();
 </script>
+<style id="ap89css">
+/* v89 Allan screenshot: Pastor Daniel private chat was mixing -
+   old Testimony banner (ap51) + expanded category grid (ap51Cats)
+   + new Category bar (ap84) all together covering the chat.
+   Private chat = ONE category bar only. Old banner/grid hidden
+   whenever the channel private bar is showing; Change on that
+   bar opens the category sheet. Header untouched. */
+#s-churchchat:has(#ap84PrivateBar.show) #ap51Banner,
+#s-churchchat:has(#ap84PrivateBar.show) #ap51Cats,
+#s-churchchat:has(#ap84PrivateBar.show) #ap52Banner,
+#s-churchchat:has(#ap84PrivateBar.show) #ap52Quick{display:none!important}
+#s-churchchat.ap89-private #ap51Banner,
+#s-churchchat.ap89-private #ap51Cats,
+#s-churchchat.ap89-private #ap52Banner,
+#s-churchchat.ap89-private #ap52Quick{display:none!important}
+</style>
+<script id="ap89js">
+/* v89 fallback for browsers without :has + collapse the old grid
+   so it can never reappear expanded over the messages. */
+(function(){
+'use strict';
+function clean(){
+ var sec=document.getElementById('s-churchchat');
+ var bar=document.getElementById('ap84PrivateBar');
+ if(!sec)return;
+ var priv=!!(bar&&bar.classList.contains('show'));
+ sec.classList.toggle('ap89-private',priv);
+ if(!priv)return;
+ ['ap51Banner','ap51Cats','ap52Banner','ap52Quick'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el){el.classList.remove('show');el.classList.remove('expanded');
+   el.classList.remove('flash');}
+ });
+}
+setInterval(clean,250);clean();
+window.__ap89CleanPrivate=clean;
+})();
+</script>
 </body>
+
 </html>

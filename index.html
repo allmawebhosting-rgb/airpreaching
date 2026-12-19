@@ -10174,7 +10174,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v93';
+window.__AP_VERSION='v94';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23896,6 +23896,327 @@ new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){
  .observe(document.body,{childList:true,subtree:true});
 decorate();
 window.__ap93Accounts={accounts:accounts,openDirectory:openDirectory,openProfile:openProfile};
+})();
+</script>
+<style id="ap94css">
+#ap94Ticker{margin:10px 14px 2px;background:#fff;border:1.5px dashed #C9A227;border-radius:18px;padding:11px 13px;box-shadow:0 3px 12px rgba(30,50,35,.06)}
+#ap94Ticker h4{margin:0 0 8px;font-size:13px;color:#14532D;letter-spacing:.02em}
+.ap94-act{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:13px;color:#33413A;line-height:1.4}
+.ap94-act img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}
+.ap94-act b{color:#101828}
+.ap94-act time{margin-left:auto;color:#8A968C;font-weight:800;font-size:11.5px;flex:none;padding-top:2px}
+.ap94-act.new{animation:ap94in .5s ease}
+@keyframes ap94in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ap94-post{animation:ap94in .5s ease}
+.ap94-dest{color:#8A968C;font-weight:800}
+.ap94-poll{margin-top:12px;display:grid;gap:8px}
+.ap94-poll button{position:relative;overflow:hidden;border:1.5px solid #DCE3D2;background:#F7F5EC;border-radius:13px;padding:11px 13px;font:800 14px inherit;color:#22301F;text-align:left;cursor:pointer}
+.ap94-poll button i{position:absolute;inset:0;background:#DFF2DC;width:0;transition:width .6s ease}
+.ap94-poll button span{position:relative;display:flex;justify-content:space-between}
+.ap94-rsvp{margin-top:12px;width:100%;border:0;border-radius:999px;padding:13px;background:#0B6B3A;color:#fff;font:900 14.5px inherit;cursor:pointer}
+.ap94-rsvp.on{background:#EDF6EC;color:#14532D}
+.ap94-sheet{position:fixed;inset:0;z-index:9997;background:rgba(20,35,22,.45);display:none;align-items:flex-end;justify-content:center}
+.ap94-sheet.show{display:flex}
+.ap94-card{background:#fff;width:100%;max-width:560px;max-height:84dvh;overflow-y:auto;border-radius:28px 28px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom,0px))}
+.ap94-card h3{margin:0 0 6px;font-size:18px;color:#101828}
+.ap94-card p{color:#5B6B5E;font-size:14px;line-height:1.55}
+.ap94-comment{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #EEF0E6;animation:ap94in .4s ease}
+.ap94-comment img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.ap94-comment b{font-size:14px;color:#101828}
+.ap94-comment span{display:block;font-size:14px;color:#33413A;line-height:1.45}
+.ap94-composer{display:flex;gap:9px;margin-top:14px}
+.ap94-composer input{flex:1;border:1.5px solid #E3E6D8;border-radius:999px;padding:12px 16px;font:inherit;font-size:15px;background:#fff;outline:none;min-width:0}
+.ap94-composer button{border:0;border-radius:50%;width:47px;height:47px;background:#0B6B3A;color:#fff;font-size:18px;cursor:pointer;flex:none}
+.ap94-close{width:100%;border:0;border-radius:999px;padding:14px;background:#F5F4EE;color:#22301F;font:900 15px inherit;cursor:pointer;margin-top:12px}
+#ap94LiveBox{position:absolute;left:12px;bottom:calc(118px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;flex-direction:column;gap:7px;max-width:min(78vw,340px);pointer-events:none}
+.ap94-livec{display:flex;gap:8px;align-items:flex-start;background:rgba(0,0,0,.42);color:#fff;border-radius:16px;padding:8px 11px;font-size:13px;line-height:1.4;backdrop-filter:blur(6px);animation:ap94in .4s ease}
+.ap94-livec img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+.ap94-livec b{display:block;font-size:12px;color:#FFE9A8}
+.ap94-heart{position:absolute;right:18px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:8;font-size:24px;pointer-events:none;animation:ap94float 2.6s ease-out forwards}
+@keyframes ap94float{from{opacity:0;transform:translateY(0) scale(.7)}18%{opacity:1}to{opacity:0;transform:translateY(-190px) translateX(-24px) scale(1.15)}}
+</style>
+<script id="ap94js">
+(function(){
+'use strict';
+if(window.__ap94Activity)return;
+function demoOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.accounts)||[]}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+n}
+function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function imgStyle(a){return a&&a.variant===1?'transform:scaleX(-1)':a&&a.variant===2?'transform:scale(1.35)':a&&a.variant===3?'transform:scaleX(-1) scale(1.35)':''}
+function rel(ts){var m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<1?'now':m<60?m+'m ago':Math.round(m/60)+'h ago'}
+function author(role){
+ var pool=accounts().filter(function(a){return a.online&&(!role||role.indexOf(a.role)>=0)});
+ if(!pool.length)pool=accounts();
+ return pool.length?rnd(pool):{name:'Demo Member',img:'assets/avatars/user-f-1.jpg',role:'Member',town:'Kampala',church:'New Life Church',variant:0};
+}
+var CHURCHES=['New Life Church','Grace Community Church','Hope Church Jinja','Victory Church','Revival Centre','Faith Assembly','Zion Church','Bethel Church'];
+var GROUPS=['Youth Ministry','Women of Faith','Bible Study Group','Men Fellowship','Prayer Warriors','Worship Team','Children Ministry','Outreach Team','Choir Team','Counselling & Care'];
+var PASTOR_ROLES=['Pastor','Evangelist','Elder','Bible Teacher'];
+var TEMPLATES=[
+ {type:'📖 Sermon',roles:PASTOR_ROLES,title:'Walking in Faith — Sunday Teaching',body:'Faith is not seeing the whole staircase, but taking the first step trusting God. Listen to today’s teaching and share it with someone who needs encouragement.',media:'group'},
+ {type:'🌅 Daily Devotional',roles:PASTOR_ROLES,title:'Morning Devotional: New Mercies',body:'“Because of the Lord’s great love we are not consumed… great is your faithfulness.” — Lamentations 3:22–23. Start today with gratitude and prayer.'},
+ {type:'🙏 Prayer',title:'Prayer for Families',body:'Lord, bless every family represented here. Bring healing, provision and peace into our homes. Type Amen and pray for the person above you. 🙏'},
+ {type:'✨ Testimony',title:'Testimony: God Provided',body:'“I prayed for school fees for my children, and God opened a door through this church family. Glory to God!”'},
+ {type:'📅 Church Event',title:'Youth Revival Service',body:'All youth are invited for worship, teaching and prayer. Bring a friend — entry is free!',event:'🗓 Saturday • 5:00 PM<br>📍 Main Church Hall, {town}<br>🎟 Free entry — register at the door',rsvp:true},
+ {type:'📢 Announcement',title:'Midweek Service This Wednesday',body:'Join us this Wednesday at 6:00 PM for teaching, worship and prayer. Come expectant, and invite a neighbour.'},
+ {type:'🎥 Video',title:'Choir Ministration — Live Recording',body:'Our worship team leading the congregation in praise. Watch and be blessed. 🎵',media:'group'},
+ {type:'🎙 Voice Message',roles:PASTOR_ROLES,title:'Voice Note: Encouragement for Your Week',body:'A short word of encouragement from your pastor for the week ahead.',voice:'2:34'},
+ {type:'🗳 Poll',title:'Which service time works best for you?',body:'Help us plan our Sunday services — vote below.',poll:['8:00 AM','10:00 AM','4:00 PM']},
+ {type:'📖 Bible Teaching',roles:PASTOR_ROLES,title:'Romans 8 — No Condemnation',body:'Tonight’s Bible study: “There is now no condemnation for those who are in Christ Jesus.” Bring your Bible and a notebook. 📖'},
+ {type:'🙏 Prayer',title:'Prayer for Healing',body:'We are standing in prayer for everyone who is sick today. May the Lord restore your strength. Leave your prayer request in the comments.'},
+ {type:'✨ Testimony',title:'Testimony: A New Job',body:'“After months of waiting, I start my new job on Monday. Thank you church family for praying with me!”'},
+ {type:'📅 Church Event',title:'Community Outreach & Food Sharing',body:'This Sunday after service we visit families in {town} with food parcels and prayer. Volunteers welcome!',event:'🗓 Sunday • 1:00 PM<br>📍 {town} community ground<br>🤝 Volunteers meet at church gate',rsvp:true,media:'church'},
+ {type:'🌅 Daily Devotional',roles:PASTOR_ROLES,title:'Evening Devotional: Be Still',body:'“Be still, and know that I am God.” — Psalm 46:10. Rest tonight in His peace.'},
+ {type:'📢 Announcement',title:'Choir Rehearsal Today 5 PM',body:'All choir and worship team members, rehearsal is today at 5:00 PM in the main hall. Please come on time. 🎶'},
+ {type:'🎥 Video',title:'Sunday Service Highlights',body:'Moments from Sunday’s service — worship, the Word and testimonies. Share the blessing!',media:'church'}];
+var COMMENTS=['Amen! 🙏','Glory to God!','This blessed me today, thank you.','Praying for everyone here 🙏','Powerful teaching — I have shared it with my family.','God is faithful!','I will be there, God willing.','Thank you for this encouragement.','Amen and amen!','Watching from {town}, be blessed!','This is exactly what I needed today.','We thank God for this church family.','Please pray for my family too. 🙏','Hallelujah! 🔥','So encouraging, God bless you.','I receive this word in Jesus’ name.'];
+var LIVE_COMMENTS=['Amen! 🙏','Greetings from {town}!','Praise God! 🔥','Watching with my family 🙏','Glory to God!','Powerful worship!','Amen, amen!','God bless this ministry.','Hallelujah!','Praying along from home. 🙏','Thank you Pastor!','The presence of God is here.'];
+var GROUP_MSGS={
+ 'Youth Ministry':['Youth revival this Saturday, invite a friend! 🔥','Rehearsal for the youth choir at 4 PM today.','Who is joining the youth Bible study tonight? 📖','Praise God for last Sunday’s youth service!'],
+ 'Women of Faith':['Women of faith, we meet this Saturday for prayer and fellowship.','Please keep Sister {first} in prayer this week. 🙏','Our women’s conference preparations are going well!'],
+ 'Bible Study Group':['Tonight we study Romans 8 📖','Bring your Bible and notebook tonight.','Great discussion yesterday, thank you everyone.'],
+ 'Men Fellowship':['Breakfast meeting Saturday 7 AM, all men welcome.','Let us keep praying for our families, brothers. 🙏'],
+ 'Prayer Warriors':['Midnight prayer chain tonight, who is joining? 🙏','We are praying for healing for our members today.','Thank God for answered prayers this week!'],
+ 'Worship Team':['New worship song uploaded 🎵','Rehearsal today at 5 PM, please be on time.','Sunday’s worship was powerful, glory to God!'],
+ 'Children Ministry':['Sunday school picnic preparations are ready!','Teachers meeting after service on Sunday.'],
+ 'Outreach Team':['Community visit this Sunday after service.','We have 40 food parcels ready, praise God!'],
+ 'Choir Team':['Choir rehearsal today at 5 PM 🎶','New robes arrive this week!'],
+ 'Counselling & Care':['Appointments open this week, you are welcome.','We are here to listen and pray with you. 🙏']};
+var CHAT_NAMES=['New Life Church — Demo','Grace Community Church','Pastor Sarah Namono','Youth Ministry','Women of Faith','Bible Study Group','Men Fellowship','Prayer Warriors','Worship Team','Hope Church Jinja','Pastor Moses Kato','Counselling & Care','Children Ministry','Outreach Team'];
+var posts=[],activity=[],chatState={},postSeq=0,openPostId=null,userRsvp={},userReact={};
+function destFor(t){
+ var r=Math.random();
+ if(r<0.45)return rnd(CHURCHES)+' channel';
+ if(r<0.75)return rnd(GROUPS);
+ var p=author(PASTOR_ROLES);return 'Pastor '+p.name.split(' ')[1]+' channel';
+}
+function makePost(t,ts){
+ var a=author(t.roles);
+ var p={id:++postSeq,author:a,dest:destFor(t),type:t.type,title:t.title,
+  body:t.body.replace('{town}',a.town),event:t.event?t.event.replace('{town}',a.town):null,
+  voice:t.voice||null,rsvp:t.rsvp?ri(48,420):0,hasRsvp:!!t.rsvp,
+  media:t.media==='group'?'assets/avatars/group-'+ri(1,18)+'.jpg':t.media==='church'?'assets/avatars/church-'+ri(1,18)+'.jpg':null,
+  poll:t.poll?t.poll.map(function(o){return{label:o,votes:ri(40,380)}}):null,
+  likes:ri(120,3200),prays:0,fires:0,views:ri(900,24000),ts:ts||Date.now(),comments:[]};
+ p.prays=Math.round(p.likes*0.6);p.fires=Math.round(p.likes*0.3);
+ var n=ri(4,8);
+ for(var i=0;i<n;i++){var c=author();p.comments.push({a:c,text:rnd(COMMENTS).replace('{town}',c.town),ts:p.ts+ri(1,40)*60000})}
+ p.commentCount=p.comments.length+ri(20,300);
+ return p;
+}
+function seed(){
+ var order=[0,3,4,1,6,8,10,13];
+ order.forEach(function(ti,i){posts.push(makePost(TEMPLATES[ti],Date.now()-(i*47+9)*60000))});
+ CHAT_NAMES.forEach(function(name,idx){
+  var msgs=GROUP_MSGS[name]||['Sunday service starts 9:00 AM, all are welcome 🙏','Thank you for your prayer request 🙏','Devotional: God is faithful in every season.','Choir rehearsal today at 5 PM 🎶'];
+  var a=author();
+  chatState[idx]={preview:a.name.split(' ')[0]+': '+rnd(msgs).replace('{first}',a.name.split(' ')[0]),ts:Date.now()-ri(2,240)*60000,unread:ri(1,28)};
+ });
+ for(var i=0;i<4;i++){var a2=author();activity.push({a:a2,text:'<b>'+esc(a2.name)+'</b> '+rnd(['reacted ❤️ to a prayer post','commented “Amen! 🙏”','joined '+rnd(GROUPS),'is watching the live service','shared a devotional','registered for the Youth Revival']),ts:Date.now()-(i*6+3)*60000})}
+}
+seed();
+var sheet=document.createElement('div');sheet.className='ap94-sheet';sheet.id='ap94Sheet';
+sheet.innerHTML='<div class="ap94-card" id="ap94Card"></div>';document.body.appendChild(sheet);
+sheet.addEventListener('click',function(e){if(e.target===sheet){sheet.classList.remove('show');openPostId=null}});
+function commentHtml(c){
+ return '<div class="ap94-comment"><img src="'+c.a.img+'" alt="" style="'+imgStyle(c.a)+'"><div><b>'+esc(c.a.name)+'</b><span class="ap92-pill">DEMO</span><span>'+esc(c.text)+'</span></div></div>';
+}
+function openComments(p){
+ openPostId=p.id;
+ var card=document.getElementById('ap94Card');
+ card.innerHTML='<h3>'+esc(p.title)+'<span class="ap92-pill">DEMO</span></h3><p>'+esc(p.body)+'</p>'+
+  '<h3 style="font-size:16px">Comments ('+fmt(p.commentCount)+' demo)</h3><div id="ap94Comments">'+p.comments.map(commentHtml).join('')+'</div>'+
+  '<div class="ap94-composer"><input id="ap94Input" type="text" placeholder="Add a comment…"><button id="ap94Send" type="button">➤</button></div>'+
+  '<button class="ap94-close" id="ap94CloseBtn" type="button">Close</button>';
+ sheet.classList.add('show');
+ document.getElementById('ap94CloseBtn').addEventListener('click',function(){sheet.classList.remove('show');openPostId=null});
+ function send(){var inp=document.getElementById('ap94Input'),v=inp.value.trim();if(!v)return;inp.value='';
+  var c={a:{name:'You',img:'assets/avatars/user-m-1.jpg',variant:0},text:v,ts:Date.now()};
+  p.comments.push(c);p.commentCount++;
+  var box=document.getElementById('ap94Comments');box.insertAdjacentHTML('beforeend',commentHtml(c));
+  refreshPost(p);card.scrollTop=card.scrollHeight;
+  setTimeout(function(){if(openPostId!==p.id)return;var a=author();
+   var rc={a:a,text:rnd(COMMENTS).replace('{town}',a.town),ts:Date.now()};
+   p.comments.push(rc);p.commentCount++;
+   var b2=document.getElementById('ap94Comments');if(b2)b2.insertAdjacentHTML('beforeend',commentHtml(rc));
+   refreshPost(p)},ri(2500,5000));}
+ document.getElementById('ap94Send').addEventListener('click',send);
+ document.getElementById('ap94Input').addEventListener('keydown',function(e){if(e.key==='Enter')send()});
+}
+function pollHtml(p){
+ if(!p.poll)return'';
+ var total=p.poll.reduce(function(s,o){return s+o.votes},0);
+ return '<div class="ap94-poll">'+p.poll.map(function(o,i){
+  var pct=Math.round(o.votes/total*100);
+  return '<button type="button" data-ap94poll="'+p.id+':'+i+'"><i style="width:'+pct+'%"></i><span><em style="font-style:normal">'+esc(o.label)+'</em><b>'+pct+'%</b></span></button>'}).join('')+'</div>';
+}
+function postHtml(p){
+ return '<div class="ap84-phead"><span class="avatar"><img src="'+p.author.img+'" alt="" style="width:100%;height:100%;object-fit:cover;'+imgStyle(p.author)+'"></span>'+
+  '<div><b>'+esc(p.author.name)+'</b><span class="ap92-pill">DEMO</span><br><small><span data-ap94time="'+p.id+'">'+rel(p.ts)+'</span> • '+esc(p.author.role)+' • <span class="ap94-dest">'+esc(p.dest)+'</span></small></div></div>'+
+  '<span class="ap84-type">'+p.type+'</span><div class="ap84-title"><b>'+esc(p.title)+'</b></div><p class="ap84-body">'+esc(p.body)+'</p>'+
+  (p.media?'<img class="ap92-media" src="'+p.media+'" alt="" loading="lazy">':'')+
+  (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
+  (p.voice?'<div class="ap92-voice">▶<span class="wave"></span>'+p.voice+'</div>':'')+
+  pollHtml(p)+
+  (p.hasRsvp?'<button type="button" class="ap94-rsvp'+(userRsvp[p.id]?' on':'')+'" data-ap94rsvp="'+p.id+'">'+(userRsvp[p.id]?'✓ You are coming':'🙋 I’m coming')+' • '+fmt(p.rsvp)+' demo going</button>':'')+
+  '<div class="ap84-engage">'+
+  '<button type="button" data-ap94react="'+p.id+':likes">❤️ '+fmt(p.likes)+'</button>'+
+  '<button type="button" data-ap94react="'+p.id+':prays">🙏 '+fmt(p.prays)+'</button>'+
+  '<button type="button" data-ap94react="'+p.id+':fires">🔥 '+fmt(p.fires)+'</button>'+
+  '<span class="sp"></span><span class="ap84-views" data-ap94views="'+p.id+'">👁 '+fmt(p.views)+'</span>'+
+  '<button type="button" data-ap94comments="'+p.id+'">💬 '+fmt(p.commentCount)+'</button>'+
+  '<button type="button" data-ap94share="'+p.id+'">↗ Share</button></div>';
+}
+function bindPost(el,p){
+ el.querySelectorAll('[data-ap94react]').forEach(function(b){b.addEventListener('click',function(){
+  var k=b.getAttribute('data-ap94react').split(':')[1],key=p.id+':'+k;
+  if(userReact[key]){p[k]--;delete userReact[key];b.classList.remove('on')}
+  else{p[k]++;userReact[key]=1;b.classList.add('on')}
+  refreshPost(p)})});
+ el.querySelectorAll('[data-ap94comments]').forEach(function(b){b.addEventListener('click',function(){openComments(p)})});
+ el.querySelectorAll('[data-ap94share]').forEach(function(b){b.addEventListener('click',function(){
+  var txt=p.title+' — AirPreaching (demo)';
+  if(navigator.share)navigator.share({title:txt,text:p.body}).catch(function(){});
+  else if(navigator.clipboard)navigator.clipboard.writeText(txt).catch(function(){});
+  b.textContent='✓ Copied';setTimeout(function(){b.textContent='↗ Share'},1600)})});
+ el.querySelectorAll('[data-ap94poll]').forEach(function(b){b.addEventListener('click',function(){
+  var i=+b.getAttribute('data-ap94poll').split(':')[1];p.poll[i].votes++;refreshPost(p,true)})});
+ el.querySelectorAll('[data-ap94rsvp]').forEach(function(b){b.addEventListener('click',function(){
+  if(userRsvp[p.id]){p.rsvp--;delete userRsvp[p.id]}else{p.rsvp++;userRsvp[p.id]=1}
+  refreshPost(p,true)})});
+}
+function renderPost(p,prepend){
+ var postsEl=document.getElementById('ap84Posts');if(!postsEl)return null;
+ var el=document.createElement('article');
+ el.className='ap84-post ap94-post ap94-injected';el.setAttribute('data-ap94post',p.id);
+ el.innerHTML=postHtml(p);bindPost(el,p);
+ if(prepend&&postsEl.firstChild)postsEl.insertBefore(el,postsEl.firstChild);else postsEl.appendChild(el);
+ return el;
+}
+function refreshPost(p,full){
+ document.querySelectorAll('[data-ap94post="'+p.id+'"]').forEach(function(el){
+  if(full){el.innerHTML=postHtml(p);bindPost(el,p);return}
+  el.querySelectorAll('[data-ap94react]').forEach(function(b){
+   var k=b.getAttribute('data-ap94react').split(':')[1];
+   b.textContent=(k==='likes'?'❤️ ':k==='prays'?'🙏 ':'🔥 ')+fmt(p[k])});
+  var v=el.querySelector('[data-ap94views]');if(v)v.textContent='👁 '+fmt(p.views);
+  var c=el.querySelector('[data-ap94comments]');if(c)c.textContent='💬 '+fmt(p.commentCount);
+  var t=el.querySelector('[data-ap94time]');if(t)t.textContent=rel(p.ts);
+ });
+}
+function tickerHtml(){
+ return '<h4>🔴 Live demo activity — 1,000 virtual accounts<span class="ap92-pill">DEMO</span></h4>'+
+  activity.slice(0,3).map(function(x,i){
+   return '<div class="ap94-act'+(i===0?' new':'')+'"><img src="'+x.a.img+'" alt="" style="'+imgStyle(x.a)+'"><span>'+x.text+'</span><time>'+rel(x.ts)+'</time></div>'}).join('');
+}
+function pushActivity(a,text){
+ activity.unshift({a:a,text:text,ts:Date.now()});activity=activity.slice(0,12);
+ var t=document.getElementById('ap94Ticker');if(t)t.innerHTML=tickerHtml();
+}
+function applyChatRow(idx){
+ var row=document.querySelector('[data-ap92chat="'+idx+'"]');if(!row)return;
+ var s=chatState[idx];if(!s)return;
+ var p=row.querySelector('.main p');if(p)p.textContent=s.preview;
+ var time=row.querySelector('time');if(time)time.textContent=rel(s.ts).replace(' ago','');
+ var un=row.querySelector('.unread');if(un)un.textContent=Math.min(99,s.unread);
+}
+function decorate(){
+ if(!demoOn()){
+  document.querySelectorAll('.ap94-injected').forEach(function(el){el.remove()});
+  var lb=document.getElementById('ap94LiveBox');if(lb)lb.remove();
+  sheet.classList.remove('show');openPostId=null;return;
+ }
+ var list=document.getElementById('chatList');
+ if(list&&list.querySelector('.ap92-banner')&&!document.getElementById('ap94Ticker')){
+  var t=document.createElement('div');t.id='ap94Ticker';t.className='ap94-injected';t.innerHTML=tickerHtml();
+  var anchor=document.getElementById('ap93DirBtn')||list.querySelector('.ap92-banner');
+  anchor.insertAdjacentElement('afterend',t);
+  CHAT_NAMES.forEach(function(_,idx){applyChatRow(idx)});
+ }
+ var postsEl=document.getElementById('ap84Posts');
+ var chat=document.getElementById('s-churchchat');
+ if(postsEl&&chat&&chat.classList.contains('ap84-channel')&&!postsEl.querySelector('.ap94-post')){
+  posts.slice().reverse().forEach(function(p){renderPost(p,false)});
+ }
+ var live=document.getElementById('s-livefeed');
+ if(live&&live.classList.contains('active')&&!document.getElementById('ap94LiveBox')){
+  var box=document.createElement('div');box.id='ap94LiveBox';box.className='ap94-injected';
+  live.appendChild(box);liveComment();liveComment();
+ }
+}
+function liveComment(){
+ var live=document.getElementById('s-livefeed');
+ var box=document.getElementById('ap94LiveBox');
+ if(!live||!box||!live.classList.contains('active'))return;
+ var a=author();
+ var d=document.createElement('div');d.className='ap94-livec';
+ d.innerHTML='<img src="'+a.img+'" alt="" style="'+imgStyle(a)+'"><span><b>'+esc(a.name)+' • '+esc(a.town)+'</b>'+esc(rnd(LIVE_COMMENTS).replace('{town}',a.town))+'</span>';
+ box.appendChild(d);
+ while(box.children.length>4)box.firstChild.remove();
+ setTimeout(function(){if(d.parentNode)d.remove()},9000);
+ var h=document.createElement('span');h.className='ap94-heart ap94-injected';
+ h.textContent=rnd(['❤️','🙏','🔥','❤️']);h.style.right=ri(14,54)+'px';
+ live.appendChild(h);setTimeout(function(){h.remove()},2700);
+}
+function tick(){
+ if(!demoOn()||document.hidden)return;
+ decorate();
+ var live=document.getElementById('s-livefeed');
+ var liveActive=live&&live.classList.contains('active');
+ var r=Math.random();
+ if(liveActive&&r<0.55){liveComment();if(Math.random()<0.5)liveComment();return}
+ if(r<0.16){
+  var p=makePost(rnd(TEMPLATES));posts.unshift(p);posts=posts.slice(0,14);
+  var postsEl=document.getElementById('ap84Posts');
+  if(postsEl&&postsEl.querySelector('.ap94-post')){
+   renderPost(p,true);
+   var els=postsEl.querySelectorAll('.ap94-post');
+   if(els.length>12)els[els.length-1].remove();
+  }
+  pushActivity(p.author,'<b>'+esc(p.author.name)+'</b> posted <b>'+esc(p.title)+'</b> in '+esc(p.dest));
+ }else if(r<0.46){
+  var idx=ri(0,CHAT_NAMES.length-1),name=CHAT_NAMES[idx],a=author();
+  var msgs=GROUP_MSGS[name]||['Sunday service starts 9:00 AM, all are welcome 🙏','Thank you for your prayer request 🙏','Devotional: God is faithful in every season.','God bless you all today 🙏'];
+  var msg=rnd(msgs).replace('{first}',a.name.split(' ')[0]);
+  chatState[idx]={preview:a.name.split(' ')[0]+': '+msg,ts:Date.now(),unread:Math.min(99,(chatState[idx]?chatState[idx].unread:0)+1)};
+  applyChatRow(idx);
+  var row=document.querySelector('[data-ap92chat="'+idx+'"]');
+  var ticker=document.getElementById('ap94Ticker');
+  if(row&&ticker&&row.previousElementSibling!==ticker)ticker.insertAdjacentElement('afterend',row);
+  pushActivity(a,'<b>'+esc(a.name)+'</b> messaged in <b>'+esc(name.replace(' — Demo',''))+'</b>: “'+esc(msg)+'”');
+ }else if(r<0.64){
+  var p2=rnd(posts),a2=author();
+  var c={a:a2,text:rnd(COMMENTS).replace('{town}',a2.town),ts:Date.now()};
+  p2.comments.push(c);p2.commentCount++;p2.views+=ri(5,60);refreshPost(p2);
+  if(openPostId===p2.id){var box=document.getElementById('ap94Comments');
+   if(box)box.insertAdjacentHTML('beforeend',commentHtml(c))}
+  pushActivity(a2,'<b>'+esc(a2.name)+'</b> commented on <b>'+esc(p2.title)+'</b>: “'+esc(c.text)+'”');
+ }else if(r<0.84){
+  var p3=rnd(posts),a3=author(),k=rnd(['likes','prays','fires']);
+  p3[k]+=ri(1,9);p3.views+=ri(10,120);refreshPost(p3);
+  pushActivity(a3,'<b>'+esc(a3.name)+'</b> reacted '+(k==='likes'?'❤️':k==='prays'?'🙏':'🔥')+' to <b>'+esc(p3.title)+'</b>');
+ }else if(r<0.92){
+  var ev=posts.filter(function(x){return x.hasRsvp});
+  var a4=author();
+  if(ev.length){var p4=rnd(ev);p4.rsvp+=ri(1,6);refreshPost(p4,true);
+   pushActivity(a4,'<b>'+esc(a4.name)+'</b> registered for <b>'+esc(p4.title)+'</b> 🙋')}
+ }else{
+  var a5=author();
+  pushActivity(a5,'<b>'+esc(a5.name)+'</b> '+rnd(['started following '+rnd(CHURCHES),'joined '+rnd(GROUPS),'is watching the live service 🔴','shared a devotional with friends','updated their profile picture']));
+ }
+ posts.forEach(function(p){refreshPost(p)});
+ var t=document.getElementById('ap94Ticker');if(t)t.innerHTML=tickerHtml();
+}
+var pending=null;
+new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;decorate()},300)})
+ .observe(document.body,{childList:true,subtree:true});
+setInterval(tick,7000);
+setTimeout(tick,3500);
+decorate();
+window.__ap94Activity={posts:posts,activity:activity,tick:tick,decorate:decorate};
 })();
 </script>
 </body>

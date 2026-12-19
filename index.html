@@ -10174,7 +10174,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v95';
+window.__AP_VERSION='v96';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22337,7 +22337,9 @@ function channelType(c){
 function canPublish(){
  var p=window.profile;if(!p||!window.me)return false;
  if(p.is_admin)return true;
- if(S.type==='pastor')return ['pastor','leader'].indexOf(p.account_type)>-1;
+ if(S.type==='pastor'){if(['pastor','leader'].indexOf(p.account_type)<0)return false;
+  var mine=norm(myName()),chan=norm(S.name).replace(/^pastor\s+/,'');
+  return !!chan&&(mine.indexOf(chan)>-1||chan.indexOf(mine.replace(/^pastor\s+/,''))>-1)}
  return ['pastor','leader','team','church'].indexOf(p.account_type)>-1;
 }
 function ensureEls(){
@@ -23680,7 +23682,8 @@ function decorate(){
   if(sub&&sub.textContent.indexOf('demo')<0)sub.textContent+=' • +'+fmt(followers)+' followers';
   POSTS.forEach(function(p,idx){
    var a=document.createElement('article');a.className='ap84-post ap92-post ap92-injected';
-   a.innerHTML='<div class="ap84-phead"><span class="avatar"><img src="assets/avatars/user-m-1.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></span><div><b>AirPreaching</b><br><small>'+p.time+'</small></div></div>'+
+   var owN=(document.getElementById('chatHeadName')||{}).textContent||'Channel';var owI=document.querySelector('#chatHeadAvatar img');var owS=owI?owI.getAttribute('src'):'assets/avatars/user-m-1.jpg';
+   a.innerHTML='<div class="ap84-phead"><span class="avatar"><img src="'+owS+'" alt="" style="width:100%;height:100%;object-fit:cover"></span><div><b>'+esc(owN)+'</b><br><small>'+p.time+'</small></div></div>'+
     '<span class="ap84-type">'+p.type+'</span><div class="ap84-title"><b>'+esc(p.title)+'</b></div><p class="ap84-body">'+esc(p.body)+'</p>'+
     (p.media?'<img class="ap92-media" src="'+p.media+'" alt="">':'')+
     (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
@@ -24013,7 +24016,7 @@ function seed(){
  CHAT_NAMES.forEach(function(name,idx){
   var msgs=GROUP_MSGS[name]||['Sunday service starts 9:00 AM, all are welcome 🙏','Thank you for your prayer request 🙏','Devotional: God is faithful in every season.','Choir rehearsal today at 5 PM 🎶'];
   var a=author();
-  chatState[idx]={preview:a.name.split(' ')[0]+': '+rnd(msgs).replace('{first}',a.name.split(' ')[0]),ts:Date.now()-ri(2,240)*60000,unread:ri(1,28)};
+  var off=/Church|Fellowship|Pastor/.test(name);chatState[idx]={preview:(off?'':a.name.split(' ')[0]+': ')+rnd(msgs).replace('{first}',a.name.split(' ')[0]),ts:Date.now()-ri(2,240)*60000,unread:ri(1,28)};
  });
  for(var i=0;i<4;i++){var a2=author();activity.push({a:a2,text:'<b>'+esc(a2.name)+'</b> '+rnd(['reacted ❤️ to a prayer post','commented “Amen! 🙏”','joined '+rnd(GROUPS),'is watching the live service','shared a devotional','registered for the Youth Revival']),ts:Date.now()-(i*6+3)*60000})}
 }
@@ -24053,9 +24056,18 @@ function pollHtml(p){
   var pct=Math.round(o.votes/total*100);
   return '<button type="button" data-ap94poll="'+p.id+':'+i+'"><i style="width:'+pct+'%"></i><span><em style="font-style:normal">'+esc(o.label)+'</em><b>'+pct+'%</b></span></button>'}).join('')+'</div>';
 }
+function ownerInfo(){
+ var n=(document.getElementById('chatHeadName')||{}).textContent||'Channel';
+ var w=document.getElementById('ap84Write');
+ var church=w&&/CHURCH/.test(w.textContent);
+ var im=document.querySelector('#chatHeadAvatar img');
+ return {name:n.trim(),img:im?im.getAttribute('src'):'assets/avatars/user-m-1.jpg',
+  role:church?'Official church channel':'Pastor channel'};
+}
 function postHtml(p){
- return '<div class="ap84-phead"><span class="avatar"><img src="'+p.author.img+'" alt="" style="width:100%;height:100%;object-fit:cover;'+imgStyle(p.author)+'"></span>'+
-  '<div><b>'+esc(p.author.name)+'</b><br><small><span data-ap94time="'+p.id+'">'+rel(p.ts)+'</span> • '+esc(p.author.role)+' • <span class="ap94-dest">'+esc(p.dest)+'</span></small></div></div>'+
+ var ow=ownerInfo();
+ return '<div class="ap84-phead"><span class="avatar"><img src="'+ow.img+'" alt="" style="width:100%;height:100%;object-fit:cover"></span>'+
+  '<div><b>'+esc(ow.name)+'</b><br><small><span data-ap94time="'+p.id+'">'+rel(p.ts)+'</span> • '+esc(ow.role)+'</small></div></div>'+
   '<span class="ap84-type">'+p.type+'</span><div class="ap84-title"><b>'+esc(p.title)+'</b></div><p class="ap84-body">'+esc(p.body)+'</p>'+
   (p.media?'<img class="ap92-media" src="'+p.media+'" alt="" loading="lazy">':'')+
   (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
@@ -24176,17 +24188,18 @@ function tick(){
    var els=postsEl.querySelectorAll('.ap94-post');
    if(els.length>12)els[els.length-1].remove();
   }
-  pushActivity(p.author,'<b>'+esc(p.author.name)+'</b> posted <b>'+esc(p.title)+'</b> in '+esc(p.dest));
+  pushActivity(p.author,'<b>'+esc(ownerInfo().name)+'</b> posted <b>'+esc(p.title)+'</b>');
  }else if(r<0.46){
   var idx=ri(0,CHAT_NAMES.length-1),name=CHAT_NAMES[idx],a=author();
   var msgs=GROUP_MSGS[name]||['Sunday service starts 9:00 AM, all are welcome 🙏','Thank you for your prayer request 🙏','Devotional: God is faithful in every season.','God bless you all today 🙏'];
   var msg=rnd(msgs).replace('{first}',a.name.split(' ')[0]);
-  chatState[idx]={preview:a.name.split(' ')[0]+': '+msg,ts:Date.now(),unread:Math.min(99,(chatState[idx]?chatState[idx].unread:0)+1)};
+  var official=/Church|Fellowship|Pastor/.test(name);
+  chatState[idx]={preview:official?msg:a.name.split(' ')[0]+': '+msg,ts:Date.now(),unread:Math.min(99,(chatState[idx]?chatState[idx].unread:0)+1)};
   applyChatRow(idx);
   var row=document.querySelector('[data-ap92chat="'+idx+'"]');
   var ticker=document.getElementById('ap94Ticker');
   if(row&&ticker&&row.previousElementSibling!==ticker)ticker.insertAdjacentElement('afterend',row);
-  pushActivity(a,'<b>'+esc(a.name)+'</b> messaged in <b>'+esc(name.replace(' — Demo',''))+'</b>: “'+esc(msg)+'”');
+  pushActivity(a,official?'<b>'+esc(name)+'</b> posted: “'+esc(msg)+'”':'<b>'+esc(a.name)+'</b> messaged in <b>'+esc(name)+'</b>: “'+esc(msg)+'”');
  }else if(r<0.64){
   var p2=rnd(posts),a2=author();
   var c={a:a2,text:rnd(COMMENTS).replace('{town}',a2.town),ts:Date.now()};
@@ -24415,6 +24428,42 @@ setInterval(function(){
 },9000);
 window.__ap95Live={openGive:function(){buildSheet();
  document.getElementById('ap95Give').classList.add('show')}};
+})();
+</script>
+<script id="ap96js">
+/* v96 Allan: channel ownership. Only the pastor himself posts in his
+   channel; only the church (admin) posts in the church channel.
+   Members message by category, react and comment — never post there.
+   Virtual/community posts always carry the channel owner's name/photo,
+   even after switching channels. UI unchanged. */
+(function(){
+'use strict';
+function owner(){
+ var n=(document.getElementById('chatHeadName')||{}).textContent||'';
+ var w=document.getElementById('ap84Write');
+ var church=w&&/CHURCH/.test(w.textContent);
+ var im=document.querySelector('#chatHeadAvatar img');
+ return {name:n.trim(),img:im?im.getAttribute('src'):'',role:church?'Official church channel':'Pastor channel'};
+}
+function fix(){
+ var sec=document.getElementById('s-churchchat');
+ if(!sec||!sec.classList.contains('ap84-channel'))return;
+ var ow=owner();if(!ow.name)return;
+ document.querySelectorAll('#ap84Posts .ap92-post .ap84-phead,#ap84Posts .ap94-post .ap84-phead').forEach(function(h){
+  var b=h.querySelector('b');if(b&&b.textContent!==ow.name)b.textContent=ow.name;
+  var img=h.querySelector('img');if(img&&ow.img&&img.getAttribute('src')!==ow.img){img.setAttribute('src',ow.img);img.style.transform=''}
+  var sm=h.querySelector('small');
+  if(sm){var t=sm.querySelector('[data-ap94time]');
+   var want=(t?t.outerHTML:sm.textContent.split('•')[0].trim())+' • '+ow.role;
+   if(sm.innerHTML!==want)sm.innerHTML=want}
+ });
+}
+var pending=null;
+new MutationObserver(function(){if(pending)return;
+ pending=setTimeout(function(){pending=null;fix()},200)})
+ .observe(document.body,{childList:true,subtree:true});
+setInterval(fix,3000);fix();
+window.__ap96Owner={fix:fix,owner:owner};
 })();
 </script>
 </body>

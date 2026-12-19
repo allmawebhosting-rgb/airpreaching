@@ -10251,7 +10251,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v112';
+window.__AP_VERSION='v113';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10665,10 +10665,11 @@ function syncHead(parts){
  if(!ls)count=0;
  if(window.__ap111&&__ap111.active())count=__ap111.state().joined; /* v112 congregation 50, never zero */
  ['vcEyeCount','vcPeopleCount','liveBarViewers','viewerCount'].forEach(function(id){var el=$(id);if(el)el.textContent=count;});
+ if(window.__ap111&&__ap111.active()){var st=__ap111.state();var fv=st.views>=1000?(Math.round(st.views/100)/10)+'K':''+st.views;['vcEyeCount','viewerCount','liveBarViewers'].forEach(function(id){var el=$(id);if(el)el.textContent=fv;});var pc2=$('vcPeopleCount');if(pc2)pc2.textContent=st.joined;}
  document.querySelectorAll('#liveBarViewers').forEach(function(el){el.textContent=count;});
- var ll=$('vcLiveLabel');if(ll)ll.textContent=ls?'LIVE':'OFFLINE';
- var bc=$('vcBannerChurch');if(bc)bc.textContent=ls?(ls.subtitle||'AirPreaching Church'):'No live service';
- var bs=$('vcBannerService');if(bs)bs.textContent=ls?ls.title:'When a pastor starts, it appears here';
+ var ll=$('vcLiveLabel');if(ll)ll.textContent=(ls||(window.__ap111&&__ap111.active()))?'LIVE':'OFFLINE';
+ var bc=$('vcBannerChurch');if(bc)bc.textContent=ls?(ls.subtitle||'AirPreaching Church'):((window.__ap111&&__ap111.active()&&__ap111.state().church)||'No live service');
+ var bs=$('vcBannerService');if(bs)bs.textContent=ls?ls.title:((window.__ap111&&__ap111.active())?'Live Service • '+__ap111.state().joined+' in congregation':'When a pastor starts, it appears here');
  var wide=window.innerWidth>=900||(window.innerWidth>window.innerHeight&&window.innerWidth>=700);
  var ht=$('vcHeadTitle');if(ht)ht.textContent=wide&&ls?(ls.subtitle||'AirPreaching'):'AirPreaching';
  var hs=$('vcHeadSub');if(hs)hs.innerHTML=wide?(ls?'● Live Service • '+count+' attending':'Not live'):'<span class="vc-mobtag">Pray • Worship • Fellowship</span>';
@@ -27444,7 +27445,8 @@ function setStageHead(){
  var badge=document.querySelector('#s-live .livebadge');
  if(badge){badge.innerHTML='<i></i>LIVE';badge.classList.remove('liveoff');}
  var h2=document.querySelector('#s-live .stageimg h2');
- if(h2&&church)h2.textContent=church.name+' — Live Service';
+ if(h2&&church){h2.textContent=church.name+' — Live Service';
+  var sub=h2.nextElementSibling;if(sub)sub.textContent='Live now • '+fmt(views)+' watching • '+joined+' in congregation';}
 }
 function chatMsg(a,text,cls){
  var box=$('liveNew');if(!box)return;

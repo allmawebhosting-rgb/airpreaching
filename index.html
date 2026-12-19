@@ -21,7 +21,26 @@ var ap121Waiters=[];
 window.__ap121OnReady=function(fn){if(window.__ap121Ready)fn();else ap121Waiters.push(fn)};
 window.__ap121SetReady=function(){if(window.__ap121Ready)return;window.__ap121Ready=true;
  var w=ap121Waiters;ap121Waiters=[];w.forEach(function(fn,i){setTimeout(fn,(i%8)*110)});};
-setTimeout(function(){window.__ap121SetReady()},4500);
+setTimeout(function(){window.__ap121SetReady()},3000); /* v122 */
+/* v122 hard fail-safe: boot screen MUST clear and gate MUST release
+   no matter what fails later (JS error, slow DB, stuck routing).
+   Loading then continues inside the surface (splash/account/Chats). */
+window.__ap122ForceReveal=function(){
+ try{document.documentElement.classList.remove('ap112-booting');}catch(e){}
+ var b=document.getElementById('ap112Boot');
+ if(b&&!b.classList.contains('ap112-done')){b.classList.add('ap112-done');
+  b.style.pointerEvents='none';
+  setTimeout(function(){try{b.remove()}catch(e){}},550);}
+ if(window.__ap121SetReady)window.__ap121SetReady();
+};
+[2800,4000,6000].forEach(function(ms){setTimeout(function(){
+ var b=document.getElementById('ap112Boot');
+ if(b&&!b.classList.contains('ap112-done'))window.__ap122ForceReveal();
+ else if(!window.__ap121Ready&&ms>=4000)window.__ap121SetReady();
+},ms)});
+window.addEventListener('error',function(e){if(e&&e.message)
+ setTimeout(function(){var b=document.getElementById('ap112Boot');
+  if(b&&!b.classList.contains('ap112-done'))window.__ap122ForceReveal();},1500);});
 var scrolling=false,scrollT=null;
 function markScroll(){scrolling=true;clearTimeout(scrollT);scrollT=setTimeout(function(){scrolling=false},380)}
 ['touchmove','wheel'].forEach(function(ev){document.addEventListener(ev,markScroll,{passive:true,capture:true})});
@@ -79,6 +98,9 @@ if(NativeMO){
 *:not(.ap109-livecard):not(.ap109-livecard .dot):not(.ap108-livecard):not(#ap112Boot .ap112-bar i):not(.spin):not(.spinner){animation-duration:.01s!important;animation-iteration-count:1!important}
 /* v116: paint containment clipped shadows/badges and repainted on iOS - removed */
 img{background:#E9E2CC}
+/* v122: boot screen auto-clears in CSS even if JS never runs */
+#ap112Boot{animation:ap122BootKill .45s ease 3.2s forwards!important}
+@keyframes ap122BootKill{to{opacity:0;visibility:hidden;pointer-events:none}}
 </style>
 
 <script id="nl-badge-block">
@@ -3235,7 +3257,7 @@ audio{width:220px;height:36px}
   });
   var apWait=setInterval(function(){
     if(window.__apBootHandled){clearInterval(apWait);return;}
-    if(Date.now()-window.__apBootStart<12000)return;
+    if(Date.now()-window.__apBootStart<6000)return; /* v122 */
     clearInterval(apWait);
     var row=document.getElementById('splashLoading');
     if(row)row.hidden=true;
@@ -3443,7 +3465,8 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
     this.setAttribute('aria-expanded',open?'true':'false');
   });
   /* add reaction */
-  document.getElementById('addReaction').addEventListener('click',function(){
+  var _addReaction=document.getElementById('addReaction');
+  if(_addReaction)_addReaction.addEventListener('click',function(){
     if(this.dataset.done){showToast('You reacted 🙏');return;}
     this.dataset.done='1';
     var b=document.createElement('button');b.className='react react-toggle on';b.textContent='🙏 1';
@@ -4608,7 +4631,8 @@ updateBadges();updateChatBadge();
    ===================================================================== */
 (function(){
 'use strict';
-window.__apBootHandled=true;
+/* v122: __apBootHandled is set only once armBootTimer is armed below,
+   so the splash failsafe can still rescue if this script fails early. */
 var SUPABASE_URL='https://hykgbqlgcsqedknmikus.supabase.co';
 var SUPABASE_KEY='sb_publishable_fViNupy05B0KUJt5gBuXkQ_IB_x1vr1';
 /* =====================================================================
@@ -4622,7 +4646,7 @@ var SUPABASE_KEY='sb_publishable_fViNupy05B0KUJt5gBuXkQ_IB_x1vr1';
 var YOUTUBE_API_KEY='AIzaSyAd5wlVGQ8BP6Vg5DG47P8dtX5j9EmsnCU';
 var LIVEKIT_URL='wss://airpreaching-ea6afhoy.livekit.cloud';
 var AUTH_REDIRECT='https://airpreaching.com/';
-var AP=window.AP, toast=AP.toast;
+var AP=window.AP||{toast:function(){},show:function(){}}, toast=AP.toast;
 function $(id){return document.getElementById(id);}
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ugx(n){return 'UGX '+Number(n||0).toLocaleString('en-US');}
@@ -4842,6 +4866,7 @@ function retryConnection(){
 /* The splash is the screen the page ships with, so there is nothing
    to reclaim here; just arm the fallback from this moment. */
 armBootTimer(8000);
+window.__apBootHandled=true; /* v122: bridge alive, boot timer armed */
 /* ---------------- onboarding gate ------------------------------------- */
 /* A signed-in account must finish onboarding (choose account type, then
    complete the matching registration wizard) before entering the app.
@@ -10446,7 +10471,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v121';
+window.__AP_VERSION='v122';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -27842,7 +27867,7 @@ function ready(){
   /* v121: reveal the finished Chats surface once — wait for the
      real conversation render (generated block is built behind the
      boot), never reveal static/old rows then swap content in. */
-  if(!window.__ap121ChatsRendered&&Date.now()-started<1800)return false;
+  if(!window.__ap121ChatsRendered&&Date.now()-started<1200)return false; /* v122 */
  }
  return true;
 }
@@ -27859,7 +27884,7 @@ function reveal(){
 }
 var iv=setInterval(function(){
  var now=Date.now();
- if((ready()&&now-started>500&&now-lastBurst>250)||now-started>2600){
+ if((ready()&&now-started>350&&now-lastBurst>250)||now-started>1900){ /* v122 */
   clearInterval(iv);reveal();
  }
 },90);

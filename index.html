@@ -10174,7 +10174,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v92';
+window.__AP_VERSION='v93';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23710,6 +23710,192 @@ setInterval(function(){if(!on||document.hidden)return;
 },15000);
 decorate();
 window.__ap92Demo={users:users,setOn:setOn,isOn:function(){return on}};
+})();
+</script>
+<style id="ap93css">
+/* v93 Allan: virtual ACCOUNTS with profile pictures (not just counts).
+   1,000 demo accounts: photo, name, town, role, church, profile page.
+   Photo pool expanded to 180 portraits (90 men + 90 women). */
+#ap93DirBtn{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:10px 14px 2px;padding:13px 15px;border:0;border-radius:18px;background:linear-gradient(135deg,#14532D,#0B6B3A);color:#FFF6D8;font:inherit;text-align:left;cursor:pointer;box-shadow:0 10px 24px rgba(20,60,35,.28)}
+#ap93DirBtn .faces{display:flex;flex:none}
+#ap93DirBtn .faces img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #FFF6D8;margin-left:-9px}
+#ap93DirBtn .faces img:first-child{margin-left:0}
+#ap93DirBtn b{display:block;font-size:15px}
+#ap93DirBtn span{font-size:12.5px;opacity:.88;font-weight:700}
+#ap93DirBtn .go{margin-left:auto;font-size:20px;font-weight:900}
+.ap93-overlay{position:fixed;inset:0;z-index:9996;background:#F7F5EC;display:none;flex-direction:column}
+.ap93-overlay.show{display:flex}
+.ap93-head{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 10px;background:linear-gradient(180deg,#FFFDF4,#F7F5EC)}
+.ap93-head h3{margin:0;font-size:21px;color:#101828}
+.ap93-head p{margin:3px 0 12px;color:#5B6B5E;font-size:13px;font-weight:700;line-height:1.45}
+.ap93-top{display:flex;align-items:center;gap:10px}
+.ap93-back{width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:0 4px 14px rgba(20,40,25,.14);font-size:19px;cursor:pointer;flex:none}
+.ap93-search{width:100%;border:1.5px solid #E3E6D8;border-radius:999px;padding:13px 17px;font:inherit;font-size:15px;background:#fff;outline:none}
+.ap93-search:focus{border-color:#0B6B3A}
+.ap93-chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+.ap93-chips::-webkit-scrollbar{display:none}
+.ap93-chip{flex:none;border:1.5px solid #DCE3D2;background:#fff;color:#33413A;border-radius:999px;padding:8px 14px;font:800 13px inherit;cursor:pointer}
+.ap93-chip.on{background:#14532D;color:#FFF6D8;border-color:#14532D}
+.ap93-list{flex:1;overflow-y:auto;padding:6px 14px calc(24px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.ap93-row{display:flex;align-items:center;gap:13px;width:100%;border:0;background:#fff;border-radius:18px;padding:11px 13px;margin:0 0 9px;font:inherit;text-align:left;cursor:pointer;box-shadow:0 3px 12px rgba(30,50,35,.06)}
+.ap93-ph{position:relative;width:56px;height:56px;border-radius:50%;overflow:hidden;flex:none;background:#EDF6EC}
+.ap93-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ap93-dot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#22C55E;border:2.5px solid #fff;z-index:2}
+.ap93-row .main{flex:1;min-width:0}
+.ap93-row b{display:block;font-size:15.5px;color:#101828;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap93-row small{display:block;color:#5B6B5E;font-size:13px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap93-role{flex:none;background:#EDF6EC;color:#14532D;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:900}
+.ap93-more{width:100%;border:0;border-radius:999px;padding:15px;background:#14532D;color:#FFF6D8;font:900 15px inherit;cursor:pointer;margin-top:4px}
+.ap93-count{color:#5B6B5E;font-size:13px;font-weight:800;padding:8px 2px}
+.ap93-profile{flex:1;overflow-y:auto;padding:0 18px calc(28px + env(safe-area-inset-bottom,0px));text-align:center}
+.ap93-bigph{width:132px;height:132px;border-radius:50%;overflow:hidden;margin:8px auto 12px;border:4px solid #fff;box-shadow:0 14px 34px rgba(20,60,35,.25);background:#EDF6EC}
+.ap93-bigph img{width:100%;height:100%;object-fit:cover;display:block}
+.ap93-profile h2{margin:0;font-size:24px;color:#101828}
+.ap93-sub{color:#5B6B5E;font-weight:800;font-size:14px;margin-top:4px;line-height:1.55}
+.ap93-bio{color:#33413A;font-size:14.5px;line-height:1.6;max-width:440px;margin:14px auto 0}
+.ap93-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;max-width:440px;margin:18px auto 0}
+.ap93-stats div{background:#fff;border-radius:16px;padding:13px 6px;box-shadow:0 3px 12px rgba(30,50,35,.06)}
+.ap93-stats b{display:block;font-size:18px;color:#14532D}
+.ap93-stats span{font-size:11.5px;font-weight:800;color:#5B6B5E}
+.ap93-actions{display:flex;gap:10px;max-width:440px;margin:18px auto 0}
+.ap93-actions button{flex:1;border:0;border-radius:999px;padding:15px;font:900 15px inherit;cursor:pointer}
+.ap93-follow{background:#0B6B3A;color:#fff}
+.ap93-follow.on{background:#EDF6EC;color:#14532D}
+.ap93-msg{background:#fff;color:#14532D;outline:1.5px solid #C9A227}
+.ap93-posts{max-width:440px;margin:20px auto 0;text-align:left}
+.ap93-posts h4{margin:0 0 10px;color:#101828;font-size:16px}
+.ap93-post{background:#fff;border-radius:18px;padding:14px 15px;margin-bottom:9px;box-shadow:0 3px 12px rgba(30,50,35,.06);color:#33413A;font-size:14.5px;line-height:1.55}
+.ap93-post small{color:#8A968C;font-weight:800}
+.ap93-chat{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.ap93-bubble{max-width:78%;padding:11px 14px;border-radius:19px;font-size:14.5px;line-height:1.5;background:#fff;color:#22301F;align-self:flex-start;box-shadow:0 3px 10px rgba(30,50,35,.07)}
+.ap93-bubble.me{background:#E7FFDB;align-self:flex-end}
+.ap93-composer{display:flex;gap:9px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:#F7F5EC}
+.ap93-composer input{flex:1;border:1.5px solid #E3E6D8;border-radius:999px;padding:13px 16px;font:inherit;font-size:15px;background:#fff;outline:none}
+.ap93-composer button{border:0;border-radius:50%;width:48px;height:48px;background:#0B6B3A;color:#fff;font-size:19px;cursor:pointer;flex:none}
+</style>
+<script id="ap93js">
+(function(){
+'use strict';
+var F=['Grace','Mary','Sarah','Esther','Ruth','Faith','Hope','Mercy','Joy','Peace','Agnes','Betty','Caroline','Doreen','Edith','Florence','Gloria','Harriet','Irene','Jane','Kezia','Lydia','Martha','Naomi','Olivia','Priscilla','Rebecca','Susan','Tabitha','Winnie'];
+var M=['Daniel','Peter','John','Paul','David','Joseph','Samuel','Moses','Isaac','Jacob','Aaron','Benjamin','Caleb','Elijah','Emmanuel','Francis','George','Henry','Ivan','James','Kenneth','Luke','Mark','Nathan','Patrick','Robert','Stephen','Timothy','Victor','Andrew'];
+var L=['Nakato','Mugisha','Okello','Namono','Kato','Achieng','Byaruhanga','Nansubuga','Ssemakula','Tumwine','Nabirye','Ochieng','Mutesi','Kiggundu','Auma','Wasswa','Nalwoga','Opio','Babirye','Ssekitto'];
+var TOWNS=['Kampala','Jinja','Mbarara','Gulu','Mbale','Masaka','Entebbe','Lira','Arua','Fort Portal','Wakiso','Mukono'];
+var CHURCHES=['New Life Church','Grace Community Church','Hope Church','Victory Church','Revival Centre','Faith Assembly','Zion Church','Bethel Church','Emmanuel Church','Living Word Church'];
+var ROLES=['Member','Member','Member','Member','Member','Choir','Worship Team','Usher','Intercessor','Youth Leader','Bible Teacher','Elder','Secretary','Pastor','Evangelist','Sunday School Teacher'];
+var BIOS=['Loving God and serving His people. 🙏','Faith, family and fellowship.','Saved by grace, walking in faith.','Prayer changes things.','Here to grow in the Word and encourage others.','Serving in my local church, glory to God!','Blessed to be a blessing.','Trusting God in every season.'];
+var POSTS=['Thank God for today’s service, my heart is full. 🙏','Please keep my family in prayer this week.','“The Lord is my shepherd, I lack nothing.” Psalm 23:1','Excited for the youth revival this Saturday! 🔥','God has been faithful to me and my household.','Join us for Bible study tonight, all are welcome. 📖'];
+function hash(i){var x=(i+1)*2654435761%4294967296;return x/4294967296}
+function account(i){
+ var f=i%2===0,n=Math.floor(i/2);
+ var first=(f?F:M)[n%30],last=L[Math.floor(n/30)%20];
+ var photo=(n%90)+1,variant=Math.floor(i/180)%4;
+ var role=ROLES[Math.floor(hash(i*7+3)*ROLES.length)];
+ if(f&&role==='Youth Leader'&&hash(i)>0.6)role='Women Leader';
+ if(!f&&role==='Youth Leader'&&hash(i)>0.6)role='Men Leader';
+ return{id:i,name:first+' '+last,female:f,role:role,
+  town:TOWNS[Math.floor(hash(i*13+5)*TOWNS.length)],
+  church:CHURCHES[Math.floor(hash(i*17+9)*CHURCHES.length)],
+  img:'assets/avatars/user-'+(f?'f':'m')+'-'+photo+'.jpg',variant:variant,
+  online:hash(i*19+2)<0.61,followers:Math.floor(40+hash(i*23)*4800),
+  following:Math.floor(30+hash(i*29)*600),posts:Math.floor(hash(i*31)*140),
+  bio:BIOS[Math.floor(hash(i*37)*BIOS.length)],joined:['2024','2025','2025','2026'][Math.floor(hash(i*41)*4)]};
+}
+var accounts=[];for(var i=0;i<1000;i++)accounts.push(account(i));
+/* point the v92 comment/demo users at the expanded 180-photo pool too */
+try{if(window.__ap92Demo&&window.__ap92Demo.users)window.__ap92Demo.users.forEach(function(u,j){u.img=accounts[j].img})}catch(e){}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+n}
+function imgStyle(a){return a.variant===1?'transform:scaleX(-1)':a.variant===2?'transform:scale(1.35)':a.variant===3?'transform:scaleX(-1) scale(1.35)':''}
+function demoOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+var followed={};
+var overlay=document.createElement('div');overlay.className='ap93-overlay';overlay.id='ap93Overlay';
+document.body.appendChild(overlay);
+var state={q:'',filter:'All',shown:60};
+var FILTERS=['All','Online','Pastors','Leaders','Members'];
+function matches(a){
+ if(state.filter==='Online'&&!a.online)return false;
+ if(state.filter==='Pastors'&&a.role!=='Pastor'&&a.role!=='Evangelist')return false;
+ if(state.filter==='Leaders'&&['Member','Choir','Usher'].indexOf(a.role)>=0)return false;
+ if(state.filter==='Members'&&a.role!=='Member')return false;
+ if(state.q){var q=state.q.toLowerCase();
+  return (a.name+' '+a.town+' '+a.role+' '+a.church).toLowerCase().indexOf(q)>=0}
+ return true;
+}
+function openDirectory(){
+ var list=accounts.filter(matches);
+ var rows=list.slice(0,state.shown).map(function(a){
+  return '<button class="ap93-row" type="button" data-ap93id="'+a.id+'">'+
+   '<span class="ap93-ph"><img src="'+a.img+'" alt="" loading="lazy" style="'+imgStyle(a)+'">'+(a.online?'<span class="ap93-dot"></span>':'')+'</span>'+
+   '<span class="main"><b>'+esc(a.name)+'<span class="ap92-pill">DEMO</span></b><small>📍 '+esc(a.town)+' • '+esc(a.church)+(a.online?' • Online now':'')+'</small></span>'+
+   '<span class="ap93-role">'+esc(a.role)+'</span></button>'}).join('');
+ overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Close" type="button">‹</button>'+
+  '<div><h3>Virtual Accounts<span class="ap92-pill">DEMO</span></h3><p>1,000 demonstration accounts with profile pictures — not real people. Tap any account to open its profile.</p></div></div>'+
+  '<input class="ap93-search" id="ap93Search" type="search" placeholder="Search name, town, role or church…" value="'+esc(state.q)+'">'+
+  '<div class="ap93-chips">'+FILTERS.map(function(x){return '<button class="ap93-chip'+(state.filter===x?' on':'')+'" type="button" data-ap93filter="'+x+'">'+x+'</button>'}).join('')+'</div></div>'+
+  '<div class="ap93-list"><div class="ap93-count">Showing '+Math.min(state.shown,list.length)+' of '+list.length+' virtual accounts</div>'+rows+
+  (list.length>state.shown?'<button class="ap93-more" id="ap93More" type="button">Show more accounts</button>':'')+'</div>';
+ overlay.classList.add('show');
+ document.getElementById('ap93Close').addEventListener('click',function(){overlay.classList.remove('show')});
+ var s=document.getElementById('ap93Search');
+ s.addEventListener('input',function(){state.q=s.value;state.shown=60;var v=s.value,pos=s.selectionStart;openDirectory();
+  var s2=document.getElementById('ap93Search');s2.focus();try{s2.setSelectionRange(pos,pos)}catch(e){}});
+ overlay.querySelectorAll('[data-ap93filter]').forEach(function(b){b.addEventListener('click',function(){state.filter=b.getAttribute('data-ap93filter');state.shown=60;openDirectory()})});
+ overlay.querySelectorAll('[data-ap93id]').forEach(function(b){b.addEventListener('click',function(){openProfile(accounts[+b.getAttribute('data-ap93id')])})});
+ var more=document.getElementById('ap93More');
+ if(more)more.addEventListener('click',function(){state.shown+=60;openDirectory()});
+}
+function openProfile(a){
+ var isF=!!followed[a.id];
+ var posts=[0,1,2].map(function(k){return '<div class="ap93-post">'+esc(POSTS[(a.id+k*2)%POSTS.length])+'<br><small>❤️ '+fmt(Math.floor(20+hash(a.id+k)*900))+' • '+(k+1)+'d ago • demo</small></div>'}).join('');
+ overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Back" type="button">‹</button>'+
+  '<div><h3>Profile<span class="ap92-pill">DEMO</span></h3><p>Virtual demonstration account — not a real person.</p></div></div></div>'+
+  '<div class="ap93-profile"><div class="ap93-bigph"><img src="'+a.img+'" alt="" style="'+imgStyle(a)+'"></div>'+
+  '<h2>'+esc(a.name)+'</h2><div class="ap93-sub">'+esc(a.role)+' • '+esc(a.church)+'<br>📍 '+esc(a.town)+', Uganda'+(a.online?' • <span style="color:#16A34A">● Online now</span>':'')+'<br>Joined '+a.joined+'</div>'+
+  '<p class="ap93-bio">'+esc(a.bio)+'</p>'+
+  '<div class="ap93-stats"><div><b>'+fmt(a.followers+(isF?1:0))+'</b><span>Followers</span></div><div><b>'+fmt(a.following)+'</b><span>Following</span></div><div><b>'+a.posts+'</b><span>Posts</span></div></div>'+
+  '<div class="ap93-actions"><button class="ap93-follow'+(isF?' on':'')+'" id="ap93Follow" type="button">'+(isF?'✓ Following':'＋ Follow')+'</button>'+
+  '<button class="ap93-msg" id="ap93Message" type="button">💬 Message</button></div>'+
+  '<div class="ap93-posts"><h4>Recent posts</h4>'+posts+'</div></div>';
+ overlay.classList.add('show');
+ document.getElementById('ap93Back').addEventListener('click',openDirectory);
+ document.getElementById('ap93Follow').addEventListener('click',function(){followed[a.id]=!followed[a.id];openProfile(a)});
+ document.getElementById('ap93Message').addEventListener('click',function(){openChat(a)});
+}
+function openChat(a){
+ overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Back" type="button">‹</button>'+
+  '<span class="ap93-ph" style="width:46px;height:46px"><img src="'+a.img+'" alt="" style="'+imgStyle(a)+'"></span>'+
+  '<div><h3 style="font-size:18px">'+esc(a.name)+'<span class="ap92-pill">DEMO</span></h3><p style="margin:0">'+esc(a.role)+' • '+esc(a.town)+(a.online?' • Online now':'')+'</p></div></div></div>'+
+  '<div class="ap93-chat" id="ap93Chat"><div class="ap93-bubble">Praise God! Thank you for visiting my profile. 🙏</div>'+
+  '<div class="ap93-bubble">This is a virtual demonstration account, so replies here are simulated.</div></div>'+
+  '<div class="ap93-composer"><input id="ap93Input" type="text" placeholder="Message '+esc(a.name.split(' ')[0])+'…"><button id="ap93Send" type="button">➤</button></div>';
+ overlay.classList.add('show');
+ document.getElementById('ap93Back').addEventListener('click',function(){openProfile(a)});
+ function send(){var inp=document.getElementById('ap93Input'),v=inp.value.trim();if(!v)return;inp.value='';
+  var chat=document.getElementById('ap93Chat');
+  var b=document.createElement('div');b.className='ap93-bubble me';b.textContent=v;chat.appendChild(b);chat.scrollTop=chat.scrollHeight;
+  setTimeout(function(){var r=document.createElement('div');r.className='ap93-bubble';
+   r.textContent='Amen! Thank you for your message. God bless you. 🙏 (demo reply)';
+   chat.appendChild(r);chat.scrollTop=chat.scrollHeight},900)}
+ document.getElementById('ap93Send').addEventListener('click',send);
+ document.getElementById('ap93Input').addEventListener('keydown',function(e){if(e.key==='Enter')send()});
+}
+function decorate(){
+ var list=document.getElementById('chatList');
+ var existing=document.getElementById('ap93DirBtn');
+ if(!demoOn()){if(existing)existing.remove();return}
+ if(!list||existing)return;
+ var banner=list.querySelector('.ap92-banner');if(!banner)return;
+ var btn=document.createElement('button');btn.id='ap93DirBtn';btn.type='button';
+ btn.innerHTML='<span class="faces">'+[0,1,2,3,4].map(function(k){var a=accounts[k*37+5];return '<img src="'+a.img+'" alt="" style="'+imgStyle(a)+'">'}).join('')+'</span>'+
+  '<span><b>1,000 Virtual Accounts</b><span>Profile pictures • names • towns • roles — tap to view</span></span><span class="go">›</span>';
+ btn.addEventListener('click',function(){state={q:'',filter:'All',shown:60};openDirectory()});
+ banner.insertAdjacentElement('afterend',btn);
+}
+var pending=null;
+new MutationObserver(function(){if(pending)return;pending=setTimeout(function(){pending=null;decorate()},250)})
+ .observe(document.body,{childList:true,subtree:true});
+decorate();
+window.__ap93Accounts={accounts:accounts,openDirectory:openDirectory,openProfile:openProfile};
 })();
 </script>
 </body>

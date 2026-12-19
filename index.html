@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v102';
+window.__AP_VERSION='v103';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -25767,6 +25767,623 @@ new MutationObserver(function(){
 decorate();setTimeout(decorate,1200);setTimeout(decorate,3500);
 window.__ap102={decorate:decorate,singleCounts:singleCounts,dedupeNotifs:dedupeNotifs,
  hideTestReplays:hideTestReplays,applyChurchSearch:applyChurchSearch,fixAvatars:fixAvatars};
+})();
+</script>
+
+<style id="ap103css">
+/* v103 Allan: virtual accounts form a follow chain — Church, Pastor
+   and Personal accounts distributed following each other, with exact
+   follower/following lists and counts, follower activity (liking,
+   commenting, joining services), welcome messages clearing once real
+   messages exist, and chats opening at the newest message. */
+.ap93-stats>div.ap103-stat{cursor:pointer}
+.ap93-stats>div.ap103-stat:active{transform:scale(.97)}
+.ap103-network{max-width:440px;margin:14px auto 0;background:#fff;border-radius:18px;padding:14px 15px;box-shadow:0 3px 12px rgba(30,50,35,.06);text-align:left}
+.ap103-faces{display:flex;align-items:center;margin-bottom:8px}
+.ap103-faces img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #fff;margin-left:-9px;background:#EDF6EC}
+.ap103-faces img:first-child{margin-left:0}
+.ap103-network p{margin:4px 0;color:#33413A;font-size:13.5px;line-height:1.55}
+.ap103-network b{color:#101828}
+.ap103-netbtns{display:flex;gap:9px;margin-top:11px}
+.ap103-netbtns button{flex:1;border:1.5px solid #DCE3D2;background:#F7F5EC;color:#14532D;border-radius:999px;padding:11px 8px;font:900 13.5px inherit;cursor:pointer}
+.ap103-activity{max-width:440px;margin:20px auto 0;text-align:left}
+.ap103-activity h4{margin:0 0 10px;color:#101828;font-size:16px}
+.ap103-act{display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:8px;box-shadow:0 3px 12px rgba(30,50,35,.06);cursor:pointer;border:0;width:100%;font:inherit;text-align:left}
+.ap103-act img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.ap103-act span{flex:1;color:#33413A;font-size:13.5px;line-height:1.45}
+.ap103-act b{color:#101828}
+.ap103-act time{color:#8A968C;font-weight:800;font-size:11.5px;flex:none}
+.ap103-rowcounts{display:block;color:#14532D;font-size:12px;font-weight:800;margin-top:2px}
+#ap103NetCard{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #EEF0E6;border-radius:16px;padding:10px 12px;margin:10px 2px 2px;box-shadow:0 3px 12px rgba(30,50,35,.06)}
+#ap103NetCard img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}
+#ap103NetCard span{flex:1;color:#33413A;font-size:13px;line-height:1.45}
+#ap103NetCard b{color:#101828}
+#ap103NetCard small{display:block;color:#8A968C;font-weight:800;margin-top:1px}
+.ap103-sheet{position:fixed;inset:0;z-index:10000;background:#F7F5EC;display:none;flex-direction:column}
+.ap103-sheet.show{display:flex}
+.ap103-followbtn{flex:none;border:0;border-radius:999px;padding:9px 14px;background:#0B6B3A;color:#fff;font:900 12.5px inherit;cursor:pointer}
+.ap103-followbtn.on{background:#EDF6EC;color:#14532D}
+.ap103-mutual{flex:none;background:#FFF3D6;color:#8A6D1F;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:900}
+.ap103-you{flex:none;background:#14532D;color:#FFF6D8;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:900}
+</style>
+<script id="ap103js">
+(function(){
+'use strict';
+if(window.__ap103)return;
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){n=Math.round(n);return n>=1000?(Math.round(n/100)/10)+'K':''+n}
+function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function h32(a,b,s){var x=Math.imul(a+1,2654435761)^Math.imul(b+1,2246822519)^Math.imul(s+1,3266489917);
+ x^=x>>>15;x=Math.imul(x,2246822519);x^=x>>>13;return (x>>>0)/4294967296}
+function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function allAccounts(){return (window.__ap93Accounts&&window.__ap93Accounts.accounts)||[]}
+function virtualAccounts(){return allAccounts().filter(function(a){return a.id<100000})}
+function realAccount(){return allAccounts().filter(function(a){return a.id===100000})[0]||null}
+function byId(id){return allAccounts().filter(function(a){return a.id===id})[0]||null}
+function typeLabel(a){return a.type==='church'?'⛪ Church':a.type==='pastor'?'✝️ Pastor':'👤 Personal'}
+function imgStyle(a){return a&&a.variant===1?'transform:scaleX(-1)':a&&a.variant===2?'transform:scale(1.35)':a&&a.variant===3?'transform:scaleX(-1) scale(1.35)':''}
+
+/* ---------- the follow chain ---------- */
+var following={},followers={},built=false,realBuilt=false,edges=0,countsDirty=true,lastRealObj=null;
+var userFollows={};
+try{(JSON.parse(localStorage.getItem('ap103-follows')||'[]')||[]).forEach(function(id){userFollows[id]=1})}catch(e){}
+function saveUserFollows(){try{localStorage.setItem('ap103-follows',JSON.stringify(Object.keys(userFollows).map(Number)))}catch(e){}}
+function addEdge(from,to){
+ if(from===to)return;
+ if(!following[from])following[from]={};
+ if(!followers[to])followers[to]={};
+ if(following[from][to])return;
+ following[from][to]=1;followers[to][from]=1;edges++;
+}
+function buildGraph(){
+ if(built)return true;
+ var accts=virtualAccounts();
+ if(accts.length<1000)return false;
+ var pools={church:[],pastor:[],personal:[]},maxLog={church:1,pastor:1,personal:1};
+ accts.forEach(function(a){
+  pools[a.type].push(a);
+  a._baseFollowers=a.followers||0;
+  var l=Math.log(1+a._baseFollowers);if(l>maxLog[a.type])maxLog[a.type]=l;
+ });
+ accts.forEach(function(a){a._pop=Math.log(1+a._baseFollowers)/maxLog[a.type]});
+ var baseDeg={church:56,pastor:88,personal:64};
+ var props={church:[.25,.45,.30],pastor:[.30,.35,.35],personal:[.34,.34,.32]};
+ var types=['church','pastor','personal'];
+ accts.forEach(function(a){
+  var deg=Math.round(baseDeg[a.type]*(0.78+0.44*h32(a.id,999,1)));
+  var quotas=props[a.type].map(function(p){return Math.round(deg*p)});
+  quotas[2]+=deg-quotas[0]-quotas[1]-quotas[2];
+  types.forEach(function(tt,ti){
+   var scored=[],pool=pools[tt];
+   /* score every church/pastor, and a deterministic sample of people,
+      so building the chain stays fast on a phone */
+   var candidates=pool;
+   if(pool.length>260){
+    candidates=[];var seen={},seed=(a.id+1)*2654435761+ti*97;
+    while(candidates.length<260){
+     seed=(Math.imul(seed,1103515245)+12345)>>>0;
+     var ix=seed%pool.length;
+     if(!seen[ix]){seen[ix]=1;candidates.push(pool[ix])}
+    }
+   }
+   candidates.forEach(function(t){
+    if(t.id===a.id)return;
+    var sym=h32(Math.min(a.id,t.id),Math.max(a.id,t.id),11);
+    var dir=h32(a.id,t.id,12);
+    var score=0.42*sym+0.38*dir+0.10*t._pop;
+    if(a.town&&a.town===t.town)score+=0.14;
+    if(a.church&&t.church&&a.church===t.church)score+=0.08;
+    if(a.church&&t.name.indexOf(a.church)===0)score+=0.08;
+    if(t.church&&a.name.indexOf(t.church)===0)score+=0.08;
+    scored.push([score,t.id]);
+   });
+   scored.sort(function(x,y){return y[0]-x[0]});
+   for(var i=0;i<Math.min(quotas[ti],scored.length);i++)addEdge(a.id,scored[i][1]);
+  });
+ });
+ /* a literal chain through every account, so the whole community is
+    connected: each account also follows the next two in the chain */
+ var order=accts.slice().sort(function(x,y){return h32(x.id,777,2)-h32(y.id,777,2)});
+ order.forEach(function(a,i){
+  addEdge(a.id,order[(i+1)%order.length].id);
+  addEdge(a.id,order[(i+2)%order.length].id);
+ });
+ built=true;
+ buildEvents();
+ return true;
+}
+function ensureRealEdges(){
+ if(!built||realBuilt)return;
+ var me=realAccount();if(!me)return;
+ var quotas={church:6,pastor:10,personal:20};
+ ['church','pastor','personal'].forEach(function(tt){
+  var scored=virtualAccounts().filter(function(a){return a.type===tt}).map(function(a){
+   return [h32(a.id,100000,21)+(a.town===me.town?0.15:0),a.id]});
+  scored.sort(function(x,y){return y[0]-x[0]});
+  for(var i=0;i<Math.min(quotas[tt],scored.length);i++)addEdge(scored[i][1],100000);
+ });
+ realBuilt=true;countsDirty=true;
+}
+function youAccount(){
+ return realAccount()||{id:100000,type:'personal',name:'You',role:'Member',town:'Uganda',
+  church:'AirPreaching',img:'assets/avatars/user-m-1.jpg',variant:0,verified:false,online:true};
+}
+function followersList(a){
+ if(!a)return[];
+ var list=Object.keys(followers[a.id]||{}).map(function(id){return byId(+id)}).filter(Boolean);
+ if(a.id!==100000&&userFollows[a.id])list.unshift(youAccount());
+ return sortAccounts(list);
+}
+function followingList(a){
+ if(!a)return[];
+ if(a.id===100000)
+  return sortAccounts(Object.keys(userFollows).map(function(id){return byId(+id)}).filter(Boolean));
+ return sortAccounts(Object.keys(following[a.id]||{}).map(function(id){
+  return +id===100000?youAccount():byId(+id)}).filter(Boolean));
+}
+function sortAccounts(list){
+ var rank={church:0,pastor:1,personal:2};
+ return list.slice().sort(function(x,y){
+  if(x.id===100000)return -1;if(y.id===100000)return 1;
+  return (rank[x.type]-rank[y.type])||((y.online?1:0)-(x.online?1:0))||
+   ((y._baseFollowers||0)-(x._baseFollowers||0))||x.name.localeCompare(y.name)});
+}
+function followerCount(a){
+ if(!a)return 0;
+ var n=Object.keys(followers[a.id]||{}).length;
+ if(a.id!==100000&&userFollows[a.id])n++;
+ return n;
+}
+function followingCount(a){
+ if(!a)return 0;
+ if(a.id===100000)return Object.keys(userFollows).length;
+ return Object.keys(following[a.id]||{}).length;
+}
+function breakdown(list){
+ var b={church:0,pastor:0,personal:0};
+ list.forEach(function(a){if(b[a.type]!=null)b[a.type]++});
+ return b;
+}
+function breakdownText(list){
+ var b=breakdown(list),parts=[];
+ if(b.church)parts.push(b.church+' church'+(b.church===1?'':'es'));
+ if(b.pastor)parts.push(b.pastor+' pastor'+(b.pastor===1?'':'s'));
+ if(b.personal)parts.push(b.personal+' '+(b.personal===1?'person':'people'));
+ return parts.join(' • ');
+}
+function syncCounts(){
+ var me=realAccount();
+ if(!countsDirty&&me===lastRealObj)return;
+ lastRealObj=me;countsDirty=false;
+ allAccounts().forEach(function(a){
+  a.followers=followerCount(a);a.following=followingCount(a);});
+}
+
+/* ---------- follower activity ---------- */
+var events=[],eventIx=0;
+function actionFor(src,tgt,seed){
+ var r=h32(src.id,tgt.id,seed);
+ if(tgt.type==='church'){
+  if(r<0.30)return 'joined the live service at <b>'+esc(tgt.name)+'</b> 🔴';
+  if(r<0.55)return 'liked a post by <b>'+esc(tgt.name)+'</b> ❤️';
+  if(r<0.80)return 'commented “Amen! 🙏” on <b>'+esc(tgt.name)+'</b>';
+  return 'started following <b>'+esc(tgt.name)+'</b> ⛪';
+ }
+ if(tgt.type==='pastor'){
+  if(r<0.28)return 'joined <b>'+esc(tgt.name)+'</b>’s live teaching 🔴';
+  if(r<0.53)return 'liked a devotional by <b>'+esc(tgt.name)+'</b> ❤️';
+  if(r<0.78)return 'commented on <b>'+esc(tgt.name)+'</b>’s post 🙏';
+  return 'started following <b>'+esc(tgt.name)+'</b> ✝️';
+ }
+ if(r<0.35)return 'liked <b>'+esc(tgt.name)+'</b>’s post ❤️';
+ if(r<0.65)return 'commented on <b>'+esc(tgt.name)+'</b>’s post 🙏';
+ if(r<0.85)return 'joined a service with <b>'+esc(tgt.name)+'</b> 🙏';
+ return 'started following <b>'+esc(tgt.name)+'</b>';
+}
+function buildEvents(){
+ events=[];
+ var accts=virtualAccounts();
+ for(var i=0;i<accts.length&&events.length<72;i+=13){
+  var src=accts[i],targets=Object.keys(following[src.id]||{});
+  if(!targets.length)continue;
+  var tgt=byId(+targets[Math.floor(h32(src.id,555,3)*targets.length)]);
+  if(!tgt||tgt.id===100000)continue;
+  events.push({a:src,text:'<b>'+esc(src.name)+'</b> '+actionFor(src,tgt,31),
+   when:['now','4m ago','12m ago','38m ago','1h ago','3h ago'][events.length%6]});
+ }
+}
+function profileActivity(a){
+ var list=followersList(a).filter(function(x){return x.id!==100000});
+ list=list.slice().sort(function(x,y){return h32(x.id,a.id,41)-h32(y.id,a.id,41)}).slice(0,4);
+ var times=['12m ago','1h ago','3h ago','Yesterday'];
+ return list.map(function(src,i){
+  return {a:src,text:'<b>'+esc(src.name)+'</b> '+actionFor(src,a,43+i),when:times[i]}});
+}
+
+/* ---------- followers / following sheet ---------- */
+var sheet=document.createElement('div');
+sheet.className='ap103-sheet';sheet.id='ap103Sheet';
+document.body.appendChild(sheet);
+var listState={account:null,kind:'followers',filter:'All',q:'',shown:60};
+var currentProfileId=null,syncingFollow=false;
+function openList(a,kind){
+ if(!a)return;
+ listState={account:a,kind:kind,filter:'All',q:'',shown:60};
+ renderList();
+ sheet.classList.add('show');
+}
+function closeList(){sheet.classList.remove('show')}
+function renderList(){
+ var a=listState.account;if(!a)return;
+ var full=listState.kind==='followers'?followersList(a):followingList(a);
+ var list=full.filter(function(x){
+  if(listState.filter==='Churches'&&x.type!=='church')return false;
+  if(listState.filter==='Pastors'&&x.type!=='pastor')return false;
+  if(listState.filter==='Personal'&&x.type!=='personal')return false;
+  if(listState.q){
+   var q=listState.q.toLowerCase();
+   return (x.name+' '+x.town+' '+x.role+' '+x.church+' '+x.type).toLowerCase().indexOf(q)>=0;
+  }
+  return true;
+ });
+ var title=listState.kind==='followers'?'Followers':'Following';
+ var rows=list.slice(0,listState.shown).map(function(x){
+  var mutual=x.id!==100000&&a.id!==100000&&following[a.id]&&following[a.id][x.id]&&
+   following[x.id]&&following[x.id][a.id];
+  var btn=x.id===100000?'<span class="ap103-you">You</span>':
+   '<button type="button" class="ap103-followbtn'+(userFollows[x.id]?' on':'')+
+   '" data-ap103follow="'+x.id+'">'+(userFollows[x.id]?'✓ Following':'＋ Follow')+'</button>';
+  return '<div class="ap93-row" role="button" tabindex="0" data-ap103open="'+x.id+'">'+
+   '<span class="ap93-ph"><img src="'+x.img+'" alt="" loading="lazy" style="'+imgStyle(x)+'">'+
+   (x.online?'<span class="ap93-dot"></span>':'')+'</span>'+
+   '<span class="main"><b>'+esc(x.name)+(x.verified?' <span style="color:#C9A227">✔</span>':'')+'</b>'+
+   '<small>'+typeLabel(x)+' • 📍 '+esc(x.town)+' • '+esc(x.church)+'</small>'+
+   '<span class="ap103-rowcounts">'+fmt(followerCount(x))+' followers • '+fmt(followingCount(x))+' following</span></span>'+
+   (mutual?'<span class="ap103-mutual">Mutual</span>':'')+btn+'</div>';
+ }).join('');
+ sheet.innerHTML='<div class="ap93-head"><div class="ap93-top">'+
+  '<button class="ap93-back" id="ap103Close" type="button">‹</button>'+
+  '<div><h3>'+title+'</h3><p>'+esc(a.name)+' • '+full.length+' '+title.toLowerCase()+
+  (full.length?' • '+breakdownText(full):'')+'</p></div></div>'+
+  '<input class="ap93-search" id="ap103Search" type="search" placeholder="Search name, town, role or church…" value="'+esc(listState.q)+'">'+
+  '<div class="ap93-chips">'+['All','Churches','Pastors','Personal'].map(function(x){
+   return '<button class="ap93-chip'+(listState.filter===x?' on':'')+'" type="button" data-ap103filter="'+x+'">'+x+'</button>'}).join('')+
+  '</div></div>'+
+  '<div class="ap93-list"><div class="ap93-count">Showing '+Math.min(listState.shown,list.length)+' of '+list.length+
+  (list.length!==full.length?' (filtered from '+full.length+')':'')+'</div>'+rows+
+  (list.length>listState.shown?'<button class="ap93-more" id="ap103More" type="button">Show more</button>':'')+'</div>';
+ $('ap103Close').addEventListener('click',closeList);
+ var s=$('ap103Search');
+ s.addEventListener('input',function(){
+  listState.q=s.value;listState.shown=60;var pos=s.selectionStart;renderList();
+  var s2=$('ap103Search');s2.focus();try{s2.setSelectionRange(pos,pos)}catch(e){}});
+ sheet.querySelectorAll('[data-ap103filter]').forEach(function(b){
+  b.addEventListener('click',function(){
+   listState.filter=b.getAttribute('data-ap103filter');listState.shown=60;renderList()})});
+ sheet.querySelectorAll('[data-ap103follow]').forEach(function(b){
+  b.addEventListener('click',function(e){
+   e.stopPropagation();toggleUserFollow(+b.getAttribute('data-ap103follow'));renderList();})});
+ sheet.querySelectorAll('[data-ap103open]').forEach(function(r){
+  r.addEventListener('click',function(){
+   var id=+r.getAttribute('data-ap103open'),target=byId(id);
+   if(!target)return;
+   closeList();currentProfileId=id;
+   if(window.__ap93Accounts)__ap93Accounts.openProfile(target);
+   setTimeout(decorate,60);
+  })});
+ var more=$('ap103More');
+ if(more)more.addEventListener('click',function(){listState.shown+=60;renderList()});
+}
+function toggleUserFollow(id){
+ if(id===100000)return;
+ if(userFollows[id])delete userFollows[id];else userFollows[id]=1;
+ saveUserFollows();countsDirty=true;syncCounts();
+ var target=byId(id);
+ if(target&&window.toast)
+  toast(userFollows[id]?'Following '+target.name+' ✓':'Unfollowed '+target.name);
+ if(userFollows[id]&&target)
+  events.unshift({a:youAccount(),text:'<b>You</b> started following <b>'+esc(target.name)+'</b>',when:'now'});
+ /* keep the profile Follow button behind the sheet in sync */
+ var btn=$('ap93Follow'),prof=currentProfileAccount();
+ if(btn&&prof&&prof.id===id){
+  var isF=/Following/.test(btn.textContent);
+  if(isF!==!!userFollows[id]){syncingFollow=true;btn.click();syncingFollow=false;}
+ }
+ setTimeout(decorate,60);
+}
+
+/* ---------- profile decoration ---------- */
+function currentProfileAccount(){
+ var overlay=$('ap93Overlay');
+ if(!overlay||!overlay.querySelector('.ap93-profile'))return null;
+ if(currentProfileId!=null){
+  var cur=byId(currentProfileId);
+  var h2=overlay.querySelector('.ap93-profile h2');
+  if(cur&&h2&&norm(h2.textContent.replace('✔',''))===norm(cur.name))return cur;
+ }
+ var h=overlay.querySelector('.ap93-profile h2');
+ if(!h)return null;
+ var name=norm(h.textContent.replace('✔',''));
+ var matches=allAccounts().filter(function(a){return norm(a.name)===name});
+ return matches.length?matches[0]:null;
+}
+function decorateProfile(){
+ var overlay=$('ap93Overlay');
+ if(!overlay||!overlay.querySelector('.ap93-profile'))return;
+ var a=currentProfileAccount();if(!a)return;
+ currentProfileId=a.id;
+ /* sync Follow button with the persisted follow state */
+ var btn=$('ap93Follow');
+ if(btn&&a.id!==100000){
+  var isF=/Following/.test(btn.textContent);
+  if(isF!==!!userFollows[a.id]){
+   syncingFollow=true;btn.click();syncingFollow=false;return;
+  }
+ }
+ var stats=overlay.querySelectorAll('.ap93-stats > div');
+ if(stats.length>=2){
+  var fCount=followerCount(a),gCount=followingCount(a);
+  stats[0].classList.add('ap103-stat');stats[0].setAttribute('data-ap103stat','followers');
+  stats[1].classList.add('ap103-stat');stats[1].setAttribute('data-ap103stat','following');
+  var b0=stats[0].querySelector('b'),b1=stats[1].querySelector('b');
+  if(b0&&b0.textContent!==fmt(fCount))b0.textContent=fmt(fCount);
+  if(b1&&b1.textContent!==fmt(gCount))b1.textContent=fmt(gCount);
+  var old=overlay.querySelector('.ap103-network');
+  if(old&&old.getAttribute('data-ap103profile')===String(a.id)){
+   var nb=old.querySelectorAll('[data-ap103stat]');
+   if(nb[0])nb[0].textContent='Followers • '+fCount;
+   if(nb[1])nb[1].textContent='Following • '+gCount;
+  }
+  if(!old||old.getAttribute('data-ap103profile')!==String(a.id)){
+   var fList=followersList(a),gList=followingList(a);
+   if(old)old.remove();
+   var faces=fList.slice(0,5).map(function(x){
+    return '<img src="'+x.img+'" alt="" loading="lazy" style="'+imgStyle(x)+'">'}).join('');
+   var names=fList.slice(0,2).map(function(x){return '<b>'+esc(x.name)+'</b>'}).join(', ');
+   var net=document.createElement('div');
+   net.className='ap103-network';net.setAttribute('data-ap103profile',a.id);
+   net.innerHTML=(faces?'<div class="ap103-faces">'+faces+'</div>':'')+
+    '<p>'+(fList.length?'Followed by '+names+(fList.length>2?' and '+(fList.length-2)+' others':'')+
+      (breakdownText(fList)?' — '+breakdownText(fList):''):'No followers yet.')+'</p>'+
+    '<p>Following '+(gList.length?breakdownText(gList):'no accounts yet')+'.</p>'+
+    '<div class="ap103-netbtns">'+
+    '<button type="button" data-ap103stat="followers">Followers • '+fList.length+'</button>'+
+    '<button type="button" data-ap103stat="following">Following • '+gList.length+'</button></div>';
+   var statsEl=overlay.querySelector('.ap93-stats');
+   statsEl.insertAdjacentElement('afterend',net);
+  }
+  var oldAct=overlay.querySelector('.ap103-activity');
+  if(!oldAct||oldAct.getAttribute('data-ap103profile')!==String(a.id)){
+   if(oldAct)oldAct.remove();
+   var acts=profileActivity(a);
+   if(acts.length){
+    var box=document.createElement('div');
+    box.className='ap103-activity';box.setAttribute('data-ap103profile',a.id);
+    box.innerHTML='<h4>Follower activity</h4>'+acts.map(function(ev){
+     return '<button type="button" class="ap103-act" data-ap103open="'+ev.a.id+'">'+
+      '<img src="'+ev.a.img+'" alt="" loading="lazy" style="'+imgStyle(ev.a)+'">'+
+      '<span>'+ev.text+'</span><time>'+ev.when+'</time></button>'}).join('');
+    var posts=overlay.querySelector('.ap93-posts');
+    if(posts)posts.insertAdjacentElement('beforebegin',box);
+    else overlay.querySelector('.ap93-profile').appendChild(box);
+    box.querySelectorAll('[data-ap103open]').forEach(function(r){
+     r.addEventListener('click',function(){
+      var id=+r.getAttribute('data-ap103open'),target=byId(id);
+      if(target){currentProfileId=id;__ap93Accounts.openProfile(target);setTimeout(decorate,60)}})});
+   }
+  }
+ }
+}
+
+/* ---------- directory decoration ---------- */
+function decorateDirectory(){
+ var overlay=$('ap93Overlay');
+ if(!overlay||!overlay.classList.contains('show'))return;
+ var head=overlay.querySelector('.ap93-head p');
+ if(head&&overlay.querySelector('.ap93-chips')&&
+    head.textContent.indexOf('following each other')<0)
+  head.textContent='Church, Pastor and Personal accounts following each other — tap to open.';
+ var chips=overlay.querySelector('.ap93-chips');
+ if(chips&&events.length&&!$('ap103NetCard')){
+  var card=document.createElement('div');card.id='ap103NetCard';
+  chips.insertAdjacentElement('afterend',card);
+  paintNetCard();
+ }
+ overlay.querySelectorAll('[data-ap93id]').forEach(function(row){
+  var a=byId(+row.getAttribute('data-ap93id'));if(!a)return;
+  var main=row.querySelector('.main');if(!main)return;
+  var line=main.querySelector('.ap103-rowcounts');
+  var text=fmt(followerCount(a))+' followers • '+fmt(followingCount(a))+' following';
+  if(!line){
+   line=document.createElement('span');line.className='ap103-rowcounts';
+   main.appendChild(line);
+  }
+  if(line.textContent!==text)line.textContent=text;
+ });
+ var btn=$('ap93DirBtn');
+ if(btn){
+  var total=allAccounts().length;
+  btn.querySelectorAll('span').forEach(function(sp){
+   if(/connected accounts|members • Church|People • towns/.test(sp.textContent)){
+    var label=total.toLocaleString()+' connected accounts • Church, Pastor and Personal';
+    if(sp.textContent!==label)sp.textContent=label;
+   }});
+ }
+}
+function paintNetCard(){
+ var card=$('ap103NetCard');if(!card||!events.length)return;
+ var ev=events[eventIx%events.length];
+ card.innerHTML='<img src="'+ev.a.img+'" alt="" style="'+imgStyle(ev.a)+'">'+
+  '<span>'+ev.text+'<small>Community activity • '+ev.when+'</small></span>';
+}
+
+/* ---------- counts elsewhere ---------- */
+function decorateCounts(){
+ var nameMap={};
+ virtualAccounts().forEach(function(x){
+  var k=norm(x.name);if(!nameMap[k])nameMap[k]=x;else nameMap[k]=null;});
+ document.querySelectorAll('.ap101-church').forEach(function(row){
+  var b=row.querySelector('b');if(!b)return;
+  var a=nameMap[norm(b.textContent.replace('✔',''))];
+  if(!a)return;
+  var small=row.querySelector('small');
+  if(small){
+   var text=fmt(followerCount(a))+' followers • '+a.town+', Uganda';
+   if(small.textContent!==text)small.textContent=text;
+  }
+ });
+ var sub=$('ap84Sub'),head=$('chatHeadName');
+ if(sub&&head&&/followers/.test(sub.textContent)){
+  var a2=nameMap[norm(head.textContent)];
+  if(a2){
+   var label=(a2.type==='church'?'Official church channel':'Pastor channel')+
+    ' • '+fmt(followerCount(a2))+' followers';
+   if(sub.textContent!==label)sub.textContent=label;
+  }
+ }
+}
+
+/* ---------- welcome clears + chats open at newest ---------- */
+var openUntil=0,lastPrivate=false;
+function scrollChatBottom(){
+ var sc=$('chatScroll');if(!sc)return;
+ requestAnimationFrame(function(){sc.scrollTop=sc.scrollHeight});
+ setTimeout(function(){sc.scrollTop=sc.scrollHeight},140);
+ setTimeout(function(){sc.scrollTop=sc.scrollHeight},520);
+}
+function welcomeAndScroll(){
+ /* channel welcome card disappears once posts exist */
+ var posts=$('ap84Posts');
+ if(posts&&posts.querySelector('.ap84-post')){
+  posts.querySelectorAll('.ap84-empty').forEach(function(el){el.remove()});
+ }
+ /* empty-chat welcome disappears once messages exist */
+ var real=$('realMsgs'),scroll=$('chatScroll');
+ if(scroll){
+  var hasMsgs=!!scroll.querySelector('.msg:not([style*="display: none"]), #chatNew .msg');
+  if(real&&real.querySelector('.msg'))hasMsgs=true;
+  if(hasMsgs)scroll.querySelectorAll('.emptychat').forEach(function(el){el.remove()});
+ }
+ /* virtual-account chat welcome disappears once you message */
+ var vchat=$('ap93Chat');
+ if(vchat){
+  if(vchat.querySelector('.ap93-bubble.me')){
+   var first=vchat.querySelector('.ap93-bubble:not(.me)');
+   if(first&&/Praise God|Welcome|God bless you\. Choose/.test(first.textContent))first.remove();
+  }
+  if(!vchat.dataset.ap103scrolled){
+   vchat.dataset.ap103scrolled='1';vchat.scrollTop=vchat.scrollHeight;
+  }
+ }
+ /* guided pastoral welcome disappears once answers/messages exist */
+ document.querySelectorAll('.pa-thread').forEach(function(thread){
+  if(thread.querySelector('.pa-msg.me')){
+   var first=thread.querySelector('.pa-msg.them');
+   if(first&&/welcome|how can i|how can we/i.test(first.textContent))first.remove();
+  }
+  thread.scrollTop=thread.scrollHeight;
+ });
+ /* private chat opens at the newest message (bottom), not the top */
+ var sec=$('s-churchchat');
+ var isPrivate=!!(sec&&sec.classList.contains('active')&&!sec.classList.contains('ap84-channel'));
+ if(isPrivate&&!lastPrivate){openUntil=Date.now()+3200;scrollChatBottom();}
+ lastPrivate=isPrivate;
+ if(isPrivate&&Date.now()<openUntil)scrollChatBottom();
+}
+document.addEventListener('click',function(e){
+ if(!e.target.closest)return;
+ if(e.target.closest('[data-open-chat],.chatrow,[data-conv-id]')){
+  openUntil=Date.now()+3200;setTimeout(scrollChatBottom,80);
+ }
+ var row=e.target.closest('[data-ap93id]');
+ if(row)currentProfileId=+row.getAttribute('data-ap93id');
+ var stat=e.target.closest('[data-ap103stat]');
+ if(stat){
+  var a=currentProfileAccount();
+  if(a)openList(a,stat.getAttribute('data-ap103stat'));
+  return;
+ }
+ var follow=e.target.closest('#ap93Follow');
+ if(follow&&!syncingFollow){
+  var prof=currentProfileAccount();
+  if(prof&&prof.id!==100000){
+   if(/Following/.test(follow.textContent))delete userFollows[prof.id];
+   else userFollows[prof.id]=1;
+   saveUserFollows();countsDirty=true;syncCounts();
+   setTimeout(decorate,80);
+  }
+ }
+},true);
+document.addEventListener('load',function(e){
+ if(Date.now()<openUntil&&e.target&&e.target.closest&&e.target.closest('#chatScroll'))
+  scrollChatBottom();
+},true);
+
+/* ---------- live follower activity ---------- */
+var tickCount=0;
+setInterval(function(){
+ if(document.hidden||!built||!communityOn())return;
+ tickCount++;
+ var overlay=$('ap93Overlay');
+ if(overlay&&overlay.classList.contains('show')&&$('ap103NetCard')){
+  eventIx++;paintNetCard();
+ }
+ if(tickCount%2===0){
+  var live=$('s-livefeed'),box=$('ap94LiveBox');
+  if(live&&box&&live.classList.contains('active')){
+   var churches=virtualAccounts().filter(function(a){return a.type==='church'});
+   var church=churches[Math.floor(Math.random()*churches.length)];
+   var fans=followersList(church).filter(function(x){return x.id!==100000&&x.online});
+   if(fans.length){
+    var fan=fans[Math.floor(Math.random()*fans.length)];
+    var d=document.createElement('div');d.className='ap94-livec';
+    d.innerHTML='<img src="'+fan.img+'" alt="" style="'+imgStyle(fan)+'"><span><b>'+
+     esc(fan.name)+' • '+esc(fan.town)+'</b>'+
+     esc(['Joined the service 🙏','Amen! 🙏','Watching with my family 🙏','Glory to God! 🔥'][tickCount%4])+'</span>';
+    box.appendChild(d);
+    while(box.children.length>4)box.firstChild.remove();
+    setTimeout(function(){if(d.parentNode)d.remove()},9000);
+   }
+  }
+ }
+},14000);
+
+/* ---------- keep applied ---------- */
+var pending=null,busy=false;
+function decorate(){
+ if(busy)return;busy=true;
+ try{
+  if(buildGraph()){
+   ensureRealEdges();syncCounts();
+   decorateProfile();decorateDirectory();decorateCounts();
+  }
+  welcomeAndScroll();
+ }catch(e){}
+ busy=false;
+}
+new MutationObserver(function(){
+ if(pending||busy)return;
+ pending=setTimeout(function(){pending=null;decorate()},250);
+}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+decorate();setTimeout(decorate,900);setTimeout(decorate,2600);
+window.__ap103={decorate:decorate,openList:openList,
+ followersOf:function(id){var a=byId(id);return a?followersList(a):[]},
+ followingOf:function(id){var a=byId(id);return a?followingList(a):[]},
+ stats:function(){
+  var accts=virtualAccounts(),byType={church:0,pastor:0,personal:0};
+  var minF=1e9,maxF=0,churchEdges=0;
+  accts.forEach(function(a){
+   byType[a.type]++;
+   var f=followerCount(a);if(f<minF)minF=f;if(f>maxF)maxF=f;
+   followingList(a).forEach(function(t){if(t.type==='church')churchEdges++});
+  });
+  return {accounts:accts.length,byType:byType,edges:edges,
+   avgFollowers:Math.round(edges/Math.max(1,accts.length)),
+   minFollowers:minF,maxFollowers:maxF,churchFollowEdges:churchEdges,
+   everyAccountFollowsChurches:accts.every(function(a){
+    return followingList(a).some(function(t){return t.type==='church'})})};
+ }};
 })();
 </script>
 </body>

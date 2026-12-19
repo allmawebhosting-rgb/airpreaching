@@ -10174,7 +10174,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v96';
+window.__AP_VERSION='v97';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23788,21 +23788,49 @@ var ROLES=['Member','Member','Member','Member','Member','Choir','Worship Team','
 var BIOS=['Loving God and serving His people. 🙏','Faith, family and fellowship.','Saved by grace, walking in faith.','Prayer changes things.','Here to grow in the Word and encourage others.','Serving in my local church, glory to God!','Blessed to be a blessing.','Trusting God in every season.'];
 var POSTS=['Thank God for today’s service, my heart is full. 🙏','Please keep my family in prayer this week.','“The Lord is my shepherd, I lack nothing.” Psalm 23:1','Excited for the youth revival this Saturday! 🔥','God has been faithful to me and my household.','Join us for Bible study tonight, all are welcome. 📖'];
 function hash(i){var x=(i+1)*2654435761%4294967296;return x/4294967296}
+var CHURCH_PRE=['New Life','Grace Community','Hope','Victory','Revival','Faith','Zion','Bethel','Emmanuel','Living Word','Cornerstone','Harvest','Glory','Covenant','Pentecostal','Agape','Shalom','Kingdom','Anointed','Miracle'];
+var CHURCH_SUF=['Church','Church','Centre','Assembly','Fellowship','Ministries'];
+var PASTOR_TITLES=['Senior Pastor','Pastor','Associate Pastor','Pastor','Evangelist'];
 function account(i){
+ /* v97 Allan: exactly three account types — Church, Pastor, Personal.
+    ~100 Church, ~200 Pastor, ~700 Personal of the 1,000. */
  var f=i%2===0,n=Math.floor(i/2);
  var first=(f?F:M)[n%30],last=L[Math.floor(n/30)%20];
  var photo=(n%90)+1,variant=Math.floor(i/180)%4;
- var role=ROLES[Math.floor(hash(i*7+3)*ROLES.length)];
- if(f&&role==='Youth Leader'&&hash(i)>0.6)role='Women Leader';
- if(!f&&role==='Youth Leader'&&hash(i)>0.6)role='Men Leader';
- return{id:i,name:first+' '+last,female:f,role:role,
-  town:TOWNS[Math.floor(hash(i*13+5)*TOWNS.length)],
-  church:CHURCHES[Math.floor(hash(i*17+9)*CHURCHES.length)],
-  img:'assets/avatars/user-'+(f?'f':'m')+'-'+photo+'.jpg',variant:variant,
-  online:hash(i*19+2)<0.61,followers:Math.floor(40+hash(i*23)*4800),
+ var town=TOWNS[Math.floor(hash(i*13+5)*TOWNS.length)];
+ var church=CHURCHES[Math.floor(hash(i*17+9)*CHURCHES.length)];
+ var h=hash(i*43+7);
+ var type=h<0.10?'church':(h<0.30?'pastor':'personal');
+ var role,name,img,bio,followers;
+ if(type==='church'){
+  name=CHURCH_PRE[Math.floor(hash(i*53)*CHURCH_PRE.length)]+' '+CHURCH_SUF[Math.floor(hash(i*59)*CHURCH_SUF.length)]+' '+town;
+  role='Church Account';church=name;
+  img='assets/avatars/church-'+(1+Math.floor(hash(i*61)*18))+'.jpg';variant=0;
+  bio='Official church channel — services, sermons, events and prayer. All are welcome. ⛪';
+  followers=Math.floor(800+hash(i*23)*48000);
+ }else if(type==='pastor'){
+  name='Pastor '+first+' '+last;
+  role=PASTOR_TITLES[Math.floor(hash(i*67)*PASTOR_TITLES.length)];
+  img='assets/avatars/user-'+(f?'f':'m')+'-'+photo+'.jpg';
+  bio='Pastor at '+church+', '+town+'. Teaching the Word and praying with God’s people. 🙏';
+  followers=Math.floor(400+hash(i*23)*24000);
+ }else{
+  name=first+' '+last;
+  role=ROLES[Math.floor(hash(i*7+3)*ROLES.length)];
+  if(role==='Pastor'||role==='Evangelist')role='Bible Teacher';
+  if(f&&role==='Youth Leader'&&hash(i)>0.6)role='Women Leader';
+  if(!f&&role==='Youth Leader'&&hash(i)>0.6)role='Men Leader';
+  img='assets/avatars/user-'+(f?'f':'m')+'-'+photo+'.jpg';
+  bio=BIOS[Math.floor(hash(i*37)*BIOS.length)];
+  followers=Math.floor(40+hash(i*23)*4800);
+ }
+ return{id:i,type:type,name:name,female:f,role:role,town:town,church:church,
+  img:img,variant:variant,verified:type!=='personal',
+  online:hash(i*19+2)<0.61,followers:followers,
   following:Math.floor(30+hash(i*29)*600),posts:Math.floor(hash(i*31)*140),
-  bio:BIOS[Math.floor(hash(i*37)*BIOS.length)],joined:['2024','2025','2025','2026'][Math.floor(hash(i*41)*4)]};
+  bio:bio,joined:['2024','2025','2025','2026'][Math.floor(hash(i*41)*4)]};
 }
+function typeLabel(a){return a.type==='church'?'⛪ Church':a.type==='pastor'?'✝️ Pastor':'👤 Personal'}
 var accounts=[];for(var i=0;i<1000;i++)accounts.push(account(i));
 /* point the v92 comment/demo users at the expanded 180-photo pool too */
 try{if(window.__ap92Demo&&window.__ap92Demo.users)window.__ap92Demo.users.forEach(function(u,j){u.img=accounts[j].img})}catch(e){}
@@ -23814,14 +23842,14 @@ var followed={};
 var overlay=document.createElement('div');overlay.className='ap93-overlay';overlay.id='ap93Overlay';
 document.body.appendChild(overlay);
 var state={q:'',filter:'All',shown:60};
-var FILTERS=['All','Online','Pastors','Leaders','Members'];
+var FILTERS=['All','Churches','Pastors','Personal','Online'];
 function matches(a){
  if(state.filter==='Online'&&!a.online)return false;
- if(state.filter==='Pastors'&&a.role!=='Pastor'&&a.role!=='Evangelist')return false;
- if(state.filter==='Leaders'&&['Member','Choir','Usher'].indexOf(a.role)>=0)return false;
- if(state.filter==='Members'&&a.role!=='Member')return false;
+ if(state.filter==='Churches'&&a.type!=='church')return false;
+ if(state.filter==='Pastors'&&a.type!=='pastor')return false;
+ if(state.filter==='Personal'&&a.type!=='personal')return false;
  if(state.q){var q=state.q.toLowerCase();
-  return (a.name+' '+a.town+' '+a.role+' '+a.church).toLowerCase().indexOf(q)>=0}
+  return (a.name+' '+a.town+' '+a.role+' '+a.church+' '+a.type).toLowerCase().indexOf(q)>=0}
  return true;
 }
 function openDirectory(){
@@ -23830,9 +23858,9 @@ function openDirectory(){
   return '<button class="ap93-row" type="button" data-ap93id="'+a.id+'">'+
    '<span class="ap93-ph"><img src="'+a.img+'" alt="" loading="lazy" style="'+imgStyle(a)+'">'+(a.online?'<span class="ap93-dot"></span>':'')+'</span>'+
    '<span class="main"><b>'+esc(a.name)+'</b><small>📍 '+esc(a.town)+' • '+esc(a.church)+(a.online?' • Online now':'')+'</small></span>'+
-   '<span class="ap93-role">'+esc(a.role)+'</span></button>'}).join('');
+    '<span class="ap93-role">'+typeLabel(a)+'</span></button>'}).join('');
  overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Close" type="button">‹</button>'+
-  '<div><h3>Community Members</h3><p>Tap any member to open their profile.</p></div></div>'+
+  '<div><h3>Community Members</h3><p>Church, Pastor and Personal accounts — tap to open.</p></div></div>'+
   '<input class="ap93-search" id="ap93Search" type="search" placeholder="Search name, town, role or church…" value="'+esc(state.q)+'">'+
   '<div class="ap93-chips">'+FILTERS.map(function(x){return '<button class="ap93-chip'+(state.filter===x?' on':'')+'" type="button" data-ap93filter="'+x+'">'+x+'</button>'}).join('')+'</div></div>'+
   '<div class="ap93-list"><div class="ap93-count">Showing '+Math.min(state.shown,list.length)+' of '+list.length+' members</div>'+rows+
@@ -23851,14 +23879,14 @@ function openProfile(a){
  var isF=!!followed[a.id];
  var posts=[0,1,2].map(function(k){return '<div class="ap93-post">'+esc(POSTS[(a.id+k*2)%POSTS.length])+'<br><small>❤️ '+fmt(Math.floor(20+hash(a.id+k)*900))+' • '+(k+1)+'d ago</small></div>'}).join('');
  overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Back" type="button">‹</button>'+
-  '<div><h3>Profile</h3><p>AirPreaching community member.</p></div></div></div>'+
+  '<div><h3>'+typeLabel(a)+' Account</h3><p>'+(a.type==='church'?'Official church channel — only the church admin posts here.':a.type==='pastor'?'Pastor channel — only the pastor posts here.':'Personal account.')+'</p></div></div></div>'+
   '<div class="ap93-profile"><div class="ap93-bigph"><img src="'+a.img+'" alt="" style="'+imgStyle(a)+'"></div>'+
-  '<h2>'+esc(a.name)+'</h2><div class="ap93-sub">'+esc(a.role)+' • '+esc(a.church)+'<br>📍 '+esc(a.town)+', Uganda'+(a.online?' • <span style="color:#16A34A">● Online now</span>':'')+'<br>Joined '+a.joined+'</div>'+
+   '<h2>'+esc(a.name)+(a.verified?' <span style="color:#C9A227">✔</span>':'')+'</h2><div class="ap93-sub">'+esc(a.role)+(a.type==='church'?'':' • '+esc(a.church))+'<br>📍 '+esc(a.town)+', Uganda'+(a.online?' • <span style="color:#16A34A">● Online now</span>':'')+'<br>Joined '+a.joined+'</div>'+
   '<p class="ap93-bio">'+esc(a.bio)+'</p>'+
   '<div class="ap93-stats"><div><b>'+fmt(a.followers+(isF?1:0))+'</b><span>Followers</span></div><div><b>'+fmt(a.following)+'</b><span>Following</span></div><div><b>'+a.posts+'</b><span>Posts</span></div></div>'+
   '<div class="ap93-actions"><button class="ap93-follow'+(isF?' on':'')+'" id="ap93Follow" type="button">'+(isF?'✓ Following':'＋ Follow')+'</button>'+
-  '<button class="ap93-msg" id="ap93Message" type="button">💬 Message</button></div>'+
-  '<div class="ap93-posts"><h4>Recent posts</h4>'+posts+'</div></div>';
+   '<button class="ap93-msg" id="ap93Message" type="button">'+(a.type==='church'?'✉️ Write to Church':a.type==='pastor'?'✉️ Write to Pastor':'💬 Message')+'</button></div>'+
+   '<div class="ap93-posts"><h4>'+(a.type==='personal'?'Recent posts':'Channel posts')+'</h4>'+posts+'</div></div>';
  overlay.classList.add('show');
  document.getElementById('ap93Back').addEventListener('click',openDirectory);
  document.getElementById('ap93Follow').addEventListener('click',function(){followed[a.id]=!followed[a.id];openProfile(a)});
@@ -23868,12 +23896,31 @@ function openChat(a){
  overlay.innerHTML='<div class="ap93-head"><div class="ap93-top"><button class="ap93-back" id="ap93Back" type="button">‹</button>'+
   '<span class="ap93-ph" style="width:46px;height:46px"><img src="'+a.img+'" alt="" style="'+imgStyle(a)+'"></span>'+
   '<div><h3 style="font-size:18px">'+esc(a.name)+'</h3><p style="margin:0">'+esc(a.role)+' • '+esc(a.town)+(a.online?' • Online now':'')+'</p></div></div></div>'+
-  '<div class="ap93-chat" id="ap93Chat"><div class="ap93-bubble">Praise God! Thank you for visiting my profile. 🙏</div>'+
-  '<div class="ap93-bubble">Hello! Thank you for writing. God bless you. 🙏</div></div>'+
-  '<div class="ap93-composer"><input id="ap93Input" type="text" placeholder="Message '+esc(a.name.split(' ')[0])+'…"><button id="ap93Send" type="button">➤</button></div>';
+  (a.type==='personal'
+   ?'<div class="ap93-chat" id="ap93Chat"><div class="ap93-bubble">Praise God! Thank you for visiting my profile. 🙏</div></div>'
+   :'<div class="ap93-chat" id="ap93Chat"><div class="ap93-bubble">'+(a.type==='church'
+      ?'Welcome to '+esc(a.name)+'. Choose a category below to write to the church office privately. ⛪'
+      :'God bless you. Choose a category below to message me privately. 🙏')+'</div>'+
+     '<div id="ap93Cats" style="display:flex;flex-wrap:wrap;gap:8px">'+
+     (a.type==='church'
+      ?['Church Enquiries','Membership','Events and Programmes','Prayer Assistance','Giving and Offerings','Church Administration','General Message']
+      :['Prayer Request','Personal Counselling','Spiritual Guidance','Appointment','Family Matters','Testimony','General Message'])
+      .map(function(c){return '<button type="button" data-ap93cat="'+c+'" style="border:1.5px solid #DCE3D2;background:#fff;border-radius:999px;padding:9px 14px;font:800 13px inherit;cursor:pointer;color:#22301F">'+c+'</button>'}).join('')+'</div></div>')+
+  '<div class="ap93-composer"><input id="ap93Input" type="text" '+(a.type==='personal'?'':'disabled ')+'placeholder="'+(a.type==='personal'?'Message '+esc(a.name.split(' ')[0])+'…':'Choose a category first…')+'"><button id="ap93Send" type="button">➤</button></div>';
  overlay.classList.add('show');
  document.getElementById('ap93Back').addEventListener('click',function(){openProfile(a)});
- function send(){var inp=document.getElementById('ap93Input'),v=inp.value.trim();if(!v)return;inp.value='';
+ var chosenCat=null;
+ overlay.querySelectorAll('[data-ap93cat]').forEach(function(b){b.addEventListener('click',function(){
+  chosenCat=b.getAttribute('data-ap93cat');
+  overlay.querySelectorAll('[data-ap93cat]').forEach(function(x){x.style.background=x===b?'#14532D':'#fff';x.style.color=x===b?'#FFF6D8':'#22301F'});
+  var inp=document.getElementById('ap93Input');inp.disabled=false;
+  inp.placeholder='Write privately • '+chosenCat+'…';inp.focus();
+  var chat=document.getElementById('ap93Chat');
+  var n=document.createElement('div');n.className='ap93-bubble';
+  n.textContent='Category: '+chosenCat+' — your message stays private. 🙏';
+  chat.appendChild(n);chat.scrollTop=chat.scrollHeight;})});
+ function send(){var inp=document.getElementById('ap93Input'),v=inp.value.trim();if(!v)return;
+  if(a.type!=='personal'&&!chosenCat)return;inp.value='';
   var chat=document.getElementById('ap93Chat');
   var b=document.createElement('div');b.className='ap93-bubble me';b.textContent=v;chat.appendChild(b);chat.scrollTop=chat.scrollHeight;
   setTimeout(function(){var r=document.createElement('div');r.className='ap93-bubble';
@@ -23951,8 +23998,8 @@ function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function imgStyle(a){return a&&a.variant===1?'transform:scaleX(-1)':a&&a.variant===2?'transform:scale(1.35)':a&&a.variant===3?'transform:scaleX(-1) scale(1.35)':''}
 function rel(ts){var m=Math.max(0,Math.round((Date.now()-ts)/60000));return m<1?'now':m<60?m+'m ago':Math.round(m/60)+'h ago'}
 function author(role){
- var pool=accounts().filter(function(a){return a.online&&(!role||role.indexOf(a.role)>=0)});
- if(!pool.length)pool=accounts();
+ var pool=accounts().filter(function(a){return a.online&&a.type!=='church'&&(!role||role.indexOf(a.role)>=0)});
+ if(!pool.length)pool=accounts().filter(function(a){return a.type!=='church'});
  return pool.length?rnd(pool):{name:'Grace Member',img:'assets/avatars/user-f-1.jpg',role:'Member',town:'Kampala',church:'New Life Church',variant:0};
 }
 var CHURCHES=['New Life Church','Grace Community Church','Hope Church Jinja','Victory Church','Revival Centre','Faith Assembly','Zion Church','Bethel Church'];

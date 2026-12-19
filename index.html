@@ -2392,7 +2392,7 @@ audio{width:220px;height:36px}
       <button class="choice sel" id="lwPickVideo" type="button"><span style="flex:1">Video streaming<small>Camera and microphone — people see and hear you</small></span></button>
       <button class="choice" id="lwPickAudio" type="button"><span style="flex:1">Audio streaming<small>Microphone only — people hear you, no camera</small></span></button>
       <button class="choice" id="lwSrcYoutube" type="button"><span style="flex:1">YouTube Live<small>Already live on YouTube? Paste the link</small></span></button>
-      <div class="note">Church: <b id="lwChurchName2">New Life Church</b><br>Everyone signed in can start a live service for now.</div>
+      <div class="note">Church: <b id="lwChurchName2">New Life Church</b><br>Only verified Church Accounts can host official live services.</div>
     </div>
 
     <div class="lw-pane" data-lw-pane="2">
@@ -2407,7 +2407,7 @@ audio{width:220px;height:36px}
         <button type="button">Youth Service</button>
         <button type="button">Evening Service</button>
       </div>
-      <div class="note">Church: <b id="lwChurchName">New Life Church</b><br>Everyone signed in can start a live service for now.</div>
+      <div class="note">Church: <b id="lwChurchName">New Life Church</b><br>Only verified Church Accounts can host official live services.</div>
     </div>
 
     <div class="lw-pane" data-lw-pane="3">
@@ -3628,7 +3628,7 @@ else if(action==='announcement'){if(window.openModule)window.openModule('broadca
       if(name)$('lwSumChurch').textContent=name;
       var st=window.__apLiveState?window.__apLiveState():null;
       var note=$('lwPastorNote');
-      if(st&&st.signedIn)note.textContent='Everyone signed in can start a live service for now. When you end the service, it is saved to the sermon library as a replay.';
+      if(st&&st.signedIn)note.textContent='Only verified Church Accounts can host official live services. When you end the service, it is saved to the sermon library as a replay.';
       else if(st&&!st.signedIn)note.textContent='You will be asked to sign in first — everyone signed in can go live for now. When you end the service, it is saved to the sermon library as a replay.';
     }
     if(pane===8){
@@ -10164,7 +10164,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v84';
+window.__AP_VERSION='v85';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22780,6 +22780,518 @@ function tick(){
 }
 setInterval(tick,450);tick();
 window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state:S};
+})();
+</script>
+
+<style id="ap85css">
+.ap85-tools{display:none;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+#s-churchchat.ap84-channel .ap85-tools.show{display:flex}
+.ap85-tools button{flex:1;min-width:104px;border:1.5px solid #DCE5DC;background:rgba(255,255,255,.95);color:#14532D;border-radius:999px;padding:11px 8px;font:800 13.5px inherit;cursor:pointer;box-shadow:0 3px 12px rgba(60,55,35,.07)}
+.ap85-tools button.live{background:#FFF1F1;border-color:#F3C2C2;color:#B42318}
+.ap85-ev{background:#F3F8F1;border:1px solid #DCE5DC;border-radius:16px;padding:12px 14px;margin-top:12px;font-size:14.5px;line-height:1.65;color:#243128}
+.ap85-ev button,.ap85-rowbtn{border:0;border-radius:999px;padding:9px 15px;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;font:800 13.5px inherit;cursor:pointer;margin:8px 6px 0 0}
+.ap85-ev button.ghost,.ap85-rowbtn.ghost{background:#EAF7EE;color:#0B6B3A}
+.ap85-card{border:1px solid #E9E4D2;background:#fff;border-radius:18px;padding:14px;margin:0 0 10px}
+.ap85-card b{color:#14261B}.ap85-card p{margin:4px 0;color:#5B6B5E;font-size:13.5px;line-height:1.5}
+.ap85-badge{display:inline-block;background:#FFF6D9;color:#8A6D1B;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:850;margin-left:6px}
+.ap85-perms{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0}
+.ap85-audit{font-size:13px;color:#5B6B5E;line-height:1.6;border-bottom:1px solid #EEF0E9;padding:8px 0}
+</style>
+<script id="ap85js">
+/* v85 Church Channel completion: header unchanged. Admin roles/permissions
+   + audit, structured events + registration, groups/departments, and
+   official live restricted to verified Church Accounts (latest spec).
+   Reuses church_admin / church_group / church_event / church_audit /
+   church_live_schedule module_records. */
+(function(){
+'use strict';
+var ROLES={'Senior Pastor':['profile','admins','pastors','membership','invite','groups','announce','events','conversations','finance','reports','live'],
+'Church Administrator':['profile','admins','membership','invite','groups','announce','events','conversations','reports','live'],
+'Secretary':['membership','invite','announce','events','conversations','reports'],
+'Communications Officer':['announce','events','groups','conversations'],
+'Events Coordinator':['events','announce','groups'],
+'Membership Officer':['membership','invite','conversations','reports'],
+'Finance Officer':['finance','reports']};
+var PERMS=[['announce','Publish posts'],['events','Manage events'],['groups','Manage groups/departments'],
+['live','Host official live'],['conversations','Church inbox'],['membership','Membership'],
+['invite','Invite members'],['admins','Manage administrators'],['finance','Finance'],['reports','Reports'],['profile','Church profile'],['pastors','Manage pastors']];
+var DEPTS=['Prayer Ministry','Youth Ministry',"Women's Ministry","Men's Ministry",'Worship Team','Choir','Counselling','Leadership','Administration','Bible Study','Welfare'];
+var C={church:null,admins:[],groups:[],events:[],rsvps:[],audit:[],profiles:[],regs:{},loadedFor:null,loading:false,liveOk:null};
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(t){if(window.AP&&AP.toast)AP.toast(t)}
+function meId(){return window.me?String(me.id):null}
+function myName(){return (window.profile&&(profile.display_name||profile.full_name))||'Member'}
+function norm(t){return String(t||'').trim().toLowerCase()}
+function st(){return window.__ap84Channel&&__ap84Channel.state}
+function isChurch(){var s=st();return s&&s.type==='church'}
+function fmt(t){if(!t)return'';try{var d=new Date(t);return d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})+' • '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(e){return''}}
+function verified(c){return !!(c&&(c.verified===true||/verified|approved/i.test(c.verification_status||'')))}
+function myAdmin(){return C.admins.filter(function(r){return r.status==='active'&&r.meta&&String(r.meta.profile_id)===meId()})[0]||null}
+function isOwner(){return !!(C.church&&String(C.church.owner_profile_id)===meId())}
+function perms(){
+ if(window.profile&&profile.is_admin)return PERMS.map(function(p){return p[0]});
+ if(isOwner())return PERMS.map(function(p){return p[0]});
+ var a=myAdmin();if(a)return a.meta.perms||ROLES[a.meta.role]||[];
+ return[]}
+function can(p){return perms().indexOf(p)>-1}
+function canPublishChurch(){
+ if(can('announce'))return true;
+ /* church account owner without a church row match yet */
+ if(window.profile&&profile.account_type==='church'&&(!C.church||isOwner()))return true;
+ return false}
+function canLive(){
+ if(window.profile&&profile.is_admin)return true;
+ return verified(C.church)&&(isOwner()||can('live'))}
+async function audit(action,detail){
+ if(!window.sb||!window.me)return;
+ try{await sb.from('module_records').insert({kind:'church_audit',
+  church_id:C.church?C.church.id:null,created_by:me.id,title:action,
+  body:detail||'',status:'active',meta:{actor:myName(),actor_id:meId(),
+  channel_key:st()?st().key:null}})}catch(e){}
+ try{await sb.from('admin_audit_logs').insert({actor:myName(),
+  action:'Church channel: '+action,entity:'church',
+  entity_id:String(C.church?C.church.id:''),detail:detail||''})}catch(e){}
+}
+async function load(force){
+ if(!window.sb||C.loading)return;C.loading=true;
+ try{
+  var s=st(),conv=window.currentConv;
+  var ch=await sb.from('churches').select('*').limit(200);
+  var list=ch.data||window.churches||[];
+  C.church=list.filter(function(c){return conv&&conv.church_id&&String(c.id)===String(conv.church_id)})[0]||
+   list.filter(function(c){return s&&norm(c.name)===norm(s.name)})[0]||null;
+  var kinds=['church_admin','church_group','church_event','church_event_rsvp','church_audit','channel_event_registration'];
+  var r=await sb.from('module_records').select('*').in('kind',kinds)
+   .neq('status','removed').order('created_at',{ascending:false}).limit(2000);
+  if(!C.church){var mine=(r.data||[]).filter(function(x){return x.kind==='church_admin'&&x.status==='active'&&x.meta&&String(x.meta.profile_id)===meId()})[0];
+   C.church=list.filter(function(c){return String(c.owner_profile_id)===meId()})[0]||
+    (mine?list.filter(function(c){return String(c.id)===String(mine.church_id)})[0]:null)}
+  var rows=(r.data||[]).filter(function(x){
+   if(x.kind==='channel_event_registration')return s&&x.meta&&x.meta.channel_key===s.key;
+   return !C.church||String(x.church_id)===String(C.church.id)});
+  C.admins=rows.filter(function(x){return x.kind==='church_admin'});
+  C.groups=rows.filter(function(x){return x.kind==='church_group'});
+  C.events=rows.filter(function(x){return x.kind==='church_event'});
+  C.rsvps=rows.filter(function(x){return x.kind==='church_event_rsvp'});
+  C.audit=rows.filter(function(x){return x.kind==='church_audit'}).slice(0,40);
+  C.regs={};rows.filter(function(x){return x.kind==='channel_event_registration'})
+   .forEach(function(x){var pid=x.meta&&x.meta.post_id;if(pid)(C.regs[pid]=C.regs[pid]||[]).push(x)});
+  C.loadedFor=s?s.key:null;C.liveOk=canLive();
+ }catch(e){}
+ C.loading=false;decorate();
+}
+function ensureTools(){
+ var feed=$('ap84Feed');if(!feed)return null;
+ var tools=$('ap85Tools');
+ if(!tools){
+  tools=document.createElement('div');tools.id='ap85Tools';tools.className='ap85-tools';
+  tools.innerHTML='<button type="button" data-ap85="groups">👥 Departments</button>'+
+   '<button type="button" data-ap85="events">📅 Events</button>'+
+   '<button type="button" data-ap85="manage">⚙️ Manage</button>'+
+   '<button type="button" class="live" data-ap85="live">🔴 Go Live</button>';
+  var pub=$('ap84Publish');pub.parentNode.insertBefore(tools,pub.nextSibling);
+  tools.querySelectorAll('[data-ap85]').forEach(function(b){
+   b.addEventListener('click',function(){var a=b.getAttribute('data-ap85');
+    if(a==='groups')openGroups();else if(a==='events')openEvents();
+    else if(a==='manage')openManage();else openLive()})});
+ }
+ return tools;
+}
+function decorate(){
+ var tools=ensureTools();if(!tools)return;
+ tools.classList.toggle('show',!!isChurch());
+ if(!isChurch())return;
+ var s=st();
+ if(C.loadedFor!==s.key&&!C.loading)load();
+ /* tighten publish to authorised church admins/owner */
+ var pub=$('ap84Publish');
+ if(pub&&C.loadedFor===s.key)pub.classList.toggle('show',canPublishChurch());
+ var liveBtn=tools.querySelector('[data-ap85="live"]');
+ if(liveBtn)liveBtn.style.display=(C.loadedFor===s.key&&!canLive())?'none':'';
+ var mg=tools.querySelector('[data-ap85="manage"]');
+ if(mg)mg.style.display=(C.loadedFor===s.key&&perms().length===0)?'none':'';
+ decoratePosts();
+}
+function decoratePosts(){
+ var s=st();if(!s||!s.posts)return;
+ s.posts.forEach(function(p){
+  var el=document.querySelector('[data-ap84post="'+p.id+'"]');
+  if(!el||el.querySelector('.ap85-ev'))return;
+  var ev=p.meta&&p.meta.event;
+  if(p.meta&&p.meta.post_type==='event'){
+   var regs=C.regs[p.id]||[];
+   var mine=regs.filter(function(r){return String(r.created_by)===meId()&&r.status==='going'})[0];
+   var going=regs.filter(function(r){return r.status==='going'}).length;
+   var d=document.createElement('div');d.className='ap85-ev';
+   d.innerHTML=(ev&&ev.when?'📅 <b>'+esc(fmt(ev.when))+'</b><br>':'')+
+    (ev&&ev.venue?'📍 '+esc(ev.venue)+'<br>':'')+
+    (ev&&ev.online?'🌐 <a target="_blank" rel="noopener" href="'+esc(ev.online)+'">Online link</a><br>':'')+
+    (ev&&ev.registration?'🎟️ '+esc(ev.registration)+'<br>':'')+
+    'Registered: <b>'+going+'</b>'+(ev&&ev.capacity?' / '+esc(ev.capacity):'')+'<br>'+
+    '<button type="button" data-ap85reg="'+p.id+'">'+(mine?'✓ Registered — tap to cancel':'Register')+'</button>'+
+    '<button type="button" class="ghost" data-ap85remind="'+p.id+'">🔔 Reminder</button>';
+   var eng=el.querySelector('.ap84-engage');
+   if(eng)el.insertBefore(d,eng);else el.appendChild(d);
+   d.querySelector('[data-ap85reg]').addEventListener('click',function(){registerPost(p)});
+   d.querySelector('[data-ap85remind]').addEventListener('click',function(){remind(p.title||p.body,ev&&ev.when)});
+  }
+  /* admin moderation on others' posts */
+  if(p.source==='post'&&String(p.created_by)!==meId()&&can('announce')&&!el.querySelector('.ap85-mod')){
+   var m=document.createElement('div');m.className='ap84-owner ap85-mod';
+   m.innerHTML='<button type="button">📌 Pin/Unpin</button><button type="button">Delete (admin)</button>';
+   el.appendChild(m);
+   m.children[0].addEventListener('click',async function(){
+    var meta=Object.assign({},p.meta,{pinned:!p.meta.pinned});
+    await sb.from('module_records').update({meta:meta}).eq('id',p.rid);
+    audit('Post '+(meta.pinned?'pinned':'unpinned'),p.title||p.body);__ap84Channel.reload()});
+   m.children[1].addEventListener('click',async function(){
+    if(!confirm('Delete this publication?'))return;
+    await sb.from('module_records').update({status:'removed'}).eq('id',p.rid);
+    audit('Post deleted by admin',p.title||p.body);__ap84Channel.reload()});
+  }
+ });
+}
+async function remind(title,when){
+ if(!window.me){toast('Sign in first');return}
+ try{await sb.from('notifications').insert({profile_id:me.id,
+  title:'🔔 '+(title||'Church event'),body:fmt(when)+' • '+(st()?st().name:''),kind:'event'});
+  toast('Reminder set 🔔')}catch(e){toast('Could not set reminder')}
+}
+async function registerPost(p){
+ if(!window.me){toast('Sign in first');return}
+ var regs=C.regs[p.id]||[];
+ var mine=regs.filter(function(r){return String(r.created_by)===meId()})[0];
+ var ev=p.meta.event||{};
+ var going=regs.filter(function(r){return r.status==='going'}).length;
+ try{
+  if(mine&&mine.status==='going'){
+   await sb.from('module_records').update({status:'cancelled'}).eq('id',mine.id);
+   toast('Registration cancelled');
+  }else{
+   if(ev.capacity&&going>=+ev.capacity){toast('This event is full');return}
+   if(mine)await sb.from('module_records').update({status:'going'}).eq('id',mine.id);
+   else await sb.from('module_records').insert({kind:'channel_event_registration',
+    parent_id:p.rid,church_id:C.church?C.church.id:null,created_by:me.id,
+    title:myName(),status:'going',meta:{channel_key:st().key,post_id:p.id}});
+   toast('Registered ✓ See you there');
+   audit('Event registration',(p.title||p.body)+' — '+myName());
+  }
+  await load(true);
+ }catch(e){toast('Could not register')}
+}
+/* ---------- sheets (reuse ap84 overlay) ---------- */
+function sheet(html){$('ap84Sheet').innerHTML=html;$('ap84Overlay').classList.add('show')}
+function close(){$('ap84Overlay').classList.remove('show')}
+function openGroups(){
+ var s=st();
+ var html='<h3>Groups & Departments</h3><p>Departments of '+esc(s.name)+
+  ' — groups inside the Church Account, not separate account types.</p>';
+ html+=C.groups.length?C.groups.map(function(g){
+  var m=g.meta||{},members=(m.members||[]).map(String);
+  var joined=members.indexOf(meId())>-1;
+  return '<div class="ap85-card"><b>'+esc(g.title)+'</b><span class="ap85-badge">'+members.length+' members</span>'+
+   '<p>'+esc(g.body||'')+(m.leader_name?'<br>Leader: '+esc(m.leader_name):'')+'</p>'+
+   (joined||can('groups')?'<button class="ap85-rowbtn" data-gopen="'+g.id+'">Open group chat</button>':
+    '<button class="ap85-rowbtn" data-gjoin="'+g.id+'">Join department</button>')+
+   (can('groups')?'<button class="ap85-rowbtn ghost" data-gdel="'+g.id+'">Delete</button>':'')+'</div>'}).join(''):
+  '<p>No departments yet.'+(can('groups')?' Create the first below.':'')+'</p>';
+ if(can('groups')){
+  html+='<h3 style="margin-top:18px">Create department</h3>'+
+  '<select class="ap84-field" id="ap85DeptExample">'+DEPTS.map(function(d){return '<option>'+esc(d)+'</option>'}).join('')+'</select>'+
+  '<input class="ap84-field" id="ap85DeptName" placeholder="Department name (or use example above)">'+
+  '<textarea class="ap84-field" id="ap85DeptDesc" placeholder="Description" style="min-height:70px"></textarea>'+
+  '<button class="ap84-continue" id="ap85DeptGo">Create department</button>';
+ }
+ html+='<button class="ap84-cancel" id="ap85X">Close</button>';
+ sheet(html);$('ap85X').addEventListener('click',close);
+ $('ap84Sheet').querySelectorAll('[data-gjoin]').forEach(function(b){
+  b.addEventListener('click',async function(){
+   var g=C.groups.filter(function(x){return String(x.id)===b.getAttribute('data-gjoin')})[0];
+   var m=Object.assign({},g.meta);m.members=(m.members||[]).map(String);
+   if(m.members.indexOf(meId())<0)m.members.push(meId());
+   await sb.from('module_records').update({meta:m}).eq('id',g.id);
+   toast('Joined '+g.title+' ✓');await load(true);openGroups()})});
+ $('ap84Sheet').querySelectorAll('[data-gopen]').forEach(function(b){
+  b.addEventListener('click',function(){
+   var g=C.groups.filter(function(x){return String(x.id)===b.getAttribute('data-gopen')})[0];
+   close();if(window.AP)AP.openChat(g.title+'|Department • '+s.name+'|group')})});
+ $('ap84Sheet').querySelectorAll('[data-gdel]').forEach(function(b){
+  b.addEventListener('click',async function(){
+   var g=C.groups.filter(function(x){return String(x.id)===b.getAttribute('data-gdel')})[0];
+   if(!confirm('Delete '+g.title+'?'))return;
+   await sb.from('module_records').update({status:'removed'}).eq('id',g.id);
+   audit('Department deleted',g.title);await load(true);openGroups()})});
+ var go=$('ap85DeptGo');
+ if(go)go.addEventListener('click',async function(){
+  var name=$('ap85DeptName').value.trim()||$('ap85DeptExample').value;
+  var r=await sb.from('module_records').insert({kind:'church_group',
+   church_id:C.church?C.church.id:null,created_by:me.id,title:name,
+   body:$('ap85DeptDesc').value.trim(),status:'active',
+   meta:{leader:meId(),leader_name:myName(),members:[meId()]}}).select().limit(1);
+  if(r.error){toast('Could not create department');return}
+  audit('Department created',name);toast('Department created ✓');
+  await load(true);openGroups()});
+}
+function openEvents(){
+ var s=st();
+ var evPosts=(s.posts||[]).filter(function(p){return p.meta&&p.meta.post_type==='event'});
+ var html='<h3>Church Events</h3><p>Upcoming programmes at '+esc(s.name)+'. Register and share.</p>';
+ html+=C.events.map(function(r){
+  var m=r.meta||{};
+  var rsvps=C.rsvps.filter(function(x){return String(x.parent_id)===String(r.id)});
+  var mine=rsvps.filter(function(x){return String(x.meta&&x.meta.profile_id)===meId()&&x.status==='going'})[0];
+  return '<div class="ap85-card"><b>'+esc(r.title)+'</b><p>'+esc(r.body||'')+
+   '<br>📅 '+esc(fmt(m.when))+' • 📍 '+esc(m.location||'Church')+
+   (m.online?' • <a target="_blank" rel="noopener" href="'+esc(m.online)+'">Online</a>':'')+
+   '<br>Registered: '+rsvps.filter(function(x){return x.status==='going'}).length+'</p>'+
+   '<button class="ap85-rowbtn" data-ersvp="'+r.id+'">'+(mine?'✓ Registered — cancel':'Register')+'</button>'+
+   '<button class="ap85-rowbtn ghost" data-eremind="'+r.id+'">🔔 Reminder</button>'+
+   '<button class="ap85-rowbtn ghost" data-eshare="'+r.id+'">↗ Share</button>'+
+   (can('events')?'<button class="ap85-rowbtn ghost" data-edel="'+r.id+'">Delete</button>':'')+'</div>'}).join('');
+ html+=evPosts.map(function(p){
+  var ev=p.meta.event||{},regs=C.regs[p.id]||[];
+  return '<div class="ap85-card"><b>'+esc(p.title||p.body)+'</b><p>'+esc(p.body||'')+
+   (ev.when?'<br>📅 '+esc(fmt(ev.when)):'')+(ev.venue?' • 📍 '+esc(ev.venue):'')+
+   '<br>Registered: '+regs.filter(function(r){return r.status==='going'}).length+'</p>'+
+   '<button class="ap85-rowbtn" data-epost="'+p.id+'">Register / cancel</button></div>'}).join('');
+ if(!C.events.length&&!evPosts.length)html+='<p>No events yet.</p>';
+ if(can('events')){
+  html+='<h3 style="margin-top:18px">Create structured event</h3>'+
+  '<input class="ap84-field" id="ap85EvTitle" placeholder="Event name">'+
+  '<textarea class="ap84-field" id="ap85EvDesc" placeholder="Description" style="min-height:70px"></textarea>'+
+  '<label style="font-size:13px;font-weight:800;color:#5B6B5E">Date & time<input class="ap84-field" type="datetime-local" id="ap85EvWhen"></label>'+
+  '<input class="ap84-field" id="ap85EvVenue" placeholder="Venue">'+
+  '<input class="ap84-field" id="ap85EvOnline" placeholder="Online meeting link (optional)">'+
+  '<input class="ap84-field" id="ap85EvReg" placeholder="Registration info (e.g. Free — register here)">'+
+  '<input class="ap84-field" id="ap85EvCap" type="number" min="0" placeholder="Capacity (optional)">'+
+  '<button class="ap84-continue" id="ap85EvGo">Publish event to channel</button>';
+ }
+ html+='<button class="ap84-cancel" id="ap85X">Close</button>';
+ sheet(html);$('ap85X').addEventListener('click',close);
+ $('ap84Sheet').querySelectorAll('[data-ersvp]').forEach(function(b){
+  b.addEventListener('click',async function(){
+   var id=b.getAttribute('data-ersvp');
+   var old=C.rsvps.filter(function(x){return String(x.parent_id)===String(id)&&String(x.meta&&x.meta.profile_id)===meId()})[0];
+   if(old)await sb.from('module_records').update({status:old.status==='going'?'cancelled':'going'}).eq('id',old.id);
+   else await sb.from('module_records').insert({kind:'church_event_rsvp',parent_id:+id,
+    church_id:C.church?C.church.id:null,created_by:me.id,title:'RSVP',status:'going',
+    meta:{profile_id:meId(),name:myName()}});
+   toast('Registration updated ✓');await load(true);openEvents()})});
+ $('ap84Sheet').querySelectorAll('[data-eremind]').forEach(function(b){
+  b.addEventListener('click',function(){
+   var r=C.events.filter(function(x){return String(x.id)===b.getAttribute('data-eremind')})[0];
+   remind(r.title,r.meta&&r.meta.when)})});
+ $('ap84Sheet').querySelectorAll('[data-eshare]').forEach(function(b){
+  b.addEventListener('click',function(){
+   var r=C.events.filter(function(x){return String(x.id)===b.getAttribute('data-eshare')})[0];
+   var text=s.name+': '+r.title+' • '+fmt(r.meta&&r.meta.when);
+   if(navigator.share)navigator.share({title:r.title,text:text,url:location.origin}).catch(function(){});
+   else if(navigator.clipboard)navigator.clipboard.writeText(text+' '+location.origin).then(function(){toast('Copied ✓')})})});
+ $('ap84Sheet').querySelectorAll('[data-edel]').forEach(function(b){
+  b.addEventListener('click',async function(){
+   var r=C.events.filter(function(x){return String(x.id)===b.getAttribute('data-edel')})[0];
+   if(!confirm('Delete event?'))return;
+   await sb.from('module_records').update({status:'removed'}).eq('id',r.id);
+   audit('Event deleted',r.title);await load(true);openEvents()})});
+ $('ap84Sheet').querySelectorAll('[data-epost]').forEach(function(b){
+  b.addEventListener('click',async function(){
+   var p=(st().posts||[]).filter(function(x){return x.id===b.getAttribute('data-epost')})[0];
+   await registerPost(p);openEvents()})});
+ var go=$('ap85EvGo');
+ if(go)go.addEventListener('click',async function(){
+  var title=$('ap85EvTitle').value.trim(),when=$('ap85EvWhen').value;
+  if(!title||!when){toast('Add event name and date');return}
+  var ev={when:new Date(when).toISOString(),venue:$('ap85EvVenue').value.trim(),
+   online:$('ap85EvOnline').value.trim(),registration:$('ap85EvReg').value.trim(),
+   capacity:$('ap85EvCap').value||null};
+  var r1=await sb.from('module_records').insert({kind:'church_event',
+   church_id:C.church?C.church.id:null,created_by:me.id,title:title,
+   body:$('ap85EvDesc').value.trim(),status:'active',
+   meta:{when:ev.when,location:ev.venue,online:ev.online,registration:ev.registration,capacity:ev.capacity}}).select().limit(1);
+  var r2=await sb.from('module_records').insert({kind:'channel_post',
+   conversation_id:window.currentConv?currentConv.id:null,
+   church_id:C.church?C.church.id:null,created_by:me.id,title:title,
+   body:$('ap85EvDesc').value.trim(),status:'active',
+   meta:{channel_key:s.key,channel_name:s.name,channel_type:'church',author:s.name,
+    post_type:'event',event:ev,comments_enabled:true,pinned:false}}).select().limit(1);
+  if(r1.error&&r2.error){toast('Could not publish event');return}
+  audit('Event created',title);toast('Event published ✓');
+  close();await load(true);__ap84Channel.reload()});
+}
+function openManage(){
+ var s=st();
+ if(!perms().length){toast('Administrator permission needed');return}
+ var html='<h3>Manage '+esc(s.name)+'</h3><p>Your role: <b>'+
+  esc(isOwner()?'Church owner':(myAdmin()?myAdmin().meta.role:'Administrator'))+'</b>'+
+  (verified(C.church)?' • ✓ Verified church':' • Church not verified yet')+
+  '<br>Administrators never automatically see private pastor counselling.</p>';
+ html+='<h3>Administrators</h3>'+(C.admins.filter(function(r){return r.status==='active'}).map(function(r){
+  return '<div class="ap85-card"><b>'+esc(r.meta.name||r.title)+'</b><span class="ap85-badge">'+esc(r.meta.role||'')+'</span>'+
+   '<p>'+esc((r.meta.perms||[]).join(' • '))+'</p>'+
+   (can('admins')?'<button class="ap85-rowbtn ghost" data-adel="'+r.id+'">Remove</button>':'')+'</div>'}).join('')||'<p>None yet.</p>');
+ if(can('admins')){
+  html+='<h3 style="margin-top:16px">Add administrator</h3>'+
+  '<input class="ap84-field" id="ap85AdminSearch" placeholder="Search member by name…"><div id="ap85AdminResults"></div>'+
+  '<label style="font-size:13px;font-weight:800;color:#5B6B5E">Role</label>'+
+  '<select class="ap84-field" id="ap85AdminRole">'+Object.keys(ROLES).map(function(r){return '<option>'+r+'</option>'}).join('')+'</select>'+
+  '<div class="ap85-perms">'+PERMS.map(function(p){
+   return '<label class="ap84-check"><input type="checkbox" class="ap85Perm" value="'+p[0]+'"> '+p[1]+'</label>'}).join('')+'</div>'+
+  '<p style="font-size:13px;color:#5B6B5E">Choose role & permissions, then tap the person.</p>';
+ }
+ html+='<h3 style="margin-top:16px">Audit trail</h3>'+
+  (C.audit.length?C.audit.map(function(r){
+   return '<div class="ap85-audit"><b>'+esc(r.title)+'</b> — '+esc(r.body||'')+
+    '<br>'+esc((r.meta&&r.meta.actor)||'')+' • '+esc(fmt(r.created_at))+'</div>'}).join(''):
+   '<p>No recorded actions yet.</p>');
+ html+='<button class="ap84-cancel" id="ap85X">Close</button>';
+ sheet(html);$('ap85X').addEventListener('click',close);
+ function applyRole(){
+  var role=$('ap85AdminRole').value,preset=ROLES[role]||[];
+  document.querySelectorAll('.ap85Perm').forEach(function(x){x.checked=preset.indexOf(x.value)>-1});
+ }
+ if($('ap85AdminRole')){$('ap85AdminRole').addEventListener('change',applyRole);applyRole();
+  $('ap85AdminSearch').addEventListener('input',async function(){
+   var q=this.value.trim();var box=$('ap85AdminResults');
+   if(q.length<2){box.innerHTML='';return}
+   var r=await sb.from('profiles').select('id,full_name,display_name,account_type')
+    .or('full_name.ilike.%'+q+'%,display_name.ilike.%'+q+'%').limit(10);
+   box.innerHTML=(r.data||[]).filter(function(p){return String(p.id)!==meId()}).map(function(p){
+    return '<div class="ap85-card"><b>'+esc(p.full_name||p.display_name)+'</b><p>'+esc(p.account_type||'member')+'</p>'+
+     '<button class="ap85-rowbtn" data-aadd="'+p.id+'" data-aname="'+esc(p.full_name||p.display_name)+'">Make administrator</button></div>'}).join('')||'<p>No account found.</p>';
+   box.querySelectorAll('[data-aadd]').forEach(function(b){
+    b.addEventListener('click',async function(){
+     var permsSel=[].map.call(document.querySelectorAll('.ap85Perm:checked'),function(x){return x.value});
+     if(!permsSel.length){toast('Choose at least one permission');return}
+     var pid=b.getAttribute('data-aadd'),name=b.getAttribute('data-aname');
+     var meta={profile_id:pid,name:name,role:$('ap85AdminRole').value,perms:permsSel};
+     var old=C.admins.filter(function(x){return x.meta&&String(x.meta.profile_id)===String(pid)})[0];
+     if(old)await sb.from('module_records').update({status:'active',meta:meta}).eq('id',old.id);
+     else await sb.from('module_records').insert({kind:'church_admin',
+      church_id:C.church?C.church.id:null,created_by:me.id,title:name,status:'active',meta:meta});
+     try{await sb.from('notifications').insert({profile_id:pid,title:'⛪ Church administrator',
+      body:'You are now '+meta.role+' for '+s.name,kind:'church'})}catch(e){}
+     audit('Administrator added',name+' — '+meta.role);
+     toast(name+' is now '+meta.role+' ✓');await load(true);openManage()})});
+  });
+ }
+ $('ap84Sheet').querySelectorAll('[data-adel]').forEach(function(b){
+  b.addEventListener('click',async function(){
+   var r=C.admins.filter(function(x){return String(x.id)===b.getAttribute('data-adel')})[0];
+   if(!confirm('Remove administrator?'))return;
+   await sb.from('module_records').update({status:'removed'}).eq('id',r.id);
+   audit('Administrator removed',(r.meta&&r.meta.name)||r.title);
+   await load(true);openManage()})});
+}
+function openLive(){
+ var s=st();
+ if(!canLive()){
+  sheet('<h3>Official church live</h3><p>Only <b>verified Church Accounts</b> can independently start and host official live services. '+
+   'Pastors lead and participate in broadcasts hosted by their authorized church.</p>'+
+   '<p>'+(verified(C.church)?'Ask a church administrator to give you the “Host official live” permission.':
+    'This church is not verified yet — complete church verification first.')+'</p>'+
+   '<button class="ap84-cancel" id="ap85X">Close</button>');
+  $('ap85X').addEventListener('click',close);return;
+ }
+ sheet('<h3>🔴 Official live service</h3><p>Hosted by '+esc(s.name)+' (verified Church Account). Followers will be notified.</p>'+
+  '<input class="ap84-field" id="ap85LiveTitle" placeholder="Service title" value="Sunday Service">'+
+  '<textarea class="ap84-field" id="ap85LiveDesc" placeholder="Description" style="min-height:70px"></textarea>'+
+  '<label style="font-size:13px;font-weight:800;color:#5B6B5E">Schedule (optional)<input class="ap84-field" type="datetime-local" id="ap85LiveWhen"></label>'+
+  '<select class="ap84-field" id="ap85LiveAud"><option value="church">Church members & followers</option><option value="public">Public</option></select>'+
+  '<button class="ap84-continue" id="ap85LiveGo">● Go Live now</button>'+
+  '<button class="ap84-continue" id="ap85LiveSched" style="background:#FFFDF4;color:#14532D;outline:2px solid #D9B45E">Schedule & announce</button>'+
+  '<button class="ap84-cancel" id="ap85X">Cancel</button>');
+ $('ap85X').addEventListener('click',close);
+ $('ap85LiveSched').addEventListener('click',async function(){
+  var when=$('ap85LiveWhen').value;
+  if(!when){toast('Choose date and time');return}
+  var title=$('ap85LiveTitle').value.trim()||'Live Service';
+  await sb.from('module_records').insert({kind:'church_live_schedule',
+   church_id:C.church?C.church.id:null,created_by:me.id,title:title,
+   body:$('ap85LiveDesc').value.trim(),status:'active',
+   meta:{when:new Date(when).toISOString(),audience:$('ap85LiveAud').value}});
+  await sb.from('module_records').insert({kind:'channel_post',
+   conversation_id:window.currentConv?currentConv.id:null,
+   church_id:C.church?C.church.id:null,created_by:me.id,title:'🔴 '+title,
+   body:($('ap85LiveDesc').value.trim()+'\n📅 '+fmt(new Date(when).toISOString())).trim(),
+   status:'active',meta:{channel_key:s.key,channel_name:s.name,channel_type:'church',
+    author:s.name,post_type:'live',comments_enabled:true,pinned:true}});
+  audit('Live service scheduled',title);toast('Live service announced ✓');
+  close();__ap84Channel.reload()});
+ $('ap85LiveGo').addEventListener('click',function(){
+  var title=$('ap85LiveTitle').value.trim()||'Live Service';
+  audit('Official live started',title);close();
+  window.__ap85LiveBypass=true;
+  if(window.__apStartLive)__apStartLive(title,{audience:$('ap85LiveAud').value});
+  else{var b=document.querySelector('[data-golive]');if(b)b.click()}
+  setTimeout(function(){window.__ap85LiveBypass=false},4000);
+ });
+}
+/* publish form: structured event fields + audit */
+var pendingEvent=null;
+document.addEventListener('click',function(e){
+ var b=e.target.closest?e.target.closest('#ap84PublishGo'):null;
+ if(b&&isChurch()){
+  var type=$('ap84Type');
+  if(type&&type.value==='event'&&$('ap85PubWhen')){
+   pendingEvent={when:$('ap85PubWhen').value?new Date($('ap85PubWhen').value).toISOString():null,
+    venue:$('ap85PubVenue').value.trim(),online:$('ap85PubOnline').value.trim(),
+    registration:$('ap85PubReg').value.trim(),capacity:$('ap85PubCap').value||null};
+  }else pendingEvent=null;
+  audit('Channel post published',($('ap84Title')&&$('ap84Title').value)||($('ap84Body')&&$('ap84Body').value.slice(0,80))||'');
+  setTimeout(attachPendingEvent,2500);
+ }
+ var del=e.target.closest?e.target.closest('[data-ap84delete]'):null;
+ if(del&&isChurch())audit('Channel post deleted','');
+},true);
+async function attachPendingEvent(){
+ if(!pendingEvent||!window.sb)return;
+ var ev=pendingEvent;pendingEvent=null;
+ try{
+  var r=await sb.from('module_records').select('*').eq('kind','channel_post')
+   .eq('created_by',me.id).order('created_at',{ascending:false}).limit(1);
+  var post=r.data&&r.data[0];
+  if(post&&post.meta&&post.meta.channel_key===st().key){
+   var meta=Object.assign({},post.meta,{event:ev});
+   await sb.from('module_records').update({meta:meta}).eq('id',post.id);
+   __ap84Channel.reload();
+  }
+ }catch(e){}
+}
+function enhancePublish(){
+ var type=$('ap84Type');
+ if(!type||!isChurch()||$('ap85PubWhen'))return;
+ var d=document.createElement('div');d.id='ap85PubEvent';d.style.display='none';
+ d.innerHTML='<label style="font-size:13px;font-weight:800;color:#5B6B5E">Event date & time<input class="ap84-field" type="datetime-local" id="ap85PubWhen"></label>'+
+  '<input class="ap84-field" id="ap85PubVenue" placeholder="Venue">'+
+  '<input class="ap84-field" id="ap85PubOnline" placeholder="Online meeting link (optional)">'+
+  '<input class="ap84-field" id="ap85PubReg" placeholder="Registration info">'+
+  '<input class="ap84-field" id="ap85PubCap" type="number" min="0" placeholder="Capacity (optional)">';
+ type.parentNode.insertBefore(d,type.nextSibling);
+ function sync(){d.style.display=type.value==='event'?'block':'none'}
+ type.addEventListener('change',sync);sync();
+}
+/* official-live gate on every existing Go Live entry point */
+document.addEventListener('click',function(e){
+ if(window.__ap85LiveBypass)return;
+ var b=e.target.closest?e.target.closest('[data-golive],#lwStart,[data-bact="live-start"],[data-mact="live-start"],[data-ca="live-start"]'):null;
+ if(!b)return;
+ if(C.liveOk===true)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ load(true).then(function(){
+  if(canLive()){window.__ap85LiveBypass=true;b.click();
+   setTimeout(function(){window.__ap85LiveBypass=false},4000)}
+  else toast('Only verified Church Accounts can host official live services. Pastors join through their church.');
+ });
+},true);
+function fixLiveNotes(){
+ document.querySelectorAll('.note').forEach(function(n){
+  if(/Everyone signed in can start/.test(n.textContent))
+   n.innerHTML=n.innerHTML.replace(/Everyone signed in can start a live service for now\.?/,
+    'Only verified Church Accounts can host official live services.')});
+}
+setInterval(function(){decorate();enhancePublish();fixLiveNotes()},600);
+window.__ap85Church={load:load,canLive:canLive,perms:perms,state:C};
 })();
 </script>
 

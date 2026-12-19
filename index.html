@@ -10164,7 +10164,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v89';
+window.__AP_VERSION='v90';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23472,6 +23472,39 @@ function clean(){
 }
 setInterval(clean,250);clean();
 window.__ap89CleanPrivate=clean;
+})();
+</script>
+<style id="ap90css">
+/* v90 Allan screenshot: channel still showed the OLD category grid
+   (Prayer/Marriage/Family... See less) above Following/Write,
+   while the new category sheet itself was correct. Root cause:
+   older expanded-grid rules (#s-churchchat #ap51Cats.show.expanded)
+   outranked the ap84 channel hide rule. The old grid/banner are
+   now removed from view everywhere - channel and private chat.
+   Categories are chosen ONLY in the new sheet (Write to
+   Pastor/Church, or Change on the private category bar).
+   The hidden elements stay in the DOM because category saving
+   clicks them internally. Header untouched. */
+#s-churchchat #ap51Cats,
+#s-churchchat #ap51Cats.show,
+#s-churchchat #ap51Cats.show.expanded,
+#s-churchchat #ap51Banner,
+#s-churchchat #ap51Banner.show{display:none!important}
+</style>
+<script id="ap90js">
+/* v90: keep the old grid collapsed/hidden even if older layers
+   re-add show/expanded; never touches the new sheet. */
+(function(){
+'use strict';
+function clean(){
+ ['ap51Cats','ap51Banner'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el){el.classList.remove('show');el.classList.remove('expanded');
+   el.classList.remove('flash');el.classList.remove('ap60-need');}
+ });
+}
+setInterval(clean,250);clean();
+window.__ap90CleanOldCats=clean;
 })();
 </script>
 </body>

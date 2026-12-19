@@ -17,8 +17,11 @@ var nativeSI=window.setInterval;
 window.setInterval=function(cb,delay){
  var args=[].slice.call(arguments,2);
  if(typeof cb==='function'&&delay>=200&&delay<1000){
+  /* v116: stagger capped pollers 1.0-1.9s (hash of callback) instead
+     of firing ~30 sweeps in sync every 1s = visible pulse/blink. */
+  var h=0,cs=String(cb);for(var i=0;i<Math.min(cs.length,120);i++)h=(h*31+cs.charCodeAt(i))>>>0;
   var wrapped=function(){if(document.hidden||scrolling)return;return cb.apply(this,args)};
-  return nativeSI(wrapped,1000);
+  return nativeSI(wrapped,1000+(h%900));
  }
  if(typeof cb==='function'&&delay>=1000&&delay<1600){
   var w2=function(){if(document.hidden)return;return cb.apply(this,args)};
@@ -48,7 +51,7 @@ if(NativeMO){
    mutating DOM = flicker on iPhone. Keep live blink + boot bar. */
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;will-change:auto!important}
 *:not(.ap109-livecard):not(.ap109-livecard .dot):not(.ap108-livecard):not(#ap112Boot .ap112-bar i):not(.spin):not(.spinner){animation-duration:.01s!important;animation-iteration-count:1!important}
-.chatrow,.listrow,.ap84-post{contain:layout paint}
+/* v116: paint containment clipped shadows/badges and repainted on iOS - removed */
 img{background:#E9E2CC}
 </style>
 
@@ -5184,7 +5187,22 @@ function renderChatList(){
       (unread?'<span class="unread">'+unread+'</span>':'')+'</span></span>'+
       '<span class="chatopt" data-chat-opt role="button" aria-label="Chat options">⋯</span></button>';
   }).join('');
-  list.innerHTML=html||'<p class="empty-note" style="display:block">No conversations yet.<br>Join a church or start a conversation.</p>';
+  var finalHtml=html||'<p class="empty-note" style="display:block">No conversations yet.<br>Join a church or start a conversation.</p>';
+  /* v116 flicker: identical re-render (nav back to Chats, loadAll,
+     send) used to wipe #chatList incl. injected Community banner/
+     directory/ticker/churches-to-follow rows, which observers then
+     re-inserted ~300ms later = blink + jump. Skip identical, and
+     carry injected nodes across a real change in place. */
+  if(list.__ap116html===finalHtml&&list.querySelector('.chatrow,.empty-note')){
+    var nc0=$('noChats');if(nc0&&conversations.length)nc0.style.display='none';return;}
+  list.__ap116html=finalHtml;
+  var keep=[],scroller=list.closest('.scroll')||list.parentElement;
+  var keepScroll=scroller?scroller.scrollTop:0;
+  list.querySelectorAll(':scope > .ap92-injected,:scope > .ap94-injected,:scope > #ap106Block,:scope > #ap93DirBtn')
+    .forEach(function(n){keep.push(n);});
+  list.innerHTML=finalHtml;
+  for(var ki=keep.length-1;ki>=0;ki--)list.insertBefore(keep[ki],list.firstChild);
+  if(scroller&&keepScroll)scroller.scrollTop=keepScroll;
   var nc=$('noChats');if(nc&&conversations.length)nc.style.display='none';
 }
 
@@ -5606,6 +5624,12 @@ var chatRenderSeq=0, memberReady=null;
 async function renderMessages(conv,rows){
   var seq=++chatRenderSeq;
   currentMsgs=rows;
+  /* v116 flicker inside chat: cached paint then identical fresh
+     fetch repainted every bubble/avatar. Skip when same conv +
+     same message ids/bodies/reactions already on screen. */
+  var sig=conv.id+'|'+rows.map(function(m){return m.id+':'+(m.body||'').length+':'+JSON.stringify(m.reactions||{})+':'+(m.read_at||'')}).join(',');
+  var holder0=$('realMsgs');
+  if(holder0&&holder0.__ap116sig===sig&&holder0.querySelector('.msg,.emptychat'))return;
   var parts=await Promise.all(rows.map(function(m){return messageHtml(m);}));
   if(currentConv!==conv||seq!==chatRenderSeq)return;
   var scroll=$('chatScroll');if(!scroll)return;
@@ -5626,6 +5650,7 @@ async function renderMessages(conv,rows){
      the chat, and a stale title here read as the wrong group
      (Men Fellowship chip inside Women Ministry). Keep header in sync. */
   var hn=$('chatHeadName');if(hn)hn.textContent=conv.title;
+  holder.__ap116sig=sig;
   holder.innerHTML=rows.length?
     '<div class="daychip"><span>Today</span></div>'+parts.join(''):
     '<div class="emptychat">No messages yet.<br>Say hello to your church family 🙏</div>';
@@ -5663,6 +5688,7 @@ async function sendMessage(fields){
       if(holder){
         var empty=holder.querySelector('.emptychat');if(empty)empty.remove();
         holder.insertAdjacentHTML('beforeend',await messageHtml(rows[0]));
+        holder.__ap116sig=currentConv.id+'|'+currentMsgs.map(function(m){return m.id+':'+(m.body||'').length+':'+JSON.stringify(m.reactions||{})+':'+(m.read_at||'')}).join(',');
         initVoicePlayers(holder);
         $('chatScroll').scrollTop=$('chatScroll').scrollHeight;
       }
@@ -10302,7 +10328,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v115';
+window.__AP_VERSION='v116';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21312,18 +21338,6 @@ window.__apFix60=true;
  #chatHead.show-actions~#chatScroll,#chatHead.is-live~#chatScroll{padding-top:306px!important}
 }
 </style>
-<script id="apFix66js">
-/* v66: shorter composer placeholder so it never clips. */
-(function(){
- function fix(){
-  var input=document.getElementById('chatInput');if(!input)return;
-  var want='Tap a message...';
-  if(input.placeholder!==want)input.placeholder=want;
- }
- fix();setInterval(fix,450);
- window.__apFix66=true;
-})();
-</script>
 
 <style id="apFix67css">
 /* v67 Allan: match ChatGPT screenshot, header reversed to
@@ -21374,14 +21388,6 @@ window.__apFix60=true;
  .ap51-cat b,.ap51-seemore,.ap51-seeless{font-size:15px}
 }
 </style>
-<script id="apFix67js">
-/* v67: composer placeholder exactly like reference. */
-(function(){
- function fix(){var i=document.getElementById('chatInput');if(i&&i.placeholder!=='Tap a message...')i.placeholder='Tap a message...';}
- fix();setInterval(fix,450);
- window.__apFix67=true;
-})();
-</script>
 
 <style id="apFix68css">
 /* v68 Allan mobile review (390/400): chips overlapped because four
@@ -21461,7 +21467,7 @@ window.__apFix60=true;
    if(less)less.style.display=ex?'flex':'none';
   });
  }
- sync();setInterval(sync,400);
+ sync(); /* v116 poller removed: old grid hidden */
  window.__apFix69=true;
 })();
 </script>
@@ -22688,21 +22694,34 @@ function postHtml(p){
 }
 function renderFeed(){
  var sec=ensureEls();if(!sec||!S.type)return;
- $('ap84Sub').textContent=(S.type==='church'?'Official church channel':'Pastor channel')+
+ /* v116 flicker inside channel: identical feed re-render repainted
+    posts and reset Follow/Write to plain text (ap87 then re-added
+    icons = blink). Skip identical; only relabel on real change. */
+ var sig=S.key+'|'+S.followers+'|'+(!!S.follow)+'|'+S.posts.map(function(p){return p.id+':'+(p.body||'').length}).join(',');
+ var box0=$('ap84Posts');
+ if(box0&&box0.__ap116sig===sig&&box0.children.length)return;
+ if(box0)box0.__ap116sig=sig;
+ var sub=(S.type==='church'?'Official church channel':'Pastor channel')+
   ' • '+S.followers+' follower'+(S.followers===1?'':'s');
+ if($('ap84Sub').textContent!==sub)$('ap84Sub').textContent=sub;
  $('ap84Publish').classList.toggle('show',canPublish());
- $('ap84Write').textContent=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
+ var wantW=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
+ if($('ap84Write').textContent.indexOf(wantW)<0)$('ap84Write').textContent=wantW;
  var f=$('ap84Follow');
- f.textContent=S.follow?'✓ FOLLOWING':'FOLLOW';
+ var wantF=S.follow?'FOLLOWING':'FOLLOW';
+ if(f.textContent.indexOf(wantF)<0||(!S.follow&&f.textContent.indexOf('FOLLOWING')>-1))
+  f.textContent=S.follow?'✓ FOLLOWING':'FOLLOW';
  f.classList.toggle('following',!!S.follow);
  $('ap84Notify').classList.toggle('show',!!S.follow);
  $('ap84Notify').textContent=S.follow&&S.follow.meta&&S.follow.meta.notify===false?'🔕':'🔔';
  var box=$('ap84Posts');
+ var keepP=[];box.querySelectorAll(':scope > .ap94-post,:scope > .ap92-post').forEach(function(n){keepP.push(n)});
  box.innerHTML=S.posts.length?S.posts.map(postHtml).join(''):
   '<div class="ap84-empty"><b>Welcome to '+esc(S.name)+'</b>'+
   (canPublish()?'Publish your first devotional, announcement, sermon or prayer message to your followers.':
    'Publications from '+(S.type==='church'?'this church':'your pastor')+
    ' will appear here. Follow the channel, or write privately below.')+'</div>';
+ keepP.forEach(function(n){box.appendChild(n)}); /* v116 no wipe/re-inject blink */
  box.querySelectorAll('[data-ap84react]').forEach(function(b){
   b.addEventListener('click',function(){var p=b.getAttribute('data-ap84react').split('|');
    react(p[0],p.slice(1).join('|'))})});
@@ -23617,7 +23636,7 @@ function clean(){
    el.classList.remove('flash');}
  });
 }
-setInterval(clean,250);clean();
+clean(); /* v116: interval removed, ap90+CSS hide old grid */
 window.__ap89CleanPrivate=clean;
 })();
 </script>

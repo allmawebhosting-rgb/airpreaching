@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v105';
+window.__AP_VERSION='v106';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -24290,6 +24290,7 @@ function liveComment(){
 }
 function tick(){
  if(!demoOn()||document.hidden)return;
+ if(document.body.classList.contains('ap106-scrolling'))return; /* v106: never reorder/update chats mid-scroll */
  decorate();
  var live=document.getElementById('s-livefeed');
  var liveActive=live&&live.classList.contains('active');
@@ -25411,7 +25412,7 @@ document.addEventListener('click',function(e){
 /* ---------- keep applied ---------- */
 var pending=null,busy=false;
 function decorate(){
- if(busy)return;busy=true;
+ if(busy||document.body.classList.contains('ap106-scrolling'))return;busy=true;
  try{
   cleanNotifications();
   reconcileBadges();
@@ -26497,6 +26498,7 @@ var SEL='.avatar img,.pa-av img,.ap50-av img,.ap50-msgav img,.vc-av img,'+
  '.ca-logo img,.ap93-ph img,.ap93-bigph img,.ap94-act img,.ap92-comment img,'+
  '.ap95-giver img,.ap103-faces img,.ap103-act img,#chatHeadAvatar img,#ctxAvatar img';
 function scan(){
+ if(document.body.classList.contains('ap106-scrolling'))return; /* v106 */
  if(busy)return;busy=true;
  try{
   /* pass 1: lock first picture per identity, revert competitors */
@@ -26660,6 +26662,153 @@ document.addEventListener('keydown',function(e){
  if(e.key==='Escape')close();
 });
 window.__ap105Plus={open:open,close:close,isPastorChat:isPastorChat,isChurchChat:isChurchChat};
+})();
+</script>
+
+<style id="ap106css">
+/* v106 Allan: churches/pastors distributed into Chats to follow;
+   chats scroll smooth + stable — no rerender/reorder while scrolling. */
+#chatList .chatrow{content-visibility:visible!important;contain-intrinsic-size:none!important;min-height:88px}
+#s-chats .scroll{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:auto!important}
+#chatList .avatar{flex:none;background:#EDF6EC}
+#chatList .avatar img{background:#EDF6EC}
+body.ap106-scrolling #chatList *,body.ap106-scrolling .bottomnav,body.ap106-scrolling #s-chats .apphead{animation-play-state:paused!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ap106-head{display:flex;align-items:baseline;gap:8px;padding:18px 16px 4px}
+.ap106-head b{font-size:17px;color:#101828}
+.ap106-head span{font-size:12.5px;font-weight:700;color:#718074;flex:1}
+.ap106-head button{border:0;background:none;color:#0B6B3A;font:900 13px inherit;cursor:pointer;padding:4px}
+#ap106Activity{margin:4px 16px 2px;background:#EDF6EC;border-radius:14px;padding:9px 12px;font-size:13px;font-weight:700;color:#33413A;height:38px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px}
+.ap106-follow{flex:none;border:0;border-radius:999px;padding:9px 15px;background:#0B6B3A;color:#fff;font:900 13px inherit;cursor:pointer;align-self:center}
+.ap106-follow.on{background:#EDF6EC;color:#14532D}
+.ap106-row .meta{align-self:center}
+</style>
+<script id="ap106js">
+(function(){
+'use strict';
+if(window.__ap106)return;
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?'':t).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+n}
+function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.accounts)||[]}
+function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function follows(){try{var o={};(JSON.parse(localStorage.getItem('ap103-follows')||'[]')||[]).forEach(function(id){o[id]=1});return o}catch(e){return{}}}
+function saveFollows(o){try{localStorage.setItem('ap103-follows',JSON.stringify(Object.keys(o).map(Number)))}catch(e){}}
+
+/* ---- scroll stability: flag while any main surface is scrolling;
+   activity/decorate work queues until the scroll settles ---- */
+var scrolling=false,idleTimer=null,queued=false;
+function setScrolling(){
+ scrolling=true;document.body.classList.add('ap106-scrolling');
+ clearTimeout(idleTimer);
+ idleTimer=setTimeout(function(){
+  scrolling=false;document.body.classList.remove('ap106-scrolling');
+  if(queued){queued=false;decorate()}
+ },420);
+}
+['#s-chats .scroll','#chatScroll','#ap84Feed','.ap93-list','.ap93-profile'].forEach(function(sel){
+ var el=document.querySelector(sel);
+ if(el)el.addEventListener('scroll',setScrolling,{passive:true});
+});
+document.addEventListener('touchmove',function(e){
+ if(e.target&&e.target.closest&&e.target.closest('#s-chats,#s-churchchat'))setScrolling();
+},{passive:true});
+
+/* ---- suggestions: 10 churches + 5 pastors listed in Chats ---- */
+var POSTS=['Sunday service starts 9:00 AM — all are welcome 🙏','Devotional: God is faithful in every season.','Prayer meeting tonight at 6 PM 🙏','New sermon: Walking in Faith — watch and be blessed.','Youth revival this Saturday! 🔥','Bible study tonight, bring a friend 📖','Choir rehearsal today at 5 PM 🎵','Testimony: God has provided for our families!'];
+var REPLIES=['Amen! 🙏','Glory to God!','This blessed me today.','Praying with you 🙏','I will be there, God willing.','Powerful teaching, thank you!'];
+function pick(type,n){
+ var pool=accounts().filter(function(a){return a.type===type})
+  .sort(function(x,y){return (y.followers||0)-(x.followers||0)});
+ if(!pool.length)return[];
+ /* rotate by day so different churches/pastors surface over time,
+    spread across the whole list, not just the top few */
+ var day=Math.floor(Date.now()/86400000),out=[],step=Math.max(1,Math.floor(pool.length/Math.max(n,1)));
+ for(var i=0;i<n;i++)out.push(pool[(day*7+i*step)%pool.length]);
+ return out;
+}
+function rowHtml(a){
+ var f=follows(),isF=!!f[a.id];
+ var kind=a.type==='church'?'church':'pastor';
+ var sub=a.type==='church'?'Official church channel • '+a.town:'Online now • '+a.role;
+ return '<button class="chatrow ap106-row" type="button" data-kind="'+(a.type==='church'?'churches':'personal')+
+  '" data-name="'+esc(a.name.toLowerCase())+'" data-ap106id="'+a.id+
+  '" data-open-chat="'+esc(a.name)+'|'+esc(sub)+'|'+kind+'">'+
+  '<span class="avatar"><span class="clip"><img src="'+a.img+'" alt="" width="64" height="64" decoding="async" style="width:100%;height:100%;object-fit:cover"></span></span>'+
+  '<span class="main"><b>'+esc(a.name)+' <span style="color:#C9A227">✔</span></b>'+
+  '<p data-ap106preview>'+esc(a.town)+' • '+fmt(a.followers||0)+' followers • '+esc(POSTS[a.id%POSTS.length])+'</p></span>'+
+  '<span class="meta"><span class="ap106-follow'+(isF?' on':'')+'" role="button" data-ap106follow="'+a.id+'">'+(isF?'✓ Following':'Follow')+'</span></span></button>';
+}
+function decorate(){
+ if(scrolling){queued=true;return}
+ var list=$('chatList');if(!list)return;
+ var existing=$('ap106Block');
+ if(!communityOn()){if(existing)existing.remove();return}
+ if(existing)return;
+ var churches=pick('church',10),pastors=pick('pastor',5);
+ if(!churches.length)return;
+ var block=document.createElement('div');block.id='ap106Block';
+ block.innerHTML='<div class="ap106-head"><b>Churches to follow</b><span>Tap a church to open it</span><button type="button" id="ap106SeeAll">See all</button></div>'+
+  '<div id="ap106Activity">Churches and pastors are posting — followers are responding 🙏</div>'+
+  churches.map(rowHtml).join('')+
+  '<div class="ap106-head"><b>Pastors to follow</b><span>Teaching and prayer</span></div>'+
+  pastors.map(rowHtml).join('');
+ var anchor=$('ap93DirBtn')||list.querySelector('.ap92-banner');
+ if(anchor)anchor.insertAdjacentElement('afterend',block);
+ else list.insertBefore(block,list.firstChild);
+ var see=$('ap106SeeAll');
+ if(see)see.addEventListener('click',function(e){
+  e.stopPropagation();
+  if(window.__ap93Accounts){__ap93Accounts.openDirectory();
+   setTimeout(function(){var c=document.querySelector('[data-ap93filter="Churches"]');if(c)c.click()},60);}
+ });
+}
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest?e.target.closest('[data-ap106follow]'):null;
+ if(!b)return;
+ e.preventDefault();e.stopPropagation();
+ var id=+b.getAttribute('data-ap106follow'),f=follows();
+ if(f[id])delete f[id];else f[id]=1;
+ saveFollows(f);
+ b.textContent=f[id]?'✓ Following':'Follow';
+ b.classList.toggle('on',!!f[id]);
+ if(window.__ap103)try{__ap103.decorate()}catch(err){}
+},true);
+
+/* ---- realtime: a listed church/pastor posts, a follower responds.
+   Updates text in place only — rows never move, nothing rerenders,
+   and it never runs while Allan is scrolling. ---- */
+var tickN=0;
+setInterval(function(){
+ if(document.hidden||scrolling||!communityOn())return;
+ var chats=$('s-chats');
+ if(!chats||!chats.classList.contains('active'))return;
+ var rows=document.querySelectorAll('#ap106Block .ap106-row');
+ if(!rows.length)return;
+ tickN++;
+ var row=rows[Math.floor(Math.random()*rows.length)];
+ var id=+row.getAttribute('data-ap106id');
+ var a=accounts().filter(function(x){return x.id===id})[0];if(!a)return;
+ var post=POSTS[Math.floor(Math.random()*POSTS.length)];
+ var p=row.querySelector('[data-ap106preview]');
+ if(p)p.textContent=a.town+' • '+fmt(a.followers||0)+' followers • '+post;
+ var act=$('ap106Activity');
+ if(act)act.textContent=(a.type==='church'?'⛪ ':'✝️ ')+a.name+' posted: '+post;
+ setTimeout(function(){
+  if(scrolling||document.hidden)return;
+  var fans=(window.__ap103&&__ap103.followersOf)?__ap103.followersOf(id).filter(function(x){return x.id!==100000&&x.type==='personal'}):[];
+  var fan=fans.length?fans[Math.floor(Math.random()*fans.length)]:null;
+  var act2=$('ap106Activity');
+  if(act2&&fan)act2.textContent='💬 '+fan.name+' responded: “'+REPLIES[Math.floor(Math.random()*REPLIES.length)]+'”';
+ },2600);
+},9000);
+
+var pending=null;
+new MutationObserver(function(){
+ if(pending||scrolling)return;
+ pending=setTimeout(function(){pending=null;decorate()},350);
+}).observe(document.body,{childList:true,subtree:true});
+decorate();setTimeout(decorate,1200);
+window.__ap106={decorate:decorate,isScrolling:function(){return scrolling}};
 })();
 </script>
 </body>

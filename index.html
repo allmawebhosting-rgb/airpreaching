@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v103';
+window.__AP_VERSION='v104';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21736,23 +21736,23 @@ function gen(name,kind){
  if(kind==='user')clean=clean.replace(/^(pastor|rev\.?|reverend|dr\.?|mr\.?|mrs\.?|miss|bishop|elder|deacon|apostle|prophet|evangelist)\s+/,'').replace(/[.…]+$/,'').trim();
  var h=hash(clean+'|'+kind+'|v81');
  var prefix,preferred;
- if(kind==='church'){prefix='church';preferred=(h%18)+1;}
+ var poolSize;if(kind==='church'){prefix='church';poolSize=144;preferred=(h%144)+1;}
  else if(kind==='group'){
-  prefix='group';var g=clean;
+  prefix='group';poolSize=108;var g=clean;
   if(/women|ladies|mothers/.test(g))preferred=2;
   else if(/youth|young/.test(g))preferred=3;
   else if(/men|fathers/.test(g))preferred=4;
   else if(/choir|worship|music/.test(g))preferred=(h%2)?1:6;
   else if(/bible|study|cell/.test(g))preferred=5;
   else if(/prayer|intercess/.test(g))preferred=7;
-  else preferred=(h%18)+1;
+  else preferred=(h%108)+1;
  }else{
   var first=clean.replace(/^(pastor|rev\.?|reverend|dr\.?|mr\.?|mrs\.?|miss|bishop|elder|deacon|apostle|prophet|evangelist)\s+/,'').split(/[^a-z]+/)[0];
   var female=FEMALE[first]===1?true:MALE[first]===1?false:((h>>>4)%2===0);
-  prefix='user-'+(female?'f':'m');preferred=(h%18)+1;
+  prefix='user-'+(female?'f':'m');poolSize=540;preferred=(h%540)+1;
  }
  if(!window.__ap83PhotoReg){
-  try{window.__ap83PhotoReg=JSON.parse(localStorage.getItem('ap81-photo-reg')||'{}')||{}}
+  try{window.__ap83PhotoReg=JSON.parse(localStorage.getItem('ap104-photo-reg')||'{}')||{}}
   catch(e){window.__ap83PhotoReg={}}
  }
  var reg=window.__ap83PhotoReg;
@@ -21772,7 +21772,7 @@ function gen(name,kind){
     }
    });
   });
-  if(changed)try{localStorage.setItem('ap81-photo-reg',JSON.stringify(reg))}catch(e){}
+  if(changed)try{localStorage.setItem('ap104-photo-reg',JSON.stringify(reg))}catch(e){}
  }
  var id=prefix+':'+clean;
  if(!reg[id]&&kind==='user'){
@@ -21796,13 +21796,13 @@ function gen(name,kind){
  Object.keys(reg).forEach(function(k){
   if(k.indexOf(prefix+':')===0)used[reg[k]]=1;});
  var chosen=0;
- for(var i=0;i<18;i++){
-  var cand=((preferred-1+i)%18)+1;
+ for(var i=0;i<poolSize;i++){
+  var cand=((preferred-1+i)%poolSize)+1;
   if(!used[cand]){chosen=cand;break;}
  }
- if(!chosen)chosen=preferred; /* pool exhausted: >18 same category */
+ if(!chosen)chosen=preferred; /* pool exhausted */
  reg[id]=chosen;
- try{localStorage.setItem('ap81-photo-reg',JSON.stringify(reg))}catch(e){}
+ try{localStorage.setItem('ap104-photo-reg',JSON.stringify(reg))}catch(e){}
  var out='assets/avatars/'+prefix+'-'+chosen+'.jpg';
  (window.__ap83PhotoCache=window.__ap83PhotoCache||{})[cacheKey]=out;
  return out;
@@ -22204,7 +22204,7 @@ function sweep(){
   if(r.width&& (r.width<14||r.width>180))return;
   var name=nameFor(el),kind=kindFor(el,name);
   if(!name)return;
-  var src=window.__apPhotoAvatar(name,kind);
+  var src=el.dataset.ap104src||window.__apPhotoAvatar(name,kind); /* v104 lock wins */
   var lockKey=kind+':'+name.toLowerCase();
   if(el.dataset.ap83===lockKey+'|'+src){
    var cur=el.querySelector('img.ap77-gen');
@@ -23572,16 +23572,17 @@ window.__ap90CleanOldCats=clean;
 (function(){
 'use strict';
 try{
- var reg=JSON.parse(localStorage.getItem('ap81-photo-reg')||'{}')||{};
+ var reg=JSON.parse(localStorage.getItem('ap104-photo-reg')||'{}')||{};
  var seen={},changed=false;
  Object.keys(reg).sort().forEach(function(k){
   var prefix=k.split(':')[0],num=reg[k],key=prefix+':'+num;
   if(!seen[key]){seen[key]=k;return;}
   var used={};Object.keys(reg).forEach(function(k2){
    if(k2.split(':')[0]===prefix)used[reg[k2]]=1;});
-  for(var i=1;i<=18;i++)if(!used[i]){reg[k]=i;changed=true;break;}
+  var poolMax=prefix==='church'?144:prefix==='group'?108:540;
+   for(var i=1;i<=poolMax;i++)if(!used[i]){reg[k]=i;changed=true;break;}
  });
- if(changed){localStorage.setItem('ap81-photo-reg',JSON.stringify(reg));
+ if(changed){localStorage.setItem('ap104-photo-reg',JSON.stringify(reg));
   window.__ap83PhotoReg=reg;window.__ap83PhotoCache={};}
 }catch(e){}
 function fixPreviews(){
@@ -23833,12 +23834,32 @@ function hash(i){var x=(i+1)*2654435761%4294967296;return x/4294967296}
 var CHURCH_PRE=['New Life','Grace Community','Hope','Victory','Revival','Faith','Zion','Bethel','Emmanuel','Living Word','Cornerstone','Harvest','Glory','Covenant','Pentecostal','Agape','Shalom','Kingdom','Anointed','Miracle'];
 var CHURCH_SUF=['Church','Church','Centre','Assembly','Fellowship','Ministries'];
 var PASTOR_TITLES=['Senior Pastor','Pastor','Associate Pastor','Pastor','Evangelist'];
+var __ap104Counts={church:0};
+var __ap104Pick={used:{m:{},f:{}},recentAll:[],recentType:{pastor:[],personal:[]}};
+function __ap104Photo(f,type,i){
+ /* greedy: own exact file, and no same base face within the last
+    59 accounts overall or within the last 59 of this account type,
+    so no visible 60-row list (All/Pastors/Personal) repeats a face */
+ var g=f?'f':'m',used=__ap104Pick.used[g],best=null,bestScore=99,bestBase=null;
+ for(var k=0;k<540;k++){
+  var num=((k*137+(i*29)%540)%540)+1;
+  if(used[num])continue;
+  var base=g+':'+(((num-1)%90)+1),score=0;
+  if(__ap104Pick.recentAll.slice(-59).indexOf(base)>=0)score+=2;
+  if(__ap104Pick.recentType[type].slice(-59).indexOf(base)>=0)score+=3;
+  if(score<bestScore){bestScore=score;best=num;bestBase=base;if(score===0)break;}
+ }
+ used[best]=1;
+ __ap104Pick.recentAll.push(bestBase);
+ __ap104Pick.recentType[type].push(bestBase);
+ return 'assets/avatars/user-'+g+'-'+best+'.jpg';
+}
 function account(i){
  /* v97 Allan: exactly three account types — Church, Pastor, Personal.
     ~100 Church, ~200 Pastor, ~700 Personal of the 1,000. */
  var f=i%2===0,n=Math.floor(i/2);
  var first=(f?F:M)[n%30],last=L[Math.floor(n/30)%20];
- var photo=(n%90)+1,variant=Math.floor(i/180)%4;
+ var variant=0; /* v104 unique variant file per account, no CSS flip reuse */
  var town=TOWNS[Math.floor(hash(i*13+5)*TOWNS.length)];
  var church=CHURCHES[Math.floor(hash(i*17+9)*CHURCHES.length)];
  var h=hash(i*43+7);
@@ -23847,13 +23868,13 @@ function account(i){
  if(type==='church'){
   name=CHURCH_PRE[Math.floor(hash(i*53)*CHURCH_PRE.length)]+' '+CHURCH_SUF[Math.floor(hash(i*59)*CHURCH_SUF.length)]+' '+town;
   role='Church Account';church=name;
-  img='assets/avatars/church-'+(1+Math.floor(hash(i*61)*18))+'.jpg';variant=0;
+  img='assets/avatars/church-'+(((__ap104Counts.church++)*53)%144+1)+'.jpg';__ap104Pick.recentAll.push('church:'+i);
   bio='Official church channel — services, sermons, events and prayer. All are welcome. ⛪';
   followers=Math.floor(800+hash(i*23)*48000);
  }else if(type==='pastor'){
   name='Pastor '+first+' '+last;
   role=PASTOR_TITLES[Math.floor(hash(i*67)*PASTOR_TITLES.length)];
-  img='assets/avatars/user-'+(f?'f':'m')+'-'+photo+'.jpg';
+  img=__ap104Photo(f,'pastor',i);
   bio='Pastor at '+church+', '+town+'. Teaching the Word and praying with God’s people. 🙏';
   followers=Math.floor(400+hash(i*23)*24000);
  }else{
@@ -23862,7 +23883,7 @@ function account(i){
   if(role==='Pastor'||role==='Evangelist')role='Bible Teacher';
   if(f&&role==='Youth Leader'&&hash(i)>0.6)role='Women Leader';
   if(!f&&role==='Youth Leader'&&hash(i)>0.6)role='Men Leader';
-  img='assets/avatars/user-'+(f?'f':'m')+'-'+photo+'.jpg';
+  img=__ap104Photo(f,'personal',i);
   bio=BIOS[Math.floor(hash(i*37)*BIOS.length)];
   followers=Math.floor(40+hash(i*23)*4800);
  }
@@ -24411,7 +24432,7 @@ var givers=[],seed=7;
 function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
 function makeGiver(){var i=Math.floor(rnd()*NAMES.length);
  return {name:NAMES[i],amount:[5000,10000,10000,20000,20000,50000][Math.floor(rnd()*6)],
- img:'assets/avatars/user-'+(i%2?'m':'f')+'-'+(1+Math.floor(rnd()*90))+'.jpg'}}
+ img:'assets/avatars/user-'+(i%2?'m':'f')+'-'+(3+i*7)+'.jpg'}}
 for(var i=0;i<5;i++)givers.push(makeGiver());
 function renderGivers(){var el=document.getElementById('ap95Givers');if(!el)return;
  el.innerHTML=givers.slice(0,6).map(function(g){
@@ -25716,12 +25737,16 @@ document.addEventListener('change',function(e){
 /* ---------- avatar initials -> real photos ---------- */
 var FEMALE=/\b(grace|mary|sarah|esther|ruth|faith|hope|mercy|joy|peace|agnes|betty|caroline|doreen|edith|florence|gloria|harriet|irene|jane|kezia|lydia|martha|naomi|olivia|priscilla|rebecca|susan|tabitha|winnie|binta|auma|babirye|mutesi|nakato|namono|nansubuga|nalwoga|nabirye|achieng)\b/i;
 function photoFor(name,ctx){
+ /* v104: ONE assigner only. This used its own hash, so one profile
+    flickered between the sweep photo and this photo. Delegate. */
+ var kind='user';
+ if(/church|chapel|cathedral|ministries|fellowship church/i.test(name+' '+ctx)&&!/group|ministry team/i.test(ctx))kind='church';
+ else if(/group|ministry|choir|team|fellowship|warriors|outreach|bible study/i.test(name+' '+ctx))kind='group';
+ if(window.__apPhotoAvatar)return window.__apPhotoAvatar(name,kind);
  var h=hashStr(norm(name)||'member');
- if(/church|chapel|cathedral|ministries|fellowship church/i.test(name+' '+ctx)&&!/group|ministry team/i.test(ctx))
-  return 'assets/avatars/church-'+(1+h%18)+'.jpg';
- if(/group|ministry|choir|team|fellowship|warriors|outreach|bible study/i.test(name+' '+ctx))
-  return 'assets/avatars/group-'+(1+h%18)+'.jpg';
- return 'assets/avatars/user-'+(FEMALE.test(name)?'f':'m')+'-'+(1+h%90)+'.jpg';
+ if(kind==='church')return 'assets/avatars/church-'+(1+h%144)+'.jpg';
+ if(kind==='group')return 'assets/avatars/group-'+(1+h%108)+'.jpg';
+ return 'assets/avatars/user-'+(FEMALE.test(name)?'f':'m')+'-'+(1+h%540)+'.jpg';
 }
 function fixAvatars(){
  document.querySelectorAll('.avatar').forEach(function(av){
@@ -26384,6 +26409,152 @@ window.__ap103={decorate:decorate,openList:openList,
    everyAccountFollowsChurches:accts.every(function(a){
     return followingList(a).some(function(t){return t.type==='church'})})};
  }};
+})();
+</script>
+
+<script id="ap104js">
+/* v104 Allan: profile pictures were recurring, and one profile
+   flickered between three pictures. Causes: pools of 18 (church/
+   group) and 90-per-gender faces reused across 1,000 accounts with
+   only CSS flip/zoom variants, the general assigner capped at 18
+   per category, and three assigners (original render, avatar
+   sweep, ap102 hash) each deriving a different photo.
+   Fix: expanded variant pool files (540 per gender, 144 church,
+   108 group), every virtual account assigned its own file, ONE
+   assigner (ap102 delegates), plus this lock: the first picture
+   for an identity is locked and competing changes are reverted,
+   and any visible list is de-duplicated so no face/building
+   repeats on screen. Real uploaded photos still win over pool. */
+(function(){
+'use strict';
+var POOL={church:144,group:108,'user-m':540,'user-f':540};
+var BASE={church:18,group:18,'user-m':90,'user-f':90};
+var locks={},owner={},busy=false,pending=null;
+function parse(src){
+ var m=String(src||'').match(/assets\/avatars\/(church|group|user-m|user-f)-(\d+)\.jpg/);
+ return m?{prefix:m[1],num:+m[2]}:null;
+}
+function canon(t){
+ return String(t||'').toLowerCase().replace(/[✔✓🔒]/g,' ')
+  .replace(/\(you\)/g,' ').replace(/[^a-z0-9 ]+/g,' ')
+  .replace(/\s+/g,' ').trim()
+  .replace(/^(pastor|rev|reverend|dr|mr|mrs|miss|bishop|elder|apostle|prophet|evangelist)\s+/,'');
+}
+function hash(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h}
+function acctByName(){
+ var map={};
+ try{(window.__ap93Accounts?__ap93Accounts.accounts:[]).forEach(function(a){
+  var k=canon(a.name);if(k&&!map[k])map[k]=a;});}catch(e){}
+ return map;
+}
+var nameMap=null,nameMapAt=0;
+function identityFor(img){
+ var row=img.closest('[data-ap93id],[data-ap103open],[data-ap101join]');
+ if(row){
+  var v=row.getAttribute('data-ap93id')||row.getAttribute('data-ap103open')||
+        row.getAttribute('data-ap101join');
+  if(v)return 'acct:'+v;
+ }
+ var name='';
+ if(img.closest('#chatHeadAvatar,#ctxAvatar')){
+  var hn=document.getElementById('chatHeadName');
+  if(hn)name=hn.textContent;
+ }
+ if(!name){
+  var prof=img.closest('.ap93-profile,.profiletop,.ctxprofile');
+  if(prof){var h=prof.querySelector('h2,h3');if(h)name=h.textContent;}
+ }
+ if(!name){
+  var r=img.closest('.chatrow,.listrow,.churchrow,.ap93-row,.msg,.ap50-msgrow,.ctxrow,.ap92-comment,.ap94-act,.ap95-giver,.ap103-act,.memberrow,li');
+  if(r){
+   var oc=r.getAttribute&&r.getAttribute('data-open-chat');
+   if(oc)name=oc.split('|')[0];
+   else{var b=r.querySelector('.who,.ap50-who,.main b,b,h2,h3,strong');
+    if(b)name=b.textContent;}
+  }
+ }
+ if(!name)name=img.getAttribute('alt')||img.getAttribute('title')||'';
+ var k=canon(name);
+ if(!k||k.length<2)return null;
+ if(!nameMap||Date.now()-nameMapAt>4000){nameMap=acctByName();nameMapAt=Date.now();}
+ if(nameMap[k])return 'acct:'+nameMap[k].id;
+ return 'name:'+k;
+}
+function markContainer(img,src){
+ var c=img.closest('.avatar,.pa-av,.ap50-av,.ap50-msgav,.vc-av,.ca-logo,.ap93-ph,.ap93-bigph');
+ if(c)c.dataset.ap104src=src;
+}
+function setLocked(img,id,src){
+ locks[id]=src;owner[src]=id;markContainer(img,src);
+ if(img.getAttribute('src')!==src)img.src=src;
+}
+var SEL='.avatar img,.pa-av img,.ap50-av img,.ap50-msgav img,.vc-av img,'+
+ '.ca-logo img,.ap93-ph img,.ap93-bigph img,.ap94-act img,.ap92-comment img,'+
+ '.ap95-giver img,.ap103-faces img,.ap103-act img,#chatHeadAvatar img,#ctxAvatar img';
+function scan(){
+ if(busy)return;busy=true;
+ try{
+  /* pass 1: lock first picture per identity, revert competitors */
+  document.querySelectorAll(SEL).forEach(function(img){
+   var src=img.getAttribute('src')||'';
+   if(!src||/^data:image\/svg/i.test(src))return;
+   var id=identityFor(img);if(!id)return;
+   var locked=locks[id];
+   if(!locked){locks[id]=src;if(!owner[src])owner[src]=id;markContainer(img,src);return;}
+   if(src===locked){markContainer(img,src);return;}
+   var srcPool=parse(src),lockPool=parse(locked);
+   if(!srcPool&&lockPool){setLocked(img,id,src);return;} /* real upload wins */
+   if(!srcPool&&!lockPool&&img.closest('#s-profile')){setLocked(img,id,src);return;}
+   img.src=locked;markContainer(img,locked); /* competing assigner reverted */
+  });
+  /* pass 2: no repeated face/building inside one visible list */
+  document.querySelectorAll('#chatList,#churchList,#groupList,.ap93-list,.ap50-rows')
+  .forEach(function(list){
+   var seenBase={},seenSrc={};
+   list.querySelectorAll(SEL).forEach(function(img){
+    if(!img.getClientRects().length)return; /* hidden by search/filter */
+    var src=img.getAttribute('src')||'',p=parse(src);
+    if(!p)return;
+    var id=identityFor(img);if(!id)return;
+    var baseKey=p.prefix+':'+(((p.num-1)%BASE[p.prefix])+1);
+    if((!seenBase[baseKey]||seenBase[baseKey]===id)&&
+       (!seenSrc[src]||seenSrc[src]===id)){
+     seenBase[baseKey]=id;seenSrc[src]=id;return;
+    }
+    /* duplicate on screen: move this identity to an unused variant */
+    var pool=POOL[p.prefix],start=hash(id)%pool,picked=null;
+    for(var k=0;k<pool;k++){
+     var cand=((start+k*37)%pool)+1;
+     var candBase=p.prefix+':'+(((cand-1)%BASE[p.prefix])+1);
+     var candSrc='assets/avatars/'+p.prefix+'-'+cand+'.jpg';
+     if(seenBase[candBase]&&seenBase[candBase]!==id)continue;
+     if(owner[candSrc]&&owner[candSrc]!==id)continue;
+     picked={src:candSrc,baseKey:candBase};break;
+    }
+    if(!picked)return;
+    if(owner[src]===id)delete owner[src];
+    setLocked(img,id,picked.src);
+    seenBase[picked.baseKey]=id;seenSrc[picked.src]=id;
+    if(id.indexOf('acct:')===0){
+     try{var aid=+id.slice(5);
+      (window.__ap93Accounts?__ap93Accounts.accounts:[]).forEach(function(a){
+       if(a.id===aid){a.img=picked.src;a.variant=0;}});}catch(e){}
+    }
+   });
+  });
+ }catch(e){}
+ busy=false;
+}
+function schedule(){
+ if(pending||busy)return;
+ pending=setTimeout(function(){pending=null;scan()},120);
+}
+new MutationObserver(schedule).observe(document.body,
+ {childList:true,subtree:true,attributes:true,attributeFilter:['src','class']});
+scan();setTimeout(scan,600);setTimeout(scan,1800);
+setInterval(scan,2500);
+window.__ap104={scan:scan,locks:function(){return locks},
+ stats:function(){return{lockedIdentities:Object.keys(locks).length}}};
 })();
 </script>
 </body>

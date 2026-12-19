@@ -33,6 +33,20 @@ window.__ap122ForceReveal=function(){
   setTimeout(function(){try{b.remove()}catch(e){}},550);}
  if(window.__ap121SetReady)window.__ap121SetReady();
 };
+/* v123: original #s-splash rescue — if routing/session has not moved
+   off the splash by 10s, clear boot classes and show Who is joining.
+   (v122 only cleared #ap112Boot; splash CSS !important trapped it.) */
+setTimeout(function(){
+ var act=document.querySelector('.screen.active');
+ if(act&&act.id==='s-splash'){
+  document.documentElement.classList.remove('ap-boot-signedin');
+  document.documentElement.classList.add('ap-boot-signedout');
+  window.__apBootSignedOut=true;
+  document.querySelectorAll('.screen').forEach(function(el){el.classList.remove('active')});
+  var a=document.getElementById('s-account');if(a)a.classList.add('active');
+  var row=document.getElementById('splashLoading');if(row)row.hidden=true;
+ }
+},10000);
 [2800,4000,6000].forEach(function(ms){setTimeout(function(){
  var b=document.getElementById('ap112Boot');
  if(b&&!b.classList.contains('ap112-done'))window.__ap122ForceReveal();
@@ -191,8 +205,8 @@ html,body{touch-action:manipulation;overscroll-behavior:none}input,textarea,sele
 html.ap-boot-signedout #s-splash,html.ap-boot-signedout #s-welcome,
 html.ap-boot-signedout #s-stay,html.ap-boot-signedout #s-praytogether,
 html.ap-boot-signedout #s-discoveronb{display:none!important}
-html.ap-boot-signedin #s-account{display:none!important}
-html.ap-boot-signedin #s-splash{display:flex!important}
+html.ap-boot-signedin #s-account:not(.active){display:none!important}
+html.ap-boot-signedin #s-splash.active{display:flex!important} /* v123: routing wins over boot class */
 #s-account .acct{max-width:480px;margin:0 auto;width:100%;padding:calc(24px + env(safe-area-inset-top,0px)) 22px calc(28px + env(safe-area-inset-bottom,0px))}
 #s-account .logo{width:56px;height:56px}
 #s-account h2{font-size:30px;line-height:1.15;margin:10px 0 4px}
@@ -3262,7 +3276,7 @@ audio{width:220px;height:36px}
     var row=document.getElementById('splashLoading');
     if(row)row.hidden=true;
     var act=document.querySelector('.screen.active');
-    if(act&&act.id==='s-splash')showScreen('account');
+    if(act&&act.id==='s-splash'){document.documentElement.classList.remove('ap-boot-signedin');document.documentElement.classList.add('ap-boot-signedout');window.__apBootSignedOut=true;showScreen('account');} /* v123 */
     window.__apShowConnNotice(
       'Could not reach AirPreaching services. Check your connection and try again — sign-in is still available.');
   },1000);
@@ -4844,6 +4858,8 @@ function hideSplashLoading(){
 }
 function leaveSplash(){
   hideSplashLoading();
+  document.documentElement.classList.remove('ap-boot-signedin'); /* v123: else CSS traps splash + hides account */
+  if(!me){document.documentElement.classList.add('ap-boot-signedout');window.__apBootSignedOut=true;}
   if(['splash','welcome','stay','praytogether','discoveronb'].indexOf(activeScreenId())>-1)
     AP.show(!me?'account':(onboardingDone()?'chats':'account'));
 }
@@ -10471,7 +10487,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v122';
+window.__AP_VERSION='v123';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 

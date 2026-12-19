@@ -4552,9 +4552,13 @@ var me=null, profile=null, churches=[], conversations=[], convMembers=[],
     signedUrlCache={}, typingChannel=null, liveStream=null, livePresence=null,
     pendingFileTarget=null, wizardFiles={}, authReady=false, realtimeOn=false;
 
-function myName(){return (profile&&(profile.display_name||profile.full_name))||
-  (me&&me.user_metadata&&(me.user_metadata.full_name||me.user_metadata.name))||
-  (me&&/@phone\.airpreaching\.com$/.test(me.email||'')?'Member':(me?me.email.split('@')[0]:'Member'));}
+function myName(){var cand=[profile&&profile.full_name,profile&&profile.display_name,
+  me&&me.user_metadata&&me.user_metadata.full_name,
+  me&&me.user_metadata&&me.user_metadata.name];
+  for(var i=0;i<cand.length;i++){var v=String(cand[i]||'').trim();
+    if(v&&!/^(member|pastor|church leader|user)$/i.test(v))return v;}
+  for(var j=0;j<cand.length;j++){var w=String(cand[j]||'').trim();if(w)return w;}
+  return (me&&/@phone\.airpreaching\.com$/.test(me.email||'')?'Member':(me?me.email.split('@')[0]:'Member'));}
 function isAdmin(){return !!(profile&&profile.is_admin);}
 function isPastor(){return !!(profile&&(profile.account_type==='pastor'||profile.account_type==='leader'||profile.is_admin));}
 function fail(e,what){var m=(e&&e.message)||String(e||'unknown error');
@@ -4787,7 +4791,7 @@ function renderIdentity(){
   var top=document.querySelector('#s-profile .profiletop');
   if(top){
     avatarInto(top.querySelector('.avatar'),name,photo);
-    top.querySelector('h2').innerHTML=esc(profile&&profile.full_name||name)+
+    top.querySelector('h2').innerHTML=esc(name)+
       (isAdmin()?' <span class="verified"><svg style="width:19px;height:19px"><use href="#i-verified"/></svg></span>':'');
     var churchNames=memberships.filter(function(m){return m.status==='approved';})
       .map(function(m){var c=churchById(m.church_id);return c?c.name:'';}).filter(Boolean);
@@ -6829,8 +6833,24 @@ async function renderLiveFeedInner(list){
 var feedTab='live',feedObserver=null;
 function applyFeedTab(){
   var list=$('feedList');if(!list)return;
+  var kind=feedTab==='replays'?'replay':feedTab,visible=0;
   list.querySelectorAll('.feedcard').forEach(function(c){
-    c.style.display=c.getAttribute('data-kind')===feedTab?'':'none';});
+    if(c.id==='ap98FeedEmpty')return;
+    var on=c.getAttribute('data-kind')===kind;
+    c.style.display=on?'':'none';if(on)visible++;});
+  var ph=document.getElementById('ap98FeedEmpty');
+  if(!visible){
+    if(!ph){ph=document.createElement('div');ph.id='ap98FeedEmpty';
+      ph.className='feedcard lightcard';
+      ph.innerHTML='<span class="fic"><svg class="ic"><use href="#i-play"/></svg></span>'+
+        '<h3></h3><p></p>';list.appendChild(ph);}
+    ph.setAttribute('data-kind',kind);
+    ph.querySelector('h3').textContent=feedTab==='replays'?'No replays yet':'No church is live right now';
+    ph.querySelector('p').textContent=feedTab==='replays'?
+      'When a live service ends, its replay appears here.':
+      'When someone starts a service, it appears here.';
+    ph.style.display='';
+  }else if(ph){ph.style.display='none';}
   document.querySelectorAll('[data-feed-tab]').forEach(function(b){
     var on=b.getAttribute('data-feed-tab')===feedTab;
     b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');});
@@ -6887,6 +6907,9 @@ document.addEventListener('click',function(e){
   if(!e.target.closest)return;
   var tb=e.target.closest('[data-feed-tab]');
   if(tb){feedTab=tb.getAttribute('data-feed-tab');stopFeedAutoplay();applyFeedTab();
+    var kind2=feedTab==='replays'?'replay':feedTab;
+    if(!document.querySelector('#feedList .feedcard[data-kind="'+kind2+'"]:not(#ap98FeedEmpty)'))
+      renderLiveFeed();
     requestAnimationFrame(setupFeedAutoplay);return;}
   var away=e.target.closest('[data-nav],[data-go]');
   if(away&&away.getAttribute('data-nav')!=='livefeed'&&away.getAttribute('data-go')!=='livefeed')
@@ -9241,7 +9264,7 @@ function checkSession(){
     convMembers:function(){return convMembers}};
   Object.keys(props).forEach(function(k){
     try{Object.defineProperty(window,k,{configurable:true,get:props[k]});}catch(e){}});
-  window.toast=toast;window.esc=esc;window.initials=initials;window.myName=myName;
+  window.toast=toast;window.esc=esc;window.initials=initials;window.myName=myName;window.renderIdentity=renderIdentity;
   window.moduleRecords=moduleRecords;window.insertLivestreamRecord=insertLivestreamRecord;
   window.publishLiveData=publishLiveData;window.appendLiveChatMsg=appendLiveChatMsg;
   window.disconnectLive=disconnectLive;window.attachLiveTrack=attachLiveTrack;
@@ -10174,7 +10197,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v97';
+window.__AP_VERSION='v98';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -19100,6 +19123,7 @@ async function saveNameAndSetup(){
  if(btn){btn.disabled=false;btn.textContent=chosen==='personal'?'Go to Chats →':'Continue →';}
  if(!res.ok){toast('Could not save — tap Continue to try again');return;}
  if(window.profile)Object.assign(window.profile,res.patch);
+ if(window.renderIdentity)try{renderIdentity()}catch(e){}
  try{sessionStorage.removeItem('ap_new_signup');}catch(e){}
  if(chosen==='personal'){setupDone=true;clearType();
   toast('Welcome to AirPreaching 🙏');
@@ -24511,6 +24535,68 @@ new MutationObserver(function(){if(pending)return;
  .observe(document.body,{childList:true,subtree:true});
 setInterval(fix,3000);fix();
 window.__ap96Owner={fix:fix,owner:owner};
+})();
+</script>
+<script id="ap98js">
+/* v98: Profile name must show the full saved name (e.g. Test Member),
+   not the generic 'Member' fallback left by a stale render/race.
+   On opening Profile, refresh own profile row (throttled) and fix
+   the header from the best non-generic name. UI unchanged. */
+(function(){
+'use strict';
+var lastFetch=0,fetching=false;
+function generic(v){return !v||/^(member|pastor|church leader|user)$/i.test(String(v).trim())}
+function bestName(){
+ var p=window.profile||{},m=window.me||{},md=m.user_metadata||{};
+ var cand=[p.full_name,p.display_name,md.full_name,md.name,
+   (typeof window.myName==='function'?myName():'')];
+ for(var i=0;i<cand.length;i++)
+   if(!generic(cand[i]))return String(cand[i]).trim();
+ return '';
+}
+function fixHeader(){
+ var best=bestName();if(!best)return;
+ var h=document.querySelector('#s-profile .profiletop h2');if(!h)return;
+ var cur=h.textContent.replace(/\s+/g,' ').trim();
+ if(cur===best)return;
+ if(!generic(cur)&&cur.length>=best.length)return;
+ var badge=h.querySelector('.verified');
+ h.textContent=best+(badge?' ':'');
+ if(badge)h.appendChild(badge);
+}
+async function refresh(force){
+ fixHeader();
+ if(fetching||!window.sb||!window.me||!window.profile)return;
+ var now=Date.now();
+ if(!force&&now-lastFetch<15000)return;
+ lastFetch=now;fetching=true;
+ try{
+  var r=await sb.from('profiles').select('*').eq('id',me.id).limit(1);
+  var row=r&&!r.error&&r.data&&r.data[0];
+  if(row){
+   var keepFull=window.profile.full_name,keepDisp=window.profile.display_name;
+   Object.assign(window.profile,row);
+   if(generic(window.profile.full_name)&&!generic(keepFull))
+     window.profile.full_name=keepFull;
+   if(generic(window.profile.display_name)&&!generic(keepDisp))
+     window.profile.display_name=keepDisp;
+   if(window.renderIdentity)try{renderIdentity()}catch(e){}
+   fixHeader();
+  }
+ }catch(e){}
+ fetching=false;
+}
+document.addEventListener('click',function(e){
+ if(!e.target.closest)return;
+ if(e.target.closest('[data-nav="profile"],[data-go="profile"]'))
+   setTimeout(function(){refresh(true)},350);
+},true);
+setInterval(function(){
+ var s=document.getElementById('s-profile');
+ if(s&&s.classList.contains('active'))refresh(false);
+},4000);
+setTimeout(function(){refresh(false)},2500);
+window.__ap98Profile={refresh:refresh,fixHeader:fixHeader,bestName:bestName};
 })();
 </script>
 </body>

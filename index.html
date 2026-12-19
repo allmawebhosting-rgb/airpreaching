@@ -1,6 +1,57 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script id="ap114perf">
+/* v114 Allan: content flicker root cause = ~30 layered pollers firing
+   every 250-900ms, each mutating DOM, triggering 33 MutationObservers,
+   repainting with backdrop-blur/animations on iPhone. Governor:
+   fast intervals capped to 1s and paused while scrolling/hidden;
+   observer callbacks coalesced; paint cost cut in CSS below. */
+(function(){
+'use strict';if(window.__ap114)return;window.__ap114=true;
+var scrolling=false,scrollT=null;
+function markScroll(){scrolling=true;clearTimeout(scrollT);scrollT=setTimeout(function(){scrolling=false},380)}
+['touchmove','wheel'].forEach(function(ev){document.addEventListener(ev,markScroll,{passive:true,capture:true})});
+document.addEventListener('scroll',markScroll,{passive:true,capture:true});
+var nativeSI=window.setInterval;
+window.setInterval=function(cb,delay){
+ var args=[].slice.call(arguments,2);
+ if(typeof cb==='function'&&delay>=200&&delay<1000){
+  var wrapped=function(){if(document.hidden||scrolling)return;return cb.apply(this,args)};
+  return nativeSI(wrapped,1000);
+ }
+ if(typeof cb==='function'&&delay>=1000&&delay<1600){
+  var w2=function(){if(document.hidden)return;return cb.apply(this,args)};
+  return nativeSI(w2,delay);
+ }
+ return nativeSI.apply(window,arguments);
+};
+var NativeMO=window.MutationObserver;
+if(NativeMO){
+ window.MutationObserver=function(cb){
+  var last=0,timer=null,queued=null,self=null;
+  function fire(){last=Date.now();timer=null;var m=queued;queued=null;if(m)cb(m,self)}
+  self=new NativeMO(function(muts){
+   queued=queued?queued.concat(muts):muts;
+   var wait=300-(Date.now()-last);
+   if(wait<=0&&!scrolling)fire();
+   else if(!timer)timer=setTimeout(function(){if(scrolling){timer=setTimeout(fire,400)}else fire()},Math.max(wait,60));
+  });
+  return self;
+ };
+ window.MutationObserver.prototype=NativeMO.prototype;
+}
+})();
+</script>
+<style id="ap114css">
+/* v114 paint-cost cut: backdrop blur + constant animations over a
+   mutating DOM = flicker on iPhone. Keep live blink + boot bar. */
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;will-change:auto!important}
+*:not(.ap109-livecard):not(.ap109-livecard .dot):not(.ap108-livecard):not(#ap112Boot .ap112-bar i):not(.spin):not(.spinner){animation-duration:.01s!important;animation-iteration-count:1!important}
+.chatrow,.listrow,.ap84-post{contain:layout paint}
+img{background:#E9E2CC}
+</style>
+
 <script id="nl-badge-block">
 /* Block the "Powered by Netlify" badge the same way as matchfix.space:
    plant decoy elements with the badge frame IDs before Netlify injects
@@ -10251,7 +10302,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v113';
+window.__AP_VERSION='v114';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 

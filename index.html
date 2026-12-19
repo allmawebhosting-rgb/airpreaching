@@ -10164,7 +10164,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v83';
+window.__AP_VERSION='v84';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22164,5 +22164,624 @@ sweep();
 window.__apFix82=true;window.__apSweep82=sweep;
 })();
 </script>
+<style id="ap84css">
+/* v84 Pastor/Church Channel. Header (.chathead) intentionally untouched. */
+#ap84Feed{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:196px 14px 18px;position:relative;z-index:1;scrollbar-width:thin}
+#s-churchchat.ap84-channel #ap84Feed{display:block}
+#s-churchchat.ap84-channel #chatScroll,#s-churchchat.ap84-channel #chatForm,
+#s-churchchat.ap84-channel #replyBar,#s-churchchat.ap84-channel #ap51Cats,
+#s-churchchat.ap84-channel #ap51Banner,#s-churchchat.ap84-channel #ap52Banner,
+#s-churchchat.ap84-channel #ap52Quick,#s-churchchat.ap84-channel .chat-topdock{display:none!important}
+.ap84-wrap{max-width:760px;margin:0 auto}
+.ap84-sub{text-align:center;color:#5B6B5E;font-size:13.5px;font-weight:700;margin:0 0 12px}
+.ap84-publish{display:none;width:100%;border:0;border-radius:16px;padding:13px;background:linear-gradient(135deg,#0B6B3A,#14532D);color:#fff;font:800 15px inherit;cursor:pointer;margin:0 0 14px;box-shadow:0 6px 18px rgba(11,107,58,.25)}
+.ap84-publish.show{display:block}
+.ap84-post{background:rgba(255,255,255,.96);border:1px solid #E9E4D2;border-radius:22px;padding:16px 16px 12px;margin:0 0 14px;box-shadow:0 4px 18px rgba(60,55,35,.09)}
+.ap84-post.pinned{border-color:#D9B45E;background:linear-gradient(180deg,#FFFDF4,#fff)}
+.ap84-phead{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.ap84-phead .avatar{width:46px;height:46px;flex:none}
+.ap84-phead b{font-size:16px;color:#14261B;display:block}
+.ap84-phead small{color:#718074;font-size:12.5px}
+.ap84-pin{margin-left:auto;color:#9A7B1E;font-size:12px;font-weight:800;white-space:nowrap}
+.ap84-type{display:inline-block;background:#EAF7EE;color:#0B6B3A;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;margin:0 0 8px}
+.ap84-title{font-size:18px;font-weight:850;color:#14261B;margin:0 0 6px;line-height:1.3}
+.ap84-body{font-size:16px;line-height:1.55;color:#243128;white-space:pre-wrap;word-break:break-word}
+.ap84-media{width:100%;border-radius:16px;margin-top:12px;display:block;max-height:520px;object-fit:cover;background:#EEF3EC}
+video.ap84-media{object-fit:contain;background:#101418}
+.ap84-voice{display:flex;align-items:center;gap:10px;background:#EAF7EE;border-radius:999px;padding:9px 12px;margin-top:12px}
+.ap84-voice button{width:42px;height:42px;border-radius:50%;border:0;background:#0B6B3A;color:#fff;font-size:17px;cursor:pointer;flex:none}
+.ap84-wave{flex:1;height:26px;background:repeating-linear-gradient(90deg,#0B6B3A 0 3px,transparent 3px 8px);opacity:.55;border-radius:4px}
+.ap84-poll{margin-top:12px;display:grid;gap:8px}
+.ap84-poll button{text-align:left;border:1.5px solid #DCE5DC;background:#FBFCF9;border-radius:14px;padding:11px 13px;font:700 14.5px inherit;cursor:pointer;color:#1C2B20;position:relative;overflow:hidden}
+.ap84-poll button i{position:absolute;inset:0;background:#DFF3E2;width:0;z-index:0}
+.ap84-poll button span{position:relative;z-index:1;display:flex;justify-content:space-between}
+.ap84-engage{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #EEF0E9;margin-top:13px;padding-top:10px}
+.ap84-engage button{border:0;background:#F4F6F1;border-radius:999px;padding:7px 11px;font:700 13.5px inherit;cursor:pointer;color:#33443A}
+.ap84-engage button.on{background:#DFF3E2;color:#0B6B3A;outline:1.5px solid #0B6B3A}
+.ap84-engage .sp{flex:1}.ap84-views{color:#718074;font-size:13px;font-weight:700}
+.ap84-owner{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.ap84-owner button{border:1px solid #E4E7E1;background:#fff;border-radius:999px;padding:6px 10px;font:700 12.5px inherit;cursor:pointer;color:#5B6B5E}
+.ap84-empty{text-align:center;background:rgba(255,255,255,.9);border:1px dashed #CBD8CC;border-radius:22px;padding:34px 20px;color:#5B6B5E;line-height:1.55}
+.ap84-empty b{color:#14261B;font-size:18px;display:block;margin-bottom:6px}
+#ap84Actions{display:none;gap:12px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:transparent;position:relative;z-index:3;flex:none}
+#s-churchchat.ap84-channel #ap84Actions{display:flex}
+#ap84Actions button{flex:1;border-radius:999px;padding:16px 10px;font:850 16px inherit;cursor:pointer;letter-spacing:.02em}
+#ap84Follow{border:0;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;box-shadow:0 7px 20px rgba(11,107,58,.3)}
+#ap84Follow.following{background:#EAF7EE;color:#0B6B3A;outline:2px solid #0B6B3A;box-shadow:none}
+#ap84Write{border:2px solid #D9B45E;background:#FFFDF4;color:#14532D}
+#ap84Notify{flex:0 0 54px!important;display:none}
+#ap84Notify.show{display:block}
+#ap84PrivateBar{display:none;align-items:center;gap:8px;margin:0 12px 6px;padding:8px 10px;background:rgba(255,255,255,.94);border:1px solid #E9E4D2;border-radius:999px;font-size:13px;font-weight:750;color:#33443A;position:relative;z-index:4;flex:none}
+#ap84PrivateBar.show{display:flex}
+#ap84PrivateBar button{border:0;background:#EAF7EE;color:#0B6B3A;border-radius:999px;padding:7px 11px;font:800 12.5px inherit;cursor:pointer;white-space:nowrap}
+#ap84PrivateBar .cat{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap84-overlay{position:fixed;inset:0;background:rgba(18,30,20,.48);z-index:9990;display:none;align-items:flex-end;justify-content:center}
+.ap84-overlay.show{display:flex}
+.ap84-sheet{background:#FFFDF6;width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.25)}
+.ap84-sheet h3{margin:0 0 4px;font-size:20px;color:#14261B}
+.ap84-sheet p{margin:0 0 16px;color:#5B6B5E;font-size:14px;line-height:1.45}
+.ap84-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ap84-cat{border:1.5px solid #E1E8DF;background:#F3F8F1;border-radius:18px;padding:16px 6px 13px;text-align:center;cursor:pointer;font:750 13px inherit;color:#1C2B20;line-height:1.25}
+.ap84-cat .ic{font-size:27px;display:block;margin-bottom:7px}
+.ap84-cat.on{border-color:#0B6B3A;background:#DFF3E2;outline:2px solid #0B6B3A}
+.ap84-cat.wide{grid-column:1/-1}
+.ap84-continue{width:100%;border:0;border-radius:999px;padding:16px;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;font:850 16px inherit;cursor:pointer;margin-top:16px}
+.ap84-cancel{width:100%;border:0;background:none;padding:12px;font:800 14px inherit;color:#5B6B5E;cursor:pointer}
+.ap84-field{width:100%;box-sizing:border-box;border:1.5px solid #E1E8DF;border-radius:14px;padding:12px 13px;font:15px inherit;margin:0 0 10px;background:#fff;color:#14261B}
+textarea.ap84-field{min-height:110px;resize:vertical}
+.ap84-row{display:flex;gap:9px}.ap84-row>*{flex:1}
+.ap84-check{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700;color:#33443A;margin:8px 0}
+.ap84-comment{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid #EEF0E9}
+.ap84-comment .avatar{width:38px;height:38px;flex:none}
+.ap84-comment b{font-size:14px}.ap84-comment small{color:#718074}
+.ap84-comment p{margin:3px 0;font-size:14.5px;color:#243128;white-space:pre-wrap}
+.ap84-comment.reply{margin-left:34px}
+.ap84-mini{border:0;background:none;color:#0B6B3A;font:800 12.5px inherit;cursor:pointer;padding:2px 4px}
+@media(min-width:1024px){#ap84Feed{padding:206px 30px 22px}#ap84Actions{padding:12px 30px 18px;max-width:820px;margin:0 auto;width:100%;box-sizing:border-box}.ap84-sheet{border-radius:26px;margin-bottom:24px}.ap84-overlay{align-items:center}}
+</style>
+<script id="ap84js">
+/* v84 Allan Pastor/Church Channel: header preserved exactly; feed +
+   Follow/Write replace composer in channel mode; category sheet opens
+   existing private chat. Posts/follows/reactions/comments/polls/views
+   are real Supabase module_records. Private pastor messages are never
+   shown in the public feed. */
+(function(){
+'use strict';
+var PCATS=[['prayer','Prayer Request','🙏'],['counselling','Personal Counselling','🤝'],
+ ['guidance','Spiritual Guidance','✝️'],['appointment','Appointment','📅'],
+ ['family','Family Matters','👨‍👩‍👧'],['testimony','Testimony','✨'],
+ ['general','General Message','💬']];
+var CCATS=[['enquiries','Church Enquiries','⛪'],['membership','Membership','🪪'],
+ ['events','Events and Programmes','📅'],['prayer','Prayer Assistance','🙏'],
+ ['giving','Giving and Offerings','💛'],['admin','Church Administration','🗂️'],
+ ['general','General Message','💬']];
+var TYPES=[['announcement','📣 Announcement'],['devotional','📖 Devotional / Bible teaching'],
+ ['photo','🖼️ Photo'],['video','🎬 Video / Sermon'],['voice','🎤 Voice message'],
+ ['event','📅 Church event'],['prayer','🙏 Prayer message'],['testimony','✨ Testimony'],
+ ['poll','🗳️ Poll / Question'],['live','🔴 Live-service announcement']];
+var S={convId:null,mode:'channel',type:null,key:null,name:'',posts:[],reactions:{},
+ comments:{},votes:{},views:{},follow:null,followers:0,cat:null,selCat:null,
+ loading:false,viewed:{},editing:null,commentPost:null,replyTo:null,voiceBlob:null,rec:null};
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(t){if(window.AP&&AP.toast)AP.toast(t)}
+function meId(){return window.me?String(me.id):null}
+function myName(){return (window.profile&&(profile.display_name||profile.full_name))||'Member'}
+function norm(t){return String(t||'').trim().toLowerCase().replace(/\s+/g,' ')}
+function fmt(t){try{var d=new Date(t),now=new Date();
+ if(d.toDateString()===now.toDateString())return 'Today • '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ return d.toLocaleDateString([],{day:'numeric',month:'short'})+' • '+
+  d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
+function conv(){return window.currentConv||null}
+function channelType(c){
+ if(!c)return null;
+ if(c.kind==='church')return 'church';
+ if(c.kind==='pastor')return 'pastor';
+ if(c.kind==='direct'&&(c.privacy==='pastoral_private'||/pastor/i.test((c.title||'')+' '+(c.subtitle||''))))return 'pastor';
+ return null;
+}
+function canPublish(){
+ var p=window.profile;if(!p||!window.me)return false;
+ if(p.is_admin)return true;
+ if(S.type==='pastor')return ['pastor','leader'].indexOf(p.account_type)>-1;
+ return ['pastor','leader','team','church'].indexOf(p.account_type)>-1;
+}
+function ensureEls(){
+ var sec=$('s-churchchat');if(!sec)return null;
+ if(!$('ap84Feed')){
+  var feed=document.createElement('div');feed.id='ap84Feed';
+  feed.innerHTML='<div class="ap84-wrap"><p class="ap84-sub" id="ap84Sub"></p>'+
+   '<button type="button" class="ap84-publish" id="ap84Publish">＋ Publish to channel</button>'+
+   '<div id="ap84Posts"></div></div>';
+  var scroll=$('chatScroll');sec.insertBefore(feed,scroll);
+  var act=document.createElement('div');act.id='ap84Actions';
+  act.innerHTML='<button type="button" id="ap84Follow">FOLLOW</button>'+
+   '<button type="button" id="ap84Notify" aria-label="Notification preferences">🔔</button>'+
+   '<button type="button" id="ap84Write">WRITE TO PASTOR</button>';
+  var form=$('chatForm');form.parentNode.insertBefore(act,form);
+  var bar=document.createElement('div');bar.id='ap84PrivateBar';
+  bar.innerHTML='<button type="button" id="ap84BackChannel">‹ Channel</button>'+
+   '<span class="cat" id="ap84PrivateCat"></span>'+
+   '<button type="button" id="ap84ChangeCat">Change</button>';
+  form.parentNode.insertBefore(bar,$('replyBar')||form);
+  var ov=document.createElement('div');ov.className='ap84-overlay';ov.id='ap84Overlay';
+  ov.innerHTML='<div class="ap84-sheet" id="ap84Sheet"></div>';document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){if(e.target===ov)closeSheet()});
+  $('ap84Write').addEventListener('click',openCats);
+  $('ap84Follow').addEventListener('click',toggleFollow);
+  $('ap84Notify').addEventListener('click',toggleNotify);
+  $('ap84Publish').addEventListener('click',function(){openPublish(null)});
+  $('ap84BackChannel').addEventListener('click',function(){setMode('channel')});
+  $('ap84ChangeCat').addEventListener('click',openCats);
+ }
+ return sec;
+}
+function closeSheet(){$('ap84Overlay').classList.remove('show');S.replyTo=null}
+function openSheet(html){$('ap84Sheet').innerHTML=html;$('ap84Overlay').classList.add('show')}
+function setMode(m){
+ S.mode=m;var sec=ensureEls();if(!sec)return;
+ sec.classList.toggle('ap84-channel',m==='channel'&&!!S.type);
+ $('ap84PrivateBar').classList.toggle('show',m==='private'&&!!S.type);
+ if(m==='private'){
+  var label=catLabel(S.cat);
+  $('ap84PrivateCat').textContent=label?('Category: '+label):'Private conversation';
+  setTimeout(function(){var sc=$('chatScroll');if(sc)sc.scrollTop=sc.scrollHeight;
+   var inp=$('chatInput');if(inp)inp.focus()},80);
+ }else{renderFeed()}
+}
+function cats(){return S.type==='church'?CCATS:PCATS}
+function catLabel(k){var c=cats().filter(function(x){return x[0]===k})[0];return c?c[1]:''}
+function openCats(){
+ S.selCat=S.cat||cats()[0][0];
+ var who=S.type==='church'?S.name:S.name;
+ openSheet('<h3>Choose a category to message '+esc(who)+'</h3>'+
+  '<p>Your conversation stays private. The category helps '+
+  (S.type==='church'?'the church team':'your pastor')+' respond well — it never limits what you can send.</p>'+
+  '<div class="ap84-grid">'+cats().map(function(c,i){
+   return '<button type="button" class="ap84-cat'+(i===cats().length-1?' wide':'')+
+    (S.selCat===c[0]?' on':'')+'" data-ap84cat="'+c[0]+'"><span class="ic">'+c[2]+
+    '</span>'+esc(c[1])+'</button>'}).join('')+'</div>'+
+  '<button type="button" class="ap84-continue" id="ap84CatGo">Continue</button>'+
+  '<button type="button" class="ap84-cancel" id="ap84CatCancel">Cancel</button>');
+ $('ap84Sheet').querySelectorAll('[data-ap84cat]').forEach(function(b){
+  b.addEventListener('click',function(){S.selCat=b.getAttribute('data-ap84cat');
+   $('ap84Sheet').querySelectorAll('[data-ap84cat]').forEach(function(x){
+    x.classList.toggle('on',x===b)})})});
+ $('ap84CatCancel').addEventListener('click',closeSheet);
+ $('ap84CatGo').addEventListener('click',async function(){
+  S.cat=S.selCat;closeSheet();await saveCategory();setMode('private');
+  toast('Private chat • '+catLabel(S.cat)+' ✓');
+ });
+}
+async function saveCategory(){
+ var c=conv();if(!c||!S.cat)return;
+ try{localStorage.setItem('ap84cat:'+c.id,S.cat);
+  if(S.type==='pastor')localStorage.setItem('ap51cat:'+c.id,S.cat)}catch(e){}
+ /* reuse existing category UI persistence where it exists */
+ var btn=document.querySelector('#ap51Cats [data-ap51="'+S.cat+'"]');
+ if(btn&&S.type==='pastor')btn.click();
+ if(!window.sb||!window.me)return;
+ try{
+  var q=await sb.from('module_records').select('id,meta').eq('kind','chat_pref')
+   .eq('conversation_id',c.id).eq('created_by',me.id).limit(1);
+  var pref=q.data&&q.data[0];
+  var meta=Object.assign({},pref?pref.meta:{},
+   {channel_category:S.cat,channel_category_label:catLabel(S.cat),
+    service_category:S.type==='pastor'?S.cat:(pref&&pref.meta&&pref.meta.service_category)||undefined});
+  if(pref)await sb.from('module_records').update({meta:meta}).eq('id',pref.id);
+  else await sb.from('module_records').insert({kind:'chat_pref',conversation_id:c.id,
+   created_by:me.id,meta:meta,status:'active'});
+ }catch(e){}
+}
+async function loadChannel(){
+ if(S.loading||!window.sb)return;S.loading=true;
+ try{
+  var kinds=['channel_post','channel_reaction','channel_comment','channel_follow',
+   'channel_poll_vote','channel_view'];
+  var jobs=[sb.from('module_records').select('*').in('kind',kinds)
+    .neq('status','removed').order('created_at',{ascending:false}).limit(2000)];
+  if(S.type==='church'&&conv())
+   jobs.push(sb.from('messages').select('*').eq('conversation_id',conv().id)
+    .order('created_at',{ascending:false}).limit(80));
+  var res=await Promise.all(jobs);
+  var rows=(res[0].data||[]).filter(function(r){
+   return r.meta&&r.meta.channel_key===S.key});
+  var now=new Date();
+  S.posts=rows.filter(function(r){return r.kind==='channel_post'&&
+   (!r.meta.scheduled_at||new Date(r.meta.scheduled_at)<=now||String(r.created_by)===meId())})
+   .map(function(r){return {id:'p'+r.id,rid:r.id,source:'post',title:r.title||'',
+    body:r.body||'',author:r.meta.author||S.name,created_at:r.created_at,
+    created_by:r.created_by,meta:r.meta||{}}});
+  if(res[1]&&res[1].data){
+   var seen={};S.posts.forEach(function(p){seen[norm(p.body)]=1});
+   res[1].data.forEach(function(m){
+    if(!m.body||seen[norm(m.body)])return;
+    if(m.kind&&['text','announcement'].indexOf(m.kind)<0)return;
+    S.posts.push({id:'m'+m.id,rid:m.id,source:'message',title:'',
+     body:m.body,author:m.author||S.name,created_at:m.created_at,
+     created_by:m.sender_profile_id,meta:{post_type:m.kind==='announcement'?'announcement':'message',
+      comments_enabled:true,reactions_seed:m.reactions||{}}});
+   });
+  }
+  S.posts.sort(function(a,b){
+   var pa=a.meta.pinned?1:0,pb=b.meta.pinned?1:0;
+   if(pa!==pb)return pb-pa;
+   return new Date(b.created_at)-new Date(a.created_at)});
+  S.reactions={};S.comments={};S.votes={};S.views={};
+  rows.forEach(function(r){
+   var pid=r.meta.post_id;if(!pid)return;
+   if(r.kind==='channel_reaction'){
+    if(r.status==='removed')return;
+    (S.reactions[pid]=S.reactions[pid]||[]).push(r)}
+   if(r.kind==='channel_comment')(S.comments[pid]=S.comments[pid]||[]).push(r);
+   if(r.kind==='channel_poll_vote')(S.votes[pid]=S.votes[pid]||[]).push(r);
+   if(r.kind==='channel_view')S.views[pid]=(S.views[pid]||0)+1;
+  });
+  var follows=rows.filter(function(r){return r.kind==='channel_follow'&&r.status==='active'});
+  S.followers=follows.length;
+  S.follow=follows.filter(function(r){return String(r.created_by)===meId()})[0]||null;
+  recordViews();
+ }catch(e){}
+ S.loading=false;renderFeed();
+}
+function recordViews(){
+ if(!window.sb||!window.me)return;
+ S.posts.slice(0,20).forEach(function(p){
+  if(S.viewed[p.id])return;S.viewed[p.id]=1;
+  sb.from('module_records').insert({kind:'channel_view',parent_id:p.rid,
+   conversation_id:conv()?conv().id:null,church_id:conv()?conv().church_id||null:null,
+   created_by:me.id,title:myName(),status:'active',
+   meta:{channel_key:S.key,post_id:p.id}}).then(function(){},function(){});
+ });
+}
+function avatarHtml(name){
+ var img=document.querySelector('#chatHeadAvatar img');
+ var src=img?img.getAttribute('src'):'';
+ if(src)return '<span class="avatar"><img src="'+esc(src)+'" alt=""></span>';
+ return '<span class="avatar" style="background:linear-gradient(145deg,#2E8B5E,#14532D)">'+
+  esc(String(name||'A').trim().charAt(0).toUpperCase())+'</span>';
+}
+function typeLabel(t){var x=TYPES.filter(function(y){return y[0]===t})[0];
+ return x?x[1]:(t==='message'?'💬 Message':'📣 Announcement')}
+function reactionCounts(p){
+ var counts={},mine={};
+ var seed=p.meta.reactions_seed||{};
+ Object.keys(seed).forEach(function(e){
+  var v=seed[e];counts[e]=typeof v==='number'?v:(v.count||(v.by?v.by.length:0));
+  if(v.by&&meId()&&v.by.map(String).indexOf(meId())>-1)mine[e]=1});
+ (S.reactions[p.id]||[]).forEach(function(r){
+  counts[r.body]=(counts[r.body]||0)+1;
+  if(String(r.created_by)===meId())mine[r.body]=r});
+ return {counts:counts,mine:mine};
+}
+function postHtml(p){
+ var rc=reactionCounts(p);
+ var emojis=['❤️','👍','🔥','🙏'];
+ Object.keys(rc.counts).forEach(function(e){if(emojis.indexOf(e)<0)emojis.push(e)});
+ var media='';
+ if(p.meta.media_url){
+  if(p.meta.media_type==='video')media='<video class="ap84-media" controls playsinline src="'+esc(p.meta.media_url)+'"></video>';
+  else if(p.meta.media_type==='audio')media='<div class="ap84-voice"><button type="button" data-ap84voice="'+esc(p.meta.media_url)+'">▶</button><span class="ap84-wave"></span><audio preload="metadata" src="'+esc(p.meta.media_url)+'"></audio></div>';
+  else media='<img class="ap84-media" loading="lazy" src="'+esc(p.meta.media_url)+'" alt="">';
+ }
+ var poll='';
+ if(p.meta.post_type==='poll'&&p.meta.poll_options&&p.meta.poll_options.length){
+  var votes=S.votes[p.id]||[],total=votes.length;
+  poll='<div class="ap84-poll">'+p.meta.poll_options.map(function(o,i){
+   var n=votes.filter(function(v){return String(v.body)===String(i)}).length;
+   var pct=total?Math.round(n*100/total):0;
+   return '<button type="button" data-ap84vote="'+p.id+'|'+i+'"><i style="width:'+pct+'%"></i><span><b>'+esc(o)+'</b><b>'+pct+'% · '+n+'</b></span></button>'}).join('')+'</div>';
+ }
+ var comments=(S.comments[p.id]||[]).length;
+ var own=p.source==='post'&&String(p.created_by)===meId();
+ var sched=p.meta.scheduled_at&&new Date(p.meta.scheduled_at)>new Date();
+ return '<article class="ap84-post'+(p.meta.pinned?' pinned':'')+'" data-ap84post="'+p.id+'">'+
+  '<div class="ap84-phead">'+avatarHtml(p.author)+'<span><b>'+esc(p.author)+
+  ' <span style="color:#C9A227">✔</span></b><small>'+esc(fmt(p.created_at))+
+  (sched?' • Scheduled':'')+'</small></span>'+
+  (p.meta.pinned?'<span class="ap84-pin">📌 Pinned</span>':'')+'</div>'+
+  '<span class="ap84-type">'+esc(typeLabel(p.meta.post_type))+'</span>'+
+  (p.title&&norm(p.title)!==norm(p.body)?'<div class="ap84-title">'+esc(p.title)+'</div>':'')+
+  (p.body?'<div class="ap84-body">'+esc(p.body)+'</div>':'')+media+poll+
+  '<div class="ap84-engage">'+emojis.map(function(e){
+   return '<button type="button" class="'+(rc.mine[e]?'on':'')+'" data-ap84react="'+p.id+'|'+e+'">'+
+    e+(rc.counts[e]?' '+rc.counts[e]:'')+'</button>'}).join('')+
+   '<button type="button" data-ap84addreact="'+p.id+'" aria-label="Add reaction">＋</button>'+
+   '<span class="sp"></span><span class="ap84-views">👁 '+(S.views[p.id]||0)+'</span>'+
+   (p.meta.comments_enabled===false?'<span class="ap84-views">Comments off</span>':
+    '<button type="button" data-ap84comments="'+p.id+'">💬 '+comments+'</button>')+
+   '<button type="button" data-ap84share="'+p.id+'" aria-label="Share">↗ Share</button></div>'+
+  (own?'<div class="ap84-owner"><button data-ap84edit="'+p.id+'">Edit</button>'+
+   '<button data-ap84pin="'+p.id+'">'+(p.meta.pinned?'Unpin':'Pin')+'</button>'+
+   '<button data-ap84togglecomments="'+p.id+'">'+(p.meta.comments_enabled===false?'Enable comments':'Disable comments')+'</button>'+
+   '<button data-ap84delete="'+p.id+'">Delete</button></div>':'')+
+  '</article>';
+}
+function renderFeed(){
+ var sec=ensureEls();if(!sec||!S.type)return;
+ $('ap84Sub').textContent=(S.type==='church'?'Official church channel':'Pastor channel')+
+  ' • '+S.followers+' follower'+(S.followers===1?'':'s');
+ $('ap84Publish').classList.toggle('show',canPublish());
+ $('ap84Write').textContent=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
+ var f=$('ap84Follow');
+ f.textContent=S.follow?'✓ FOLLOWING':'FOLLOW';
+ f.classList.toggle('following',!!S.follow);
+ $('ap84Notify').classList.toggle('show',!!S.follow);
+ $('ap84Notify').textContent=S.follow&&S.follow.meta&&S.follow.meta.notify===false?'🔕':'🔔';
+ var box=$('ap84Posts');
+ box.innerHTML=S.posts.length?S.posts.map(postHtml).join(''):
+  '<div class="ap84-empty"><b>Welcome to '+esc(S.name)+'</b>'+
+  (canPublish()?'Publish your first devotional, announcement, sermon or prayer message to your followers.':
+   'Publications from '+(S.type==='church'?'this church':'your pastor')+
+   ' will appear here. Follow the channel, or write privately below.')+'</div>';
+ box.querySelectorAll('[data-ap84react]').forEach(function(b){
+  b.addEventListener('click',function(){var p=b.getAttribute('data-ap84react').split('|');
+   react(p[0],p.slice(1).join('|'))})});
+ box.querySelectorAll('[data-ap84addreact]').forEach(function(b){
+  b.addEventListener('click',function(){pickReaction(b.getAttribute('data-ap84addreact'))})});
+ box.querySelectorAll('[data-ap84comments]').forEach(function(b){
+  b.addEventListener('click',function(){openComments(b.getAttribute('data-ap84comments'))})});
+ box.querySelectorAll('[data-ap84share]').forEach(function(b){
+  b.addEventListener('click',function(){sharePost(b.getAttribute('data-ap84share'))})});
+ box.querySelectorAll('[data-ap84vote]').forEach(function(b){
+  b.addEventListener('click',function(){var p=b.getAttribute('data-ap84vote').split('|');
+   vote(p[0],p[1])})});
+ box.querySelectorAll('[data-ap84voice]').forEach(function(b){
+  b.addEventListener('click',function(){
+   var a=b.parentNode.querySelector('audio');
+   if(a.paused){a.play();b.textContent='⏸'}else{a.pause();b.textContent='▶'}})});
+ box.querySelectorAll('[data-ap84edit]').forEach(function(b){
+  b.addEventListener('click',function(){openPublish(findPost(b.getAttribute('data-ap84edit')))})});
+ box.querySelectorAll('[data-ap84pin]').forEach(function(b){
+  b.addEventListener('click',function(){updatePost(b.getAttribute('data-ap84pin'),
+   function(m){m.pinned=!m.pinned})})});
+ box.querySelectorAll('[data-ap84togglecomments]').forEach(function(b){
+  b.addEventListener('click',function(){updatePost(b.getAttribute('data-ap84togglecomments'),
+   function(m){m.comments_enabled=m.comments_enabled===false?true:false})})});
+ box.querySelectorAll('[data-ap84delete]').forEach(function(b){
+  b.addEventListener('click',function(){deletePost(b.getAttribute('data-ap84delete'))})});
+}
+function findPost(id){return S.posts.filter(function(p){return p.id===id})[0]}
+async function insertRec(kind,p,body,meta){
+ var r=await sb.from('module_records').insert({kind:kind,parent_id:p?p.rid:null,
+  conversation_id:conv()?conv().id:null,church_id:conv()?conv().church_id||null:null,
+  created_by:me.id,title:myName(),body:body||'',status:'active',
+  meta:Object.assign({channel_key:S.key,post_id:p?p.id:null},meta||{})}).select().limit(1);
+ if(r.error)throw r.error;return r.data&&r.data[0];
+}
+async function react(pid,emoji){
+ if(!window.sb||!window.me){toast('Sign in first');return}
+ var p=findPost(pid);if(!p)return;
+ var mine=(S.reactions[pid]||[]).filter(function(r){
+  return String(r.created_by)===meId()&&r.body===emoji})[0];
+ try{
+  if(mine){await sb.from('module_records').update({status:'removed'}).eq('id',mine.id);
+   S.reactions[pid]=S.reactions[pid].filter(function(r){return r.id!==mine.id})}
+  else{var rec=await insertRec('channel_reaction',p,emoji);
+   (S.reactions[pid]=S.reactions[pid]||[]).push(rec)}
+  renderFeed();
+ }catch(e){toast('Could not save reaction')}
+}
+function pickReaction(pid){
+ openSheet('<h3>Add a reaction</h3><p>Choose one.</p><div class="ap84-grid">'+
+  ['🙌','😮','😢','👏','✝️','💛'].map(function(e){
+   return '<button type="button" class="ap84-cat" data-e="'+e+'"><span class="ic">'+e+'</span></button>'}).join('')+
+  '</div><button class="ap84-cancel" id="ap84X">Cancel</button>');
+ $('ap84Sheet').querySelectorAll('[data-e]').forEach(function(b){
+  b.addEventListener('click',function(){closeSheet();react(pid,b.getAttribute('data-e'))})});
+ $('ap84X').addEventListener('click',closeSheet);
+}
+async function vote(pid,idx){
+ if(!window.me){toast('Sign in first');return}
+ var p=findPost(pid);
+ var mine=(S.votes[pid]||[]).filter(function(v){return String(v.created_by)===meId()})[0];
+ try{
+  if(mine){await sb.from('module_records').update({body:String(idx)}).eq('id',mine.id);mine.body=String(idx)}
+  else{var rec=await insertRec('channel_poll_vote',p,String(idx));
+   (S.votes[pid]=S.votes[pid]||[]).push(rec)}
+  renderFeed();toast('Vote counted ✓');
+ }catch(e){toast('Could not save vote')}
+}
+function sharePost(pid){
+ var p=findPost(pid);if(!p)return;
+ var text=S.name+' on AirPreaching: '+(p.title||p.body||'').slice(0,160);
+ var url=location.origin+'/?channel='+encodeURIComponent(S.key)+'&post='+encodeURIComponent(pid);
+ if(navigator.share)navigator.share({title:S.name,text:text,url:url}).catch(function(){});
+ else if(navigator.clipboard)navigator.clipboard.writeText(text+' '+url).then(function(){toast('Link copied ✓')});
+ else toast(url);
+}
+function openComments(pid){
+ S.commentPost=pid;var p=findPost(pid);if(!p)return;
+ var list=(S.comments[pid]||[]).slice().sort(function(a,b){
+  return new Date(a.created_at)-new Date(b.created_at)});
+ function html(r,reply){
+  return '<div class="ap84-comment'+(reply?' reply':'')+'">'+avatarHtml(r.title)+
+   '<div style="flex:1;min-width:0"><b>'+esc(r.title||'Member')+'</b> <small>'+esc(fmt(r.created_at))+
+   '</small><p>'+esc(r.body)+'</p><button class="ap84-mini" data-reply="'+r.id+'">Reply</button>'+
+   (String(r.created_by)===meId()||(p&&String(p.created_by)===meId())?
+    '<button class="ap84-mini" data-delcomment="'+r.id+'">Delete</button>':'')+'</div></div>'}
+ var tops=list.filter(function(r){return !(r.meta&&r.meta.reply_to)});
+ openSheet('<h3>Comments</h3><p>'+esc((p.title||p.body||'').slice(0,120))+'</p>'+
+  '<div id="ap84CommentList">'+(tops.length?tops.map(function(r){
+   return html(r,false)+list.filter(function(x){return x.meta&&String(x.meta.reply_to)===String(r.id)})
+    .map(function(x){return html(x,true)}).join('')}).join(''):
+   '<p>No comments yet. Be the first to encourage 🙏</p>')+'</div>'+
+  '<div id="ap84ReplyHint" style="font-size:13px;color:#0B6B3A;font-weight:800;margin:10px 0"></div>'+
+  '<textarea class="ap84-field" id="ap84CommentText" placeholder="Write a comment..." style="min-height:74px"></textarea>'+
+  '<button class="ap84-continue" id="ap84CommentGo">Post comment</button>'+
+  '<button class="ap84-cancel" id="ap84CommentX">Close</button>');
+ $('ap84Sheet').querySelectorAll('[data-reply]').forEach(function(b){
+  b.addEventListener('click',function(){S.replyTo=b.getAttribute('data-reply');
+   $('ap84ReplyHint').textContent='Replying to comment — tap Post comment';
+   $('ap84CommentText').focus()})});
+ $('ap84Sheet').querySelectorAll('[data-delcomment]').forEach(function(b){
+  b.addEventListener('click',async function(){
+   await sb.from('module_records').update({status:'removed'}).eq('id',b.getAttribute('data-delcomment'));
+   S.comments[pid]=S.comments[pid].filter(function(r){return String(r.id)!==b.getAttribute('data-delcomment')});
+   renderFeed();openComments(pid)})});
+ $('ap84CommentX').addEventListener('click',closeSheet);
+ $('ap84CommentGo').addEventListener('click',async function(){
+  var t=$('ap84CommentText').value.trim();if(!t)return;
+  if(!window.me){toast('Sign in first');return}
+  try{var rec=await insertRec('channel_comment',p,t,{reply_to:S.replyTo||null});
+   (S.comments[pid]=S.comments[pid]||[]).push(rec);S.replyTo=null;
+   renderFeed();openComments(pid);toast('Comment posted ✓')}
+  catch(e){toast('Could not post comment')}
+ });
+}
+async function toggleFollow(){
+ if(!window.sb||!window.me){toast('Sign in first');return}
+ try{
+  if(S.follow){
+   await sb.from('module_records').update({status:'removed'}).eq('id',S.follow.id);
+   S.follow=null;S.followers=Math.max(0,S.followers-1);toast('Unfollowed');
+  }else{
+   var r=await sb.from('module_records').insert({kind:'channel_follow',
+    conversation_id:conv()?conv().id:null,church_id:conv()?conv().church_id||null:null,
+    created_by:me.id,title:myName(),status:'active',
+    meta:{channel_key:S.key,channel_name:S.name,channel_type:S.type,notify:true}}).select().limit(1);
+   if(r.error)throw r.error;S.follow=r.data[0];S.followers++;toast('Following '+S.name+' ✓');
+  }
+  renderFeed();
+ }catch(e){toast('Could not update follow')}
+}
+async function toggleNotify(){
+ if(!S.follow)return;
+ var meta=Object.assign({},S.follow.meta,{notify:S.follow.meta&&S.follow.meta.notify===false?true:false});
+ try{await sb.from('module_records').update({meta:meta}).eq('id',S.follow.id);
+  S.follow.meta=meta;renderFeed();
+  toast(meta.notify?'Notifications on 🔔':'Notifications off 🔕')}catch(e){}
+}
+function openPublish(post){
+ S.editing=post||null;S.voiceBlob=null;
+ var m=post?post.meta:{};
+ openSheet('<h3>'+(post?'Edit publication':'Publish to channel')+'</h3>'+
+  '<p>Followers will see this in the '+esc(S.name)+' channel feed. Private messages stay separate.'+
+  (S.type==='pastor'?' Live services are hosted by the verified Church Account — publish the announcement here.':'')+'</p>'+
+  '<select class="ap84-field" id="ap84Type">'+TYPES.map(function(t){
+   return '<option value="'+t[0]+'"'+(m.post_type===t[0]?' selected':'')+'>'+t[1]+'</option>'}).join('')+'</select>'+
+  '<input class="ap84-field" id="ap84Title" placeholder="Title (optional)" value="'+esc(post?post.title:'')+'">'+
+  '<textarea class="ap84-field" id="ap84Body" placeholder="Write your message, devotional, teaching or announcement...">'+esc(post?post.body:'')+'</textarea>'+
+  '<input class="ap84-field" id="ap84Poll" placeholder="Poll options, separated by | (for polls)" value="'+esc(m.poll_options?m.poll_options.join(' | '):'')+'">'+
+  '<label style="font-size:13px;font-weight:800;color:#5B6B5E">Photo, video or voice file</label>'+
+  '<input class="ap84-field" type="file" id="ap84File" accept="image/*,video/*,audio/*">'+
+  '<button type="button" class="ap84-field" id="ap84Record" style="cursor:pointer;font-weight:800;color:#0B6B3A">🎤 Record voice message</button>'+
+  '<div class="ap84-row"><label style="font-size:13px;font-weight:800;color:#5B6B5E">Schedule (optional)<input class="ap84-field" type="datetime-local" id="ap84When" value="'+
+   esc(m.scheduled_at?String(m.scheduled_at).slice(0,16):'')+'"></label></div>'+
+  '<label class="ap84-check"><input type="checkbox" id="ap84Pin" '+(m.pinned?'checked':'')+'> Pin this post</label>'+
+  '<label class="ap84-check"><input type="checkbox" id="ap84CommentsOn" '+(m.comments_enabled===false?'':'checked')+'> Allow comments</label>'+
+  '<button class="ap84-continue" id="ap84PublishGo">'+(post?'Save changes':'Publish')+'</button>'+
+  '<button class="ap84-cancel" id="ap84PublishX">Cancel</button>');
+ $('ap84PublishX').addEventListener('click',closeSheet);
+ $('ap84Record').addEventListener('click',toggleRecord);
+ $('ap84PublishGo').addEventListener('click',publish);
+}
+async function toggleRecord(){
+ var btn=$('ap84Record');
+ if(S.rec&&S.rec.state==='recording'){S.rec.stop();return}
+ try{
+  var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  var chunks=[];S.rec=new MediaRecorder(stream);
+  S.rec.ondataavailable=function(e){chunks.push(e.data)};
+  S.rec.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});
+   S.voiceBlob=new Blob(chunks,{type:S.rec.mimeType||'audio/webm'});
+   btn.textContent='✓ Voice recorded — tap Publish'};
+  S.rec.start();btn.textContent='⏹ Stop recording';
+ }catch(e){toast('Microphone not available')}
+}
+async function uploadMedia(file){
+ var safe=(file.name||'channel-media').replace(/[^\w.\-]+/g,'_');
+ var path=me.id+'/channel-'+Date.now()+'-'+safe;
+ var r=await sb.storage.from('message-attachments').upload(path,file,
+  {contentType:file.type||undefined,upsert:false});
+ if(r.error)throw r.error;
+ var s=await sb.storage.from('message-attachments').createSignedUrl(path,31536000);
+ return s.data&&s.data.signedUrl;
+}
+async function publish(){
+ if(!window.sb||!window.me){toast('Sign in first');return}
+ var body=$('ap84Body').value.trim(),title=$('ap84Title').value.trim();
+ var file=$('ap84File').files[0];
+ if(!body&&!title&&!file&&!S.voiceBlob){toast('Write something first');return}
+ var btn=$('ap84PublishGo');btn.disabled=true;btn.textContent='Publishing…';
+ try{
+  var mediaUrl=S.editing?S.editing.meta.media_url:null;
+  var mediaType=S.editing?S.editing.meta.media_type:null;
+  var upload=file||(S.voiceBlob?new File([S.voiceBlob],'voice-message.webm',{type:S.voiceBlob.type}):null);
+  if(upload){mediaUrl=await uploadMedia(upload);
+   mediaType=upload.type.indexOf('video')===0?'video':upload.type.indexOf('audio')===0?'audio':'image'}
+  var when=$('ap84When').value;
+  var meta={channel_key:S.key,channel_name:S.name,channel_type:S.type,author:S.name,
+   post_type:$('ap84Type').value,media_url:mediaUrl,media_type:mediaType,
+   pinned:$('ap84Pin').checked,comments_enabled:$('ap84CommentsOn').checked,
+   scheduled_at:when?new Date(when).toISOString():null,
+   poll_options:$('ap84Poll').value.split('|').map(function(x){return x.trim()}).filter(Boolean)};
+  if(S.editing){
+   var u=await sb.from('module_records').update({title:title,body:body,meta:meta,
+    status:meta.scheduled_at&&new Date(meta.scheduled_at)>new Date()?'scheduled':'active'})
+    .eq('id',S.editing.rid).select().limit(1);
+   if(u.error)throw u.error;toast('Publication updated ✓');
+  }else{
+   var ins=await sb.from('module_records').insert({kind:'channel_post',
+    conversation_id:conv()?conv().id:null,church_id:conv()?conv().church_id||null:null,
+    created_by:me.id,title:title,body:body,meta:meta,
+    status:meta.scheduled_at&&new Date(meta.scheduled_at)>new Date()?'scheduled':'active'})
+    .select().limit(1);
+   if(ins.error)throw ins.error;toast(meta.scheduled_at?'Post scheduled ✓':'Published ✓');
+   notifyFollowers(title||body);
+  }
+  closeSheet();await loadChannel();
+ }catch(e){toast('Could not publish — check connection');btn.disabled=false;btn.textContent='Publish'}
+}
+async function notifyFollowers(text){
+ try{
+  var r=await sb.from('module_records').select('created_by,meta')
+   .eq('kind','channel_follow').eq('status','active').limit(1000);
+  var ids=(r.data||[]).filter(function(x){return x.meta&&x.meta.channel_key===S.key&&
+   x.meta.notify!==false&&String(x.created_by)!==meId()}).map(function(x){return x.created_by});
+  if(ids.length)await sb.from('notifications').insert(ids.map(function(id){
+   return {profile_id:id,title:'📣 '+S.name,body:String(text||'New publication').slice(0,160),
+    kind:'channel'}}));
+ }catch(e){}
+}
+async function updatePost(pid,fn){
+ var p=findPost(pid);if(!p)return;
+ var meta=Object.assign({},p.meta);fn(meta);
+ try{await sb.from('module_records').update({meta:meta}).eq('id',p.rid);
+  p.meta=meta;renderFeed()}catch(e){toast('Could not update post')}
+}
+async function deletePost(pid){
+ var p=findPost(pid);if(!p)return;
+ if(!confirm('Delete this publication?'))return;
+ try{await sb.from('module_records').update({status:'removed'}).eq('id',p.rid);
+  S.posts=S.posts.filter(function(x){return x.id!==pid});renderFeed();toast('Deleted')}
+ catch(e){toast('Could not delete')}
+}
+function tick(){
+ var sec=ensureEls();if(!sec)return;
+ var c=conv(),type=channelType(c);
+ var active=sec.classList.contains('active');
+ if(!active||!type){
+  if(S.type){S.type=null;sec.classList.remove('ap84-channel');
+   var bar=$('ap84PrivateBar');if(bar)bar.classList.remove('show')}
+  return;
+ }
+ var key=type+':'+norm(c.title);
+ if(String(S.convId)!==String(c.id)||S.key!==key){
+  S.convId=c.id;S.type=type;S.key=key;S.name=c.title;S.mode='channel';
+  S.posts=[];S.viewed={};
+  try{S.cat=localStorage.getItem('ap84cat:'+c.id)||
+   (type==='pastor'?localStorage.getItem('ap51cat:'+c.id):null)}catch(e){S.cat=null}
+  setMode('channel');loadChannel();
+ }else if(S.mode==='channel'&&!sec.classList.contains('ap84-channel')){
+  setMode('channel');
+ }
+}
+setInterval(tick,450);tick();
+window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state:S};
+})();
+</script>
+
 </body>
 </html>

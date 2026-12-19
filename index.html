@@ -114,6 +114,41 @@ html.ap-boot-signedin #s-splash{display:flex!important}
  font-weight:900;font-size:14px;cursor:pointer;padding:4px}
 #s-account .signinrow{font-size:14px;margin-top:22px}
 </style>
+<script id="ap112boot">
+/* v112 Allan: opening was flickering / content bombing in. One stable
+   first paint: a calm boot screen covers the app while routing and all
+   the decorate layers settle behind it, then the finished screen fades
+   in smoothly once — no splash->chats->rows jumping in front of him.
+   Also: SOME churches are live, some are not (rotates every 6 hours,
+   same answer in Chats, Churches, church chat header and stage). */
+(function(){
+ window.__ap112Live=function(a){
+  if(!a||a.type!=='church')return false;
+  var block=Math.floor(Date.now()/21600000); /* 6-hour blocks */
+  var x=Math.sin((a.id+1)*127.1+block*311.7)*43758.5453;
+  return (x-Math.floor(x))<0.38;
+ };
+ document.documentElement.classList.add('ap112-booting');
+})();
+</script>
+<style id="ap112bootcss">
+#ap112Boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(165deg,#FAF8F2,#F1EBD9 60%,#E9E2CC);opacity:1;transition:opacity .45s ease;font-family:Manrope,system-ui,-apple-system,sans-serif}
+#ap112Boot .ap112-logo{width:84px;height:84px;border-radius:50%;background:linear-gradient(145deg,#1E7A46,#14532D);display:flex;align-items:center;justify-content:center;font-size:42px;box-shadow:0 14px 34px rgba(20,83,45,.35)}
+#ap112Boot b{font-size:30px;font-weight:900;color:#123528;letter-spacing:-.4px}
+#ap112Boot small{font-size:13px;font-weight:800;color:#8A6D2F;letter-spacing:1.6px}
+#ap112Boot .ap112-bar{width:132px;height:5px;border-radius:99px;background:rgba(20,83,45,.16);overflow:hidden;margin-top:12px}
+#ap112Boot .ap112-bar i{display:block;height:100%;width:45%;border-radius:99px;background:#C9A227;animation:ap112slide 1.15s ease-in-out infinite alternate}
+@keyframes ap112slide{from{transform:translateX(-30%)}to{transform:translateX(155%)}}
+#ap112Boot.ap112-done{opacity:0;pointer-events:none}
+html.ap112-booting body{overflow:hidden}
+/* content fades in as one settled screen, never bombs in piece by piece */
+html.ap112-reveal .screen.active{animation:ap112fade .45s ease both}
+@keyframes ap112fade{from{opacity:.25}to{opacity:1}}
+/* rows/photos hold their size while loading — no layout jumping */
+.chatrow,.listrow{contain:layout paint}
+.chatrow img,.listrow img{background:#E7EFE4}
+@media(prefers-reduced-motion:reduce){#ap112Boot,#ap112Boot .ap112-bar i,html.ap112-reveal .screen.active{transition:none;animation:none}}
+</style>
 <link rel="icon" href="data:,">
 <title>AirPreaching — Your Church. Your People. Your Faith.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -121,8 +156,8 @@ html.ap-boot-signedin #s-splash{display:flex!important}
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="preconnect" href="https://hykgbqlgcsqedknmikus.supabase.co">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=optional" rel="stylesheet"></noscript>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -1798,6 +1833,7 @@ audio{width:220px;height:36px}
 </style>
 </head>
 <body>
+<div id="ap112Boot" aria-hidden="true"><span class="ap112-logo">🕊️</span><b>AirPreaching</b><small>PRAY • WORSHIP • FELLOWSHIP</small><span class="ap112-bar"><i></i></span></div>
 <div class="stage">
 <main class="phone" id="phone">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -10215,7 +10251,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v111';
+window.__AP_VERSION='v112';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -10254,6 +10290,7 @@ function peopleTop(){
  return Math.max(0,Math.min(window.innerHeight-180,Math.round(sb+8)));
 }
 function renderPeople(){
+ if(window.__ap111&&__ap111.active()){__ap111.sync();return;} /* v112 */
  var list=$('vcPeopleList');if(!list)return;
  var people=peopleData();
  ensurePhotos(people.map(function(x){return x.uid||x.id;}));
@@ -10626,6 +10663,7 @@ function syncHead(parts){
  try{count=(typeof window.liveAttending==='function')?liveAttending():(+window.liveAttending||0);}catch(e){}
  count=Math.max(count||0,(window.livePresencePeople||[]).length,window.liveRoom?(liveRoom.numParticipants||0):0,joined||host()?1:0,ls?peopleData().length:0);
  if(!ls)count=0;
+ if(window.__ap111&&__ap111.active())count=__ap111.state().joined; /* v112 congregation 50, never zero */
  ['vcEyeCount','vcPeopleCount','liveBarViewers','viewerCount'].forEach(function(id){var el=$(id);if(el)el.textContent=count;});
  document.querySelectorAll('#liveBarViewers').forEach(function(el){el.textContent=count;});
  var ll=$('vcLiveLabel');if(ll)ll.textContent=ls?'LIVE':'OFFLINE';
@@ -10646,7 +10684,7 @@ function syncHead(parts){
      if(hp&&hp.name)hostName=hp.name;}
    sp.textContent=(hostName&&String(hostName).trim().length>2)?hostName:(ls?'Pastor':'No live service');
    if(sr)sr.textContent=ls?('Pastor • '+(ls.subtitle||'Live service')):'Live service';}
- var gc=$('vcGalleryCount');if(gc)gc.textContent=ls?(count+' attending'):'';
+ var gc=$('vcGalleryCount');if(gc)gc.textContent=(window.__ap111&&__ap111.active())?(__ap111.state().views>=1000?(Math.round(__ap111.state().views/100)/10)+'K':__ap111.state().views)+' watching • '+count+' in congregation':(ls?(count+' attending'):'');
 }
 function emptyTiles(n){var out='';for(var i=0;i<n;i++)out+='<div class="vc-tile vc-empty" aria-hidden="true"><span class="vc-av">👥</span><span class="vc-nm">Waiting to join</span></div>';return out}
 function tick(){
@@ -10678,6 +10716,7 @@ function tick(){
       else{var holder=$('vcTrackHolder');if(!holder){holder=document.createElement('div');holder.id='vcTrackHolder';holder.style.display='none';document.body.appendChild(holder);}holder.appendChild(v);}}});
    var stg=$('liveStage');if(stg)stg.hidden=!stg.querySelector('video');})();
   if(!window.liveRoom){
+   if(window.__ap111&&__ap111.active()){__ap111.sync();return;} /* v112 keep 50 tiles stable */
    var people=(window.livePresencePeople||[]).slice();
    if(window.liveStream&&(liveJoinedId===liveStream.id||host())&&window.me&&!people.some(function(x){return x.device&&x.device===devId()}))
      people.unshift({id:String(me.id)+':'+devId(),uid:String(me.id),device:devId(),name:myName()});
@@ -19440,7 +19479,7 @@ window.__apFix48=true;
    .catch(function(){})
    .then(function(){checking=false});
  }
- setTimeout(check,2500);
+ setTimeout(check,350); /* v112: update behind boot screen */
  document.addEventListener('visibilitychange',function(){
   if(!document.hidden)setTimeout(check,600)});
  window.addEventListener('pageshow',function(e){
@@ -26850,6 +26889,7 @@ function badgeChats(){
   var id=+row.getAttribute('data-ap106id');
   var a=accounts().filter(function(x){return x.id===id})[0];
   if(!a||a.type!=='church'||row.querySelector('.ap107-live'))return;
+  if(window.__ap112Live&&!__ap112Live(a))return; /* v112 some live, some not */
   var b=row.querySelector('.main b');
   if(b)b.insertAdjacentHTML('beforeend','<span class="ap107-live">● LIVE</span>');
   var p=row.querySelector('[data-ap106preview]');
@@ -27065,7 +27105,7 @@ function sync(){
  var acct=null;
  if(communityOn()&&name){
   var n=norm(name);
-  acct=accounts().filter(function(a){return a.type==='church'&&norm(a.name)===n})[0]||null;
+  acct=accounts().filter(function(a){return a.type==='church'&&norm(a.name)===n&&(!window.__ap112Live||__ap112Live(a))})[0]||null; /* v112 */
  }
  var real=realLiveBar();
  var show=sec.classList.contains('active')&&!!(acct||real);
@@ -27163,7 +27203,7 @@ function follows(){try{var o={};(JSON.parse(localStorage.getItem('ap103-follows'
 function churches(){
  var seen={},out=[];
  accounts().filter(function(a){return a.type==='church'})
-  .sort(function(x,y){return (y.followers||0)-(x.followers||0)})
+  .sort(function(x,y){var lx=window.__ap112Live&&__ap112Live(x)?1:0,ly=window.__ap112Live&&__ap112Live(y)?1:0;return (ly-lx)||((y.followers||0)-(x.followers||0))})
   .forEach(function(a){var k=norm(a.name);if(seen[k])return;seen[k]=1;out.push(a)});
  return out;
 }
@@ -27173,8 +27213,8 @@ function rowHtml(a){
  return '<div class="listrow ap110-row" data-ap110id="'+a.id+'" data-name="'+esc(norm(a.name+' '+a.town))+
   '" data-open-chat="'+esc(a.name)+'|Official church channel • '+esc(a.town)+'|church">'+
   '<span class="avatar"><span class="clip"><img loading="lazy" decoding="async" src="'+esc(a.img)+'" alt="" style="width:100%;height:100%;object-fit:cover"></span></span>'+
-  '<span class="main"><b>'+esc(a.name)+' <span style="color:#C9A227">✔</span><span class="ap107-live">● LIVE</span></b>'+
-  '<small>🔴 LIVE now • '+fmt(watching(a))+' watching • '+esc(a.town)+' • '+fmt(a.followers||0)+' followers</small></span>'+
+  '<span class="main"><b>'+esc(a.name)+' <span style="color:#C9A227">✔</span>'+((window.__ap112Live&&__ap112Live(a))?'<span class="ap107-live">● LIVE</span>':'')+'</b>'+
+  '<small>'+((window.__ap112Live&&__ap112Live(a))?'🔴 LIVE now • '+fmt(watching(a))+' watching • ':'⛪ ')+esc(a.town)+' • '+fmt(a.followers||0)+' followers</small></span>'+
   '<button type="button" class="joinbtn ap110-follow'+(isF?' on':'')+'" data-ap106follow="'+a.id+'">'+(isF?'✓ Following':'Follow')+'</button></div>';
 }
 function renderRows(){
@@ -27185,7 +27225,7 @@ function renderRows(){
  box.innerHTML=list.length?list.map(rowHtml).join(''):
   '<p class="empty-note" style="display:block">No churches match your search.</p>';
  var head=$('ap110Count');
- if(head)head.textContent=(q?list.length+' found':all.length+' churches')+' • live now — tap a church to open it';
+ if(head)head.textContent=(q?list.length+' found':all.length+' churches')+' • '+all.filter(function(a){return window.__ap112Live&&__ap112Live(a)}).length+' live now — tap a church to open it';
  var more=$('ap110More');
  if(more)more.style.display=(!q&&shown<all.length)?'':'none';
 }
@@ -27239,6 +27279,7 @@ function chatsLiveLine(){
   var id=+row.getAttribute('data-ap106id');
   var a=accounts().filter(function(x){return x.id===id})[0];
   if(!a||a.type!=='church')return;
+  if(window.__ap112Live&&!__ap112Live(a))return; /* v112 */
   var p=row.querySelector('[data-ap106preview]');
   if(p&&p.textContent.indexOf('watching')<0)
    p.textContent='🔴 LIVE now • '+fmt(watching(a))+' watching • '+p.textContent;
@@ -27312,12 +27353,13 @@ function pickChurch(){
  var all=accounts();if(!all.length)return null;
  var churches=all.filter(function(a){return a.type==='church'});
  if(chosenName){var n=norm(chosenName);
-  var hit=churches.filter(function(a){return norm(a.name)===n})[0];
+  var hit=churches.filter(function(a){return norm(a.name)===n&&(!window.__ap112Live||__ap112Live(a))})[0];
   if(hit)return hit;}
  var head=(($('chatHeadName')||{}).textContent||'').trim();
  if(head){var hn=norm(head);
   var h2=churches.filter(function(a){return norm(a.name)===hn})[0];
   if(h2)return h2;}
+ churches=churches.filter(function(a){return !window.__ap112Live||__ap112Live(a)});
  churches.sort(function(a,b){return (b.followers||0)-(a.followers||0)});
  return churches[new Date().getDate()%Math.min(10,churches.length)]||churches[0];
 }
@@ -27500,6 +27542,48 @@ setInterval(event,3400);
 sync();setTimeout(sync,1300);
 window.__ap111={sync:sync,event:event,active:active,
  state:function(){return{church:church&&church.name,joined:joined,views:views,likes:likes,amens:amens}}};
+})();
+</script>
+<script id="ap112js">
+(function(){
+'use strict';
+if(window.__ap112)return;
+/* Reveal once, smoothly, when the first screen is actually settled:
+   routing finished (not splash/welcome), Chats rows built, and a short
+   quiet period with no big DOM bursts. Hard cap so it can never stick. */
+var boot=document.getElementById('ap112Boot');
+var started=Date.now(),lastBurst=Date.now(),revealed=false;
+var obs=null;
+try{obs=new MutationObserver(function(muts){
+ for(var i=0;i<muts.length;i++){if(muts[i].addedNodes&&muts[i].addedNodes.length>2){lastBurst=Date.now();break;}}
+});obs.observe(document.body,{childList:true,subtree:true});}catch(e){}
+function ready(){
+ var active=document.querySelector('.screen.active');
+ if(!active)return false;
+ if(active.id==='s-splash'||active.id==='s-welcome')return false;
+ if(active.id==='s-chats'){
+  var list=document.getElementById('chatList');
+  if(!list||list.children.length<3)return false;
+  if(!document.getElementById('ap106Block'))return false; /* churches/pastors rows settled */
+ }
+ return true;
+}
+function reveal(){
+ if(revealed)return;revealed=true;
+ if(obs)obs.disconnect();
+ document.documentElement.classList.remove('ap112-booting');
+ document.documentElement.classList.add('ap112-reveal');
+ if(boot){boot.classList.add('ap112-done');
+  setTimeout(function(){boot.remove()},520);}
+ setTimeout(function(){document.documentElement.classList.remove('ap112-reveal')},700);
+}
+var iv=setInterval(function(){
+ var now=Date.now();
+ if((ready()&&now-started>650&&now-lastBurst>320)||now-started>3200){
+  clearInterval(iv);reveal();
+ }
+},90);
+window.__ap112={reveal:reveal,isLive:window.__ap112Live};
 })();
 </script>
 </body>

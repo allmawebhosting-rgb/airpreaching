@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v107';
+window.__AP_VERSION='v108';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -26906,6 +26906,102 @@ new MutationObserver(function(){
 }).observe(document.body,{childList:true,subtree:true});
 badgeChats();rail();setTimeout(function(){badgeChats();rail()},1400);
 window.__ap107={badgeChats:badgeChats,rail:rail,liveEvent:liveEvent};
+})();
+</script>
+
+<style id="ap108css">
+/* v108 Allan: Live page totally broken — restore TikTok-style fullscreen.
+   The v107 churches rail over the video/tabs is removed; video centred
+   and balanced, small solid rail squeezed down right, dark bottom menu
+   lowered, no white space, no Go Live button on Live itself. */
+#ap107Rail{display:none!important}
+#s-livefeed{background:#000!important;color:#fff;position:relative;height:100%;padding:0!important;overflow:hidden}
+#s-livefeed .apphead{position:absolute;top:0;left:0;right:0;z-index:20;background:transparent!important;border:0;box-shadow:none;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 6px;pointer-events:none}
+#s-livefeed .tg-title{display:none!important}
+#s-livefeed .feedtabs{display:flex;justify-content:center;gap:34px;margin:0;pointer-events:auto}
+#s-livefeed .feedtabs button{color:rgba(255,255,255,.75);font-size:16px;font-weight:800;min-height:36px;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+#s-livefeed .feedtabs button.on{color:#fff}
+#s-livefeed .feedtabs button.on::after{background:#fff}
+#s-livefeed .feedscroll{position:absolute!important;inset:0!important;margin:0!important;background:#000;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#s-livefeed .feedscroll::-webkit-scrollbar{display:none}
+#feedList{height:100%}
+#s-livefeed .feedcard{position:relative;height:100%!important;min-height:100%!important;max-height:100%!important;width:100%;margin:0;border:0;border-radius:0;overflow:hidden;background:#000;scroll-snap-align:start;scroll-snap-stop:always}
+#s-livefeed .feedcard img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#s-livefeed .yt-slot{position:absolute!important;inset:0!important;width:100%;height:100%;margin:0;border-radius:0;overflow:hidden;background:#000 center/cover no-repeat}
+#s-livefeed .yt-slot .yt-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block!important;opacity:1}
+#s-livefeed .yt-slot iframe{position:absolute!important;left:0!important;top:50%!important;width:100%!important;height:56.25vw!important;max-height:100%;transform:translateY(-50%)!important;border:0;background:#000}
+@media(min-width:1024px){#s-livefeed .yt-slot iframe{height:min(56.25vw,100%)!important}}
+#s-livefeed .fshade{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 24%,transparent 56%,rgba(0,0,0,.88));padding:0}
+#s-livefeed .ftop{display:none!important}
+#s-livefeed .fmain{position:absolute;left:16px;right:86px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:5;margin:0;padding:0;pointer-events:none}
+#s-livefeed .fmain button,#s-livefeed .fmain a{pointer-events:auto}
+#s-livefeed .fmain h3{font-size:21px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+#s-livefeed .fmain p{color:rgba(255,255,255,.88)}
+#s-livefeed .frail{position:absolute;right:8px;top:auto!important;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:auto}
+#s-livefeed .frail button{width:52px;min-height:52px;height:52px;padding:4px 2px;border-radius:50%;background:rgba(0,0,0,.55)!important;color:#fff;font-size:10px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#s-livefeed .frail button .ic{width:25px;height:25px;fill:#fff;stroke:#fff}
+#s-livefeed .frail button.freact.on{color:#FF5A76}
+#s-livefeed .feed-golive{display:none!important}
+body.on-live .bottomnav{bottom:max(6px,calc(env(safe-area-inset-bottom,0px) - 20px))!important;background:rgba(8,8,8,.88)!important;color:#fff;z-index:60}
+body.on-live .bottomnav button{color:#fff}
+#ap107Box{left:12px;bottom:calc(238px + env(safe-area-inset-bottom,0px));z-index:8;max-width:min(72vw,320px)}
+#ap107Box .ap107-c:nth-child(n+4){display:none}
+/* blinking church LIVE card under the church profile — tap joins stage */
+.ap108-livecard{display:flex;align-items:center;gap:9px;margin-top:10px;padding:9px 13px;border:0;border-radius:16px;background:rgba(229,72,77,.92);color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 8px 22px rgba(229,72,77,.45);animation:ap108blink 1.6s ease-in-out infinite;max-width:100%}
+.ap108-livecard .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#fff;animation:ap108dot 1s ease-in-out infinite}
+.ap108-livecard b{font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap108-livecard small{display:block;font-size:11px;font-weight:800;opacity:.92}
+@keyframes ap108blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.78;transform:scale(.985)}}
+@keyframes ap108dot{0%,100%{opacity:1}50%{opacity:.25}}
+</style>
+<script id="ap108js">
+(function(){
+'use strict';
+if(window.__ap108)return;
+/* remove the v107 churches rail that broke Live; keep chats LIVE badges
+   and the joining/Amen bubbles (now smaller, clear of the rail/menu) */
+function killRail(){var r=document.getElementById('ap107Rail');if(r)r.remove();}
+killRail();
+if(window.__ap107)window.__ap107.rail=function(){killRail();};
+/* blinking church LIVE card under the church profile on each live card */
+function churchName(card){
+ var h=card.querySelector('.fhandle');
+ var t=h?h.textContent.replace(/LIVE/g,'').replace(/^@/,'').trim():'';
+ if(t)return t;
+ var c=card.querySelector('.fchurch');
+ return c?c.textContent.trim():'Church service';
+}
+function decorate(){
+ killRail();
+ document.querySelectorAll('#s-livefeed .feedcard[data-kind="live"]').forEach(function(card){
+  var main=card.querySelector('.fmain');
+  if(!main||main.querySelector('.ap108-livecard'))return;
+  if(card.classList.contains('lightcard'))return;
+  var b=document.createElement('button');
+  b.type='button';b.className='ap108-livecard';
+  b.innerHTML='<span class="dot"></span><span><b>'+churchName(card).replace(/[<>&"]/g,'')+' is LIVE</b><small>Tap to join the service on stage</small></span>';
+  main.appendChild(b);
+ });
+}
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest?e.target.closest('.ap108-livecard'):null;
+ if(!b)return;
+ e.preventDefault();e.stopPropagation();
+ var card=b.closest('.feedcard');
+ var join=card?card.querySelector('[data-feed-join]'):null;
+ if(join){join.click();return;}
+ /* join the stage service */
+ if(window.AP&&AP.show)AP.show('live');
+ if(window.renderLive){var p=renderLive();if(p&&p.then)p.then(function(){if(window.joinLive)joinLive();});}
+ else if(window.joinLive)joinLive();
+},true);
+var pending=null;
+new MutationObserver(function(){
+ if(pending)return;
+ pending=setTimeout(function(){pending=null;decorate();},300);
+}).observe(document.body,{childList:true,subtree:true});
+decorate();setTimeout(decorate,1200);
+window.__ap108={decorate:decorate};
 })();
 </script>
 </body>

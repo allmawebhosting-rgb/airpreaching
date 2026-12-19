@@ -10215,7 +10215,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v109';
+window.__AP_VERSION='v110';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -27126,6 +27126,133 @@ new MutationObserver(function(){
 setInterval(sync,900);
 sync();setTimeout(sync,1200);
 window.__ap109={sync:sync,stageEvent:stageEvent};
+})();
+</script>
+
+<style id="ap110css">
+/* v110 Allan: virtual churches are listed on the Churches page itself
+   (bottom menu Churches), live ones first with LIVE badge + watching;
+   tapping a church opens its church chat, where the blinking LIVE card
+   under the profile (v109) joins the stage. */
+#ap110Block{margin:2px 0 14px}
+#ap110Block .ap110-head{display:flex;align-items:baseline;gap:8px;padding:10px 2px 6px}
+#ap110Block .ap110-head b{font-size:17px;color:#101828}
+#ap110Block .ap110-head span{font-size:12.5px;font-weight:700;color:#718074;flex:1}
+#ap110Block .listrow{cursor:pointer}
+#ap110Block .ap110-follow.on{background:#EDF6EC;color:#14532D}
+#ap110More{width:100%;margin-top:10px}
+#churchList .ap101-church{cursor:pointer}
+</style>
+<script id="ap110js">
+(function(){
+'use strict';
+if(window.__ap110)return;
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?'':t).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(n){return n>=1000?(Math.round(n/100)/10)+'K':''+n}
+function norm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function accounts(){return (window.__ap93Accounts&&window.__ap93Accounts.accounts)||[]}
+function communityOn(){try{return window.__ap92Demo?window.__ap92Demo.isOn():localStorage.getItem('ap92-demo')!=='off'}catch(e){return true}}
+function scrolling(){return document.body.classList.contains('ap106-scrolling')}
+/* same watching figure Chats (ap107) and header card (ap109) show */
+function watching(a){return Math.max(80,Math.round((a.followers||200)*0.18)+((a.id*37)%140))}
+function follows(){try{var o={};(JSON.parse(localStorage.getItem('ap103-follows')||'[]')||[]).forEach(function(id){o[id]=1});return o}catch(e){return{}}}
+
+/* all virtual church accounts, deduped by name, biggest first */
+function churches(){
+ var seen={},out=[];
+ accounts().filter(function(a){return a.type==='church'})
+  .sort(function(x,y){return (y.followers||0)-(x.followers||0)})
+  .forEach(function(a){var k=norm(a.name);if(seen[k])return;seen[k]=1;out.push(a)});
+ return out;
+}
+var shown=20;
+function rowHtml(a){
+ var isF=!!follows()[a.id];
+ return '<div class="listrow ap110-row" data-ap110id="'+a.id+'" data-name="'+esc(norm(a.name+' '+a.town))+
+  '" data-open-chat="'+esc(a.name)+'|Official church channel • '+esc(a.town)+'|church">'+
+  '<span class="avatar"><span class="clip"><img loading="lazy" decoding="async" src="'+esc(a.img)+'" alt="" style="width:100%;height:100%;object-fit:cover"></span></span>'+
+  '<span class="main"><b>'+esc(a.name)+' <span style="color:#C9A227">✔</span><span class="ap107-live">● LIVE</span></b>'+
+  '<small>🔴 LIVE now • '+fmt(watching(a))+' watching • '+esc(a.town)+' • '+fmt(a.followers||0)+' followers</small></span>'+
+  '<button type="button" class="joinbtn ap110-follow'+(isF?' on':'')+'" data-ap106follow="'+a.id+'">'+(isF?'✓ Following':'Follow')+'</button></div>';
+}
+function renderRows(){
+ var box=$('ap110Rows');if(!box)return;
+ var inp=$('groupSearch'),q=norm(inp?inp.value:'');
+ var all=churches();
+ var list=q?all.filter(function(a){return norm(a.name+' '+a.town).indexOf(q)>-1}):all.slice(0,shown);
+ box.innerHTML=list.length?list.map(rowHtml).join(''):
+  '<p class="empty-note" style="display:block">No churches match your search.</p>';
+ var head=$('ap110Count');
+ if(head)head.textContent=(q?list.length+' found':all.length+' churches')+' • live now — tap a church to open it';
+ var more=$('ap110More');
+ if(more)more.style.display=(!q&&shown<all.length)?'':'none';
+}
+function decorate(){
+ var sec=$('s-groups');if(!sec)return;
+ var existing=$('ap110Block');
+ if(!communityOn()){if(existing)existing.remove();return}
+ if(existing)return;
+ if(!churches().length)return;
+ var scroll=sec.querySelector('.scroll');
+ if(!scroll)return;
+ var block=document.createElement('div');block.id='ap110Block';
+ block.innerHTML='<div class="ap110-head"><b>Churches</b><span id="ap110Count"></span></div>'+
+  '<div id="ap110Rows"></div>'+
+  '<button type="button" class="btn ghost" id="ap110More">Show more churches</button>';
+ scroll.insertBefore(block,scroll.firstChild);
+ var more=$('ap110More');
+ if(more)more.addEventListener('click',function(){shown+=40;renderRows();});
+ renderRows();
+}
+/* Churches page search also filters the church list */
+document.addEventListener('input',function(e){
+ if(e.target.id==='groupSearch')setTimeout(renderRows,0);
+},true);
+/* keep every Follow button for the same church in sync (Chats + Churches) */
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest?e.target.closest('[data-ap106follow]'):null;
+ if(!b)return;
+ var id=b.getAttribute('data-ap106follow');
+ setTimeout(function(){
+  var on=!!follows()[id];
+  document.querySelectorAll('[data-ap106follow="'+id+'"]').forEach(function(x){
+   x.textContent=on?'✓ Following':'Follow';x.classList.toggle('on',on);});
+ },0);
+},true);
+
+/* Discover church rows: tapping the row opens the church chat too */
+function discoverTap(){
+ document.querySelectorAll('#churchList .ap101-church').forEach(function(row){
+  if(row.getAttribute('data-open-chat'))return;
+  var b=row.querySelector('b');if(!b)return;
+  var name=b.textContent.replace(/[✔✓]/g,'').trim();
+  row.setAttribute('data-open-chat',name+'|Official church channel|church');
+ });
+}
+/* Chats: churches writing keep their LIVE line after a realtime post
+   updates the preview (ap106 tick overwrites it; badge alone remained) */
+function chatsLiveLine(){
+ if(scrolling()||!communityOn())return;
+ document.querySelectorAll('#ap106Block .ap106-row').forEach(function(row){
+  var id=+row.getAttribute('data-ap106id');
+  var a=accounts().filter(function(x){return x.id===id})[0];
+  if(!a||a.type!=='church')return;
+  var p=row.querySelector('[data-ap106preview]');
+  if(p&&p.textContent.indexOf('watching')<0)
+   p.textContent='🔴 LIVE now • '+fmt(watching(a))+' watching • '+p.textContent;
+ });
+}
+setInterval(function(){chatsLiveLine();discoverTap();},2500);
+
+var pending=null;
+new MutationObserver(function(){
+ if(pending||scrolling())return;
+ pending=setTimeout(function(){pending=null;decorate();discoverTap();},350);
+}).observe(document.body,{childList:true,subtree:true});
+decorate();discoverTap();
+setTimeout(function(){decorate();discoverTap();chatsLiveLine();},1400);
+window.__ap110={decorate:decorate,renderRows:renderRows,churches:churches};
 })();
 </script>
 </body>

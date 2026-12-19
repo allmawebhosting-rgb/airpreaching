@@ -10487,7 +10487,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v124';
+window.__AP_VERSION='v125';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -11831,6 +11831,21 @@ async function phoneOrEmailSignIn(){
     if(!sb)throw new Error('unavailable');
     var r=await withTimeout(sb.auth.signInWithPassword(
       {email:email,password:password}),20000);
+    /* v125: accounts created before v124 typing 00256… or +256 (0)…
+       got a legacy identity email; v124 normalization derives a
+       different one. On failure only, retry that exact legacy
+       identity with the same PIN — no weaker check. */
+    if(r.error&&!isEmail){
+      var rawD=String(id).replace(/\D/g,'');
+      var legacy=rawD;
+      if(legacy.charAt(0)==='0')legacy='256'+legacy.slice(1);
+      else if(legacy.length===9&&legacy.charAt(0)==='7')legacy='256'+legacy;
+      if(legacy!==norm(id)&&/^\d{10,15}$/.test(legacy)){
+        var r2=await withTimeout(sb.auth.signInWithPassword(
+          {email:loginEmail(legacy),password:password}),20000);
+        if(!r2.error)r=r2;
+      }
+    }
     if(r.error){
       var em=String(r.error.message||'');
       if(/rate|too many/i.test(em))

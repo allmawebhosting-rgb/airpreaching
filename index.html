@@ -10552,7 +10552,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v133';
+window.__AP_VERSION='v134';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22849,6 +22849,47 @@ function canPublish(){
   return !!chan&&(mine.indexOf(chan)>-1||chan.indexOf(mine.replace(/^pastor\s+/,''))>-1)}
  return ['pastor','leader','team','church'].indexOf(p.account_type)>-1;
 }
+/* v134 Allan: on his own channel the owner is asked to FOLLOW / WRITE
+   TO CHURCH-PASTOR to himself. Owner/admin of this channel gets the
+   owner bar instead: no Follow, Write becomes Manage, Publish stays.
+   Pastor owner = name match (same test as canPublish). Church owner/
+   admin = church owner_profile_id or active church_admin for the
+   church named S.name, from ap85 state, window.churches, or the
+   async ap134 check (window.__ap134Owner, set per channel key). */
+function isOwnerChannel(){
+ if(!S.type||!window.me||!window.profile)return false;
+ if(window.__ap134Owner&&window.__ap134Owner[S.key]!==undefined)
+  return !!window.__ap134Owner[S.key];
+ if(window.profile.is_admin)return true;
+ if(S.type==='pastor')return canPublish();
+ var C85=window.__ap85Church&&__ap85Church.state;
+ if(C85&&C85.church&&norm(C85.church.name)===norm(S.name)){
+  if(String(C85.church.owner_profile_id)===meId())return true;
+  if((C85.admins||[]).some(function(a){return a.status==='active'&&a.meta&&
+   String(a.meta.profile_id)===meId()}))return true;
+ }
+ var list=window.churches||[];
+ var ch=list.filter(function(c){return norm(c.name)===norm(S.name)})[0];
+ if(ch&&String(ch.owner_profile_id)===meId())return true;
+ var c2=conv();
+ if(c2&&c2.church_id){
+  var ch2=list.filter(function(c){return String(c.id)===String(c2.church_id)})[0];
+  if(ch2&&String(ch2.owner_profile_id)===meId())return true;
+ }
+ return false;
+}
+function openManageChannel(){
+ if(S.type==='church'){
+  var mg=document.querySelector('[data-ap85="manage"]');
+  if(mg){mg.click();return}
+  toast('Manage this church from Profile → Church Account');
+  return;
+ }
+ if(window.__apOpenPastoral){window.__apOpenPastoral('overview');return}
+ var pb=document.getElementById('paEntryProfile');
+ if(pb){pb.click();return}
+ toast('Manage from Profile → Pastor Account & Pastoral Care');
+}
 function ensureEls(){
  var sec=$('s-churchchat');if(!sec)return null;
  if(!$('ap84Feed')){
@@ -22870,7 +22911,7 @@ function ensureEls(){
   var ov=document.createElement('div');ov.className='ap84-overlay';ov.id='ap84Overlay';
   ov.innerHTML='<div class="ap84-sheet" id="ap84Sheet"></div>';document.body.appendChild(ov);
   ov.addEventListener('click',function(e){if(e.target===ov)closeSheet()});
-  $('ap84Write').addEventListener('click',openCats);
+  $('ap84Write').addEventListener('click',function(){if(isOwnerChannel()){openManageChannel();return}openCats()});
   $('ap84Follow').addEventListener('click',toggleFollow);
   $('ap84Notify').addEventListener('click',toggleNotify);
   $('ap84Publish').addEventListener('click',function(){openPublish(null)});
@@ -23066,23 +23107,36 @@ function renderFeed(){
  /* v116 flicker inside channel: identical feed re-render repainted
     posts and reset Follow/Write to plain text (ap87 then re-added
     icons = blink). Skip identical; only relabel on real change. */
- var sig=S.key+'|'+S.followers+'|'+(!!S.follow)+'|'+S.posts.map(function(p){return p.id+':'+(p.body||'').length}).join(',');
+ var sig=S.key+'|'+S.followers+'|'+(!!S.follow)+'|'+isOwnerChannel()+'|'+S.posts.map(function(p){return p.id+':'+(p.body||'').length}).join(',');
  var box0=$('ap84Posts');
  if(box0&&box0.__ap116sig===sig&&box0.querySelector('.ap84-post:not(.ap92-post):not(.ap94-post),.ap84-empty'))return; /* v118 */
  if(box0)box0.__ap116sig=sig;
+ /* v134 owner bar: never ask the owner/admin to follow or write to
+    their own channel. Follow + bell hidden, Write becomes Manage,
+    Publish forced on, subtitle marks it as your channel. */
+ var own=isOwnerChannel();
  var sub=(S.type==='church'?'Official church channel':'Pastor channel')+
-  ' • '+S.followers+' follower'+(S.followers===1?'':'s');
+  ' • '+S.followers+' follower'+(S.followers===1?'':'s')+(own?' • Your channel':'');
  if($('ap84Sub').textContent!==sub)$('ap84Sub').textContent=sub;
- $('ap84Publish').classList.toggle('show',canPublish());
- var wantW=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
- if($('ap84Write').textContent.indexOf(wantW)<0)$('ap84Write').textContent=wantW;
- var f=$('ap84Follow');
- var wantF=S.follow?'FOLLOWING':'FOLLOW';
- if(f.textContent.indexOf(wantF)<0||(!S.follow&&f.textContent.indexOf('FOLLOWING')>-1))
-  f.textContent=S.follow?'✓ FOLLOWING':'FOLLOW';
- f.classList.toggle('following',!!S.follow);
- $('ap84Notify').classList.toggle('show',!!S.follow);
- $('ap84Notify').textContent=S.follow&&S.follow.meta&&S.follow.meta.notify===false?'🔕':'🔔';
+ $('ap84Publish').classList.toggle('show',own||canPublish());
+ var f=$('ap84Follow'),w=$('ap84Write'),n=$('ap84Notify');
+ var act=$('ap84Actions');if(act)act.classList.toggle('ap134-owner',own);
+ if(own){
+  if(f)f.style.display='none';
+  if(n)n.style.display='none';
+  if(w&&w.textContent.indexOf('MANAGE')<0)w.textContent='⚙️ MANAGE';
+ }else{
+  if(f)f.style.display='';
+  if(n)n.style.display='';
+  var wantW=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
+  if(w.textContent.indexOf(wantW)<0)w.textContent=wantW;
+  var wantF=S.follow?'FOLLOWING':'FOLLOW';
+  if(f.textContent.indexOf(wantF)<0||(!S.follow&&f.textContent.indexOf('FOLLOWING')>-1))
+   f.textContent=S.follow?'✓ FOLLOWING':'FOLLOW';
+  f.classList.toggle('following',!!S.follow);
+  n.classList.toggle('show',!!S.follow);
+  n.textContent=S.follow&&S.follow.meta&&S.follow.meta.notify===false?'🔕':'🔔';
+ }
  var box=$('ap84Posts');
  var keepP=[];if(box.dataset.ap128owner===S.name)box.querySelectorAll(':scope > .ap94-post,:scope > .ap92-post').forEach(function(n){keepP.push(n)});
  box.innerHTML=S.posts.length?S.posts.map(postHtml).join(''):
@@ -29082,6 +29136,55 @@ function inject(){
 }
 setInterval(inject,1200);inject();
 window.__ap132={openMyChannel:openMyChannel};
+})();
+</script>
+
+<style id="ap134css">
+/* v134 owner channel bar: owner/admin never sees Follow/Write-to-self.
+   Manage takes the full bottom row; Publish stays at the top of the feed. */
+#ap84Actions.ap134-owner #ap84Follow,#ap84Actions.ap134-owner #ap84Notify{display:none!important}
+#ap84Actions.ap134-owner #ap84Write{flex:1;background:#FFFDF4;border:2px solid #D9A62E;color:#14532D}
+</style>
+<script id="ap134js">
+/* v134 Allan: own channel showed FOLLOW + WRITE TO CHURCH to himself.
+   Async owner/admin confirmation for the church case: the sync check
+   in ap84 (ap85 state / window.churches) may run before ap85 loads,
+   so query Supabase directly once per channel and re-render the feed
+   when the answer changes the owner flag. Pastor owner is the sync
+   name match in ap84; this layer only confirms church owner/admin. */
+(function(){
+'use strict';if(window.__ap134)return;window.__ap134=true;
+window.__ap134Owner=window.__ap134Owner||{};
+function meId(){return window.me?String(me.id):null}
+function norm(t){return String(t||'').trim().toLowerCase().replace(/\s+/g,' ')}
+var lastKey=null,lastMe=null,checking=false;
+async function check(){
+ try{
+  var st=window.__ap84Channel&&__ap84Channel.state;
+  if(!st||!st.type||!window.sb||!window.me)return;
+  var me=meId();
+  if(me!==lastMe){window.__ap134Owner={};lastMe=me;lastKey=null}
+  if(st.key===lastKey||checking)return;
+  if(st.type!=='church')return; /* pastor owner is the sync name match */
+  checking=true;lastKey=st.key;
+  var own=false;
+  var r=await sb.from('churches').select('id,name,owner_profile_id').limit(200);
+  var list=r.data||window.churches||[];
+  var ch=list.filter(function(c){return norm(c.name)===norm(st.name)})[0];
+  if(ch&&String(ch.owner_profile_id)===me)own=true;
+  if(!own&&ch){
+   var a=await sb.from('module_records').select('id,meta').eq('kind','church_admin')
+    .eq('church_id',ch.id).eq('status','active').limit(50);
+   own=(a.data||[]).some(function(x){return x.meta&&String(x.meta.profile_id)===me});
+  }
+  if(window.__ap134Owner[st.key]!==own){
+   window.__ap134Owner[st.key]=own;
+   if(window.__ap84Channel&&__ap84Channel.reload)__ap84Channel.reload();
+  }else window.__ap134Owner[st.key]=own;
+ }catch(e){}
+ checking=false;
+}
+setInterval(check,900);check();
 })();
 </script>
 </body>

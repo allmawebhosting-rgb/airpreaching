@@ -10677,7 +10677,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v150';
+window.__AP_VERSION='v151';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23202,13 +23202,32 @@ var AP149_LINKED_PHONES=['256774520970','256774520980'];
    phones + the name Allan Mawerere ONLY — not a loose name match
    for anyone else. Every other church still needs a real
    owner_profile_id / active church_admin record (v148). */
+/* v151: v149's linked-owner check never fired live. Two causes:
+   (a) the name gate required myName()==='allan mawerere', but the
+   Church account's profile name IS the church name ('AirPreaching
+   Church') and the Pastor account's is 'Pastor Allan Mawerere', so
+   the gate was always false; (b) profile.phone may be empty for
+   phone/PIN accounts, while the login email itself carries the
+   phone (256774520970@phone.airpreaching.com). The phone is the
+   login credential and is unique per account, so a matching phone
+   (from profile, auth metadata, or the login email) IS the
+   identity — no name gate. Name is only a fallback. */
 function ap149LinkedOwner(){
- var pr=window.profile;if(!pr||!window.me)return false;
- var ph='';try{ph=normPhone(pr.phone||(window.me.user_metadata&&window.me.user_metadata.phone)||'')}catch(e){ph=''}
- if(AP149_LINKED_PHONES.indexOf(ph)<0)return false;
- if(norm(myName())!=='allan mawerere')return false;
- if(S.type==='pastor')return norm(S.name).replace(/^pastor\s+/,'')==='allan mawerere';
- if(S.type==='church')return norm(S.name)==='airpreaching church';
+ if(!S.type||!window.me)return false;
+ var chan=norm(S.name).replace(/^pastor\s+/,'');
+ var isAllanChan=(S.type==='pastor'&&chan==='allan mawerere')||
+  (S.type==='church'&&norm(S.name)==='airpreaching church');
+ if(!isAllanChan)return false;
+ var pr={},md={};
+ try{pr=window.profile||{};md=window.me.user_metadata||{}}catch(e){}
+ var cands=[pr.phone,pr.phone_number,md.phone,md.phone_number,window.me.phone,window.me.email];
+ for(var i=0;i<cands.length;i++){
+  if(AP149_LINKED_PHONES.indexOf(normPhone(cands[i]))>-1)return true;
+ }
+ /* No name fallback: a name alone is not ownership (v148 — it
+    leaked Manage/Publish to mere members). If no phone is found in
+    any source, the record checks in isOwnerChannel (owner_profile_id
+    / active admin / canPublish) still decide correctly. */
  return false;
 }
 function canPublish(){
@@ -23242,14 +23261,17 @@ function canPublish(){
    window.churches, or the async ap134 check (window.__ap134Owner,
    set per channel key). */
 function isOwnerChannel(){
- if(!S.type||!window.me||!window.profile)return false;
- /* v149: linked owner wins over the cached ap134 flag (which only
-    knows the church account's owner_profile_id, so it said false
-    when Allan was signed in as his Pastor account, and vice versa). */
+ if(!S.type||!window.me)return false;
+ /* v151: linked owner wins; then the record-based canPublish check.
+    The v149 order let the cached ap134 flag return FALSE first —
+    that flag only knows owner_profile_id, so for a cross-account
+    view it said false and short-circuited every later check. The
+    cache is now positive-only: a cached true confirms ownership,
+    a cached false is ignored (stale / cross-account). */
  if(ap149LinkedOwner())return true;
- if(window.__ap134Owner&&window.__ap134Owner[S.key]!==undefined)
-  return !!window.__ap134Owner[S.key];
- if(window.profile.is_admin)return true;
+ if(canPublish())return true;
+ if(window.__ap134Owner&&window.__ap134Owner[S.key]===true)return true;
+ if(window.profile&&window.profile.is_admin)return true;
  if(S.type==='pastor'){return canPublish()}
  var C85=window.__ap85Church&&__ap85Church.state;
  if(C85&&C85.church&&norm(C85.church.name)===norm(S.name)){
@@ -23430,7 +23452,7 @@ function ensureEls(){
 function closeSheet(){$('ap84Overlay').classList.remove('show');S.replyTo=null}
 function openSheet(html){$('ap84Sheet').innerHTML=html;$('ap84Overlay').classList.add('show')}
 function setMode(m){
- S.mode=m;var sec=ensureEls();if(!sec)return;
+ S.mode=m;if(m==='private')S.rowTapConv=null;var sec=ensureEls();if(!sec)return;
  sec.classList.toggle('ap84-channel',m==='channel'&&!!S.type);
  sec.classList.toggle('ap140-hold',!!S.type&&m!=='private');
  $('ap84PrivateBar').classList.toggle('show',m==='private'&&!!S.type);
@@ -23995,6 +24017,20 @@ function tick(){
     conversation. */
  sec.classList.toggle('ap140-hold',
   !(S.mode==='private'&&String(S.convId)===String(c.id)));
+ /* v151: a channel-row tap is an explicit feed intent (S.rowTapConv,
+    set by openChannel). If the same conversation is already open in
+    a stale private thread, switch back to the feed here — the old
+    code only honoured the tap on a conversation change. */
+ if(S.rowTapConv&&String(S.rowTapConv)===String(c.id)&&S.mode!=='channel'){
+  S.rowTapConv=null;S.mode='channel';setMode('channel');loadChannel();
+ }
+ /* v151: the owner flag can flip after profile/ap85 load (linked
+    owner, ap134 async check). Re-render the feed when it does so
+    the composer / FOLLOW bar corrects itself without a reload. */
+ if(S.type&&S.mode==='channel'){
+  var ownNow=isOwnerChannel();
+  if(window.__ap151Owner!==ownNow){window.__ap151Owner=ownNow;renderFeed();}
+ }
  var key=type+':'+norm(c.title);
  if(String(S.convId)!==String(c.id)||S.key!==key){
   S.convId=c.id;S.type=type;S.key=key;S.name=c.title;
@@ -24013,6 +24049,7 @@ function tick(){
      private mode; an explicit inbox-reply intent (pendingPrivate)
      still wins when it is the latest intent. */
   S.mode=wantChannel?'channel':(wantPrivate?'private':'channel');
+  S.rowTapConv=null;
   S.posts=[];S.viewed={};S.welcomePost=null;
   try{S.cat=localStorage.getItem('ap84cat:'+c.id)||
    (type==='pastor'?localStorage.getItem('ap51cat:'+c.id):null)}catch(e){S.cat=null}
@@ -24039,8 +24076,8 @@ window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state
  /* v150: opening a channel row lands on the FEED, never a stale
     private thread. Called from openConversation (unless an inbox
     reply set pendingPrivate for this exact conversation first). */
- openChannel:function(convId){S.pendingPrivate=null;S.wantChannel=convId;
-  if(String(S.convId)===String(convId)){S.wantChannel=null;S.mode='channel';setMode('channel');loadChannel();}}};
+ openChannel:function(convId){S.pendingPrivate=null;S.wantChannel=convId;S.rowTapConv=convId;
+  if(String(S.convId)===String(convId)){S.wantChannel=null;S.rowTapConv=null;S.mode='channel';setMode('channel');loadChannel();}}};
 })();
 </script>
 

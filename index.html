@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v142';
+window.__AP_VERSION='v143';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22855,6 +22855,10 @@ window.__apFix82=true;window.__apSweep82=sweep;
 #s-churchchat.ap84-channel #ap52Quick,#s-churchchat.ap84-channel .chat-topdock{display:none!important}
 .ap84-wrap{max-width:760px;margin:0 auto}
 .ap84-sub{text-align:center;color:#5B6B5E;font-size:13.5px;font-weight:700;margin:0 0 12px}
+/* v143 channel menu: complete v139 menu as a chip row directly below the
+   channel header (above the Pinned banner). Reuses .ap50-chips design. */
+#ap143Chips{display:none;margin:2px 0 12px}
+#s-churchchat.ap84-channel #ap143Chips{display:flex}
 .ap84-publish{display:none;width:100%;border:0;border-radius:16px;padding:13px;background:linear-gradient(135deg,#0B6B3A,#14532D);color:#fff;font:800 15px inherit;cursor:pointer;margin:0 0 14px;box-shadow:0 6px 18px rgba(11,107,58,.25)}
 .ap84-publish.show{display:block}
 .ap84-post{position:relative;background:rgba(255,255,255,.96);border:1px solid #E9E4D2;border-radius:22px;padding:16px 16px 12px;margin:0 0 14px 58px;box-shadow:0 4px 18px rgba(60,55,35,.09)}
@@ -22946,6 +22950,74 @@ var TYPES=[['announcement','📣 Announcement'],['devotional','📖 Devotional /
 var S={convId:null,mode:'channel',type:null,key:null,name:'',posts:[],reactions:{},
  comments:{},votes:{},views:{},follow:null,followers:0,cat:null,selCat:null,
  loading:false,viewed:{},editing:null,commentPost:null,replyTo:null,voiceBlob:null,rec:null};
+/* v143 Allan: "It's not there" — the v139 complete menu lived only in
+   the inbox/dashboard, not in the channel feed. Same menu as a chip row
+   directly below the channel header (above the Pinned banner) in BOTH
+   Pastor and Church channel feeds. Same order/items/function as v139,
+   horizontally scrollable (.ap50-chips), no More, header untouched.
+   Existing Departments/Events/Manage/Go Live toolbar stays below Publish. */
+var AP143_PASTOR=[['posts','📝','My Posts'],['all','▦','All Messages'],
+ ['prayer','🙏','Prayer Requests'],['counselling','💬','Counselling'],
+ ['guidance','🧭','Spiritual Guidance'],['appointment','📅','Appointments'],
+ ['testimony','⭐','Testimonies'],['media','🖼️','Media'],
+ ['analytics','📊','Analytics'],['settings','⚙️','Settings']];
+var AP143_CHURCH=[['announcements','📣','Announcements'],['events','📅','Events'],
+ ['departments','👥','Departments'],['live','🔴','Go Live'],
+ ['all','👥','All Messages'],['membership','🪪','Membership'],
+ ['enquiries','⛪','Church Enquiries'],['prayer','🙏','Prayer Assistance'],
+ ['giving','💛','Giving & Offerings'],['admin','🗂️','Administration'],
+ ['media','🖼️','Media'],['analytics','📊','Analytics'],['settings','⚙️','Settings']];
+function ap143List(){return S.type==='church'?AP143_CHURCH:AP143_PASTOR}
+function ap143Active(){return S.ap143Active||(S.type==='church'?'announcements':'posts')}
+function renderChannelChips(){
+ var box=$('ap143Chips');if(!box||!S.type)return;
+ var key=S.type+'|'+ap143Active();
+ if(box.__ap143key===key)return;box.__ap143key=key;
+ box.innerHTML=ap143List().map(function(x){
+  return '<button type="button" class="ap50-chip'+(ap143Active()===x[0]?' on':'')+
+   '" data-ap143="'+x[0]+'">'+x[1]+' '+esc(x[2])+'</button>'}).join('');
+}
+function ap143ChurchId(){
+ var c=conv();if(c&&c.church_id)return c.church_id;
+ if(window.__apChurch&&__apChurch.state){
+  /* v143 fix: __apChurch.state is the state object itself, not a
+     function — calling it threw "__apChurch.state is not a function". */
+  var st=typeof __apChurch.state==='function'?__apChurch.state():__apChurch.state;
+  if(st&&st.churchId)return st.churchId;
+ }
+ var ch=(window.churches||[]).filter(function(x){return norm(x.name)===norm(S.name)})[0];
+ return ch?ch.id:null;
+}
+function ap143ClickFilter(sel,delay){
+ setTimeout(function(){var b=document.querySelector(sel);if(b)b.click()},delay||600);
+}
+async function onChannelChip(key){
+ S.ap143Active=key;renderChannelChips();
+ var feed=$('ap84Feed');
+ if(S.type==='pastor'){
+  if(key==='posts'){if(feed)feed.scrollTop=0;renderFeed();return}
+  if(key==='media'){if(window.openModuleB)openModuleB('sermons');return}
+  if(key==='analytics'){window.__ap139NoAutoInbox=true;
+   if(window.__apPastoral)window.__apPastoral.open('overview');return}
+  if(key==='settings'){if(window.__apPastoral)window.__apPastoral.open('settings');return}
+  /* message categories: same pastoral inbox + filter as v139 */
+  if(window.__apPastoral){await window.__apPastoral.open('inbox');
+   ap143ClickFilter('[data-ap50="filter"][data-f="'+key+'"]');}
+  return;
+ }
+ /* church */
+ if(key==='announcements'){if(feed)feed.scrollTop=0;renderFeed();return}
+ var cid=ap143ChurchId();
+ if(key==='events'){if(window.__apChurch)__apChurch.open('events',cid);return}
+ if(key==='departments'){if(window.__apChurch)__apChurch.open('groups',cid);return}
+ if(key==='live'){if(window.__apChurch)__apChurch.open('live',cid);return}
+ if(key==='media'){if(window.openModuleB)openModuleB('sermons');return}
+ if(key==='analytics'){if(window.__apChurch)__apChurch.open('overview',cid);return}
+ if(key==='settings'){if(window.__apChurch)__apChurch.open('settings',cid);return}
+ /* message categories: same church inbox + filter as v139 */
+ if(window.__apChurch){await window.__apChurch.open('inbox',cid);
+  ap143ClickFilter('[data-ap52filter="'+key+'"]');}
+}
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){
  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -23019,6 +23091,7 @@ function ensureEls(){
  if(!$('ap84Feed')){
   var feed=document.createElement('div');feed.id='ap84Feed';
   feed.innerHTML='<div class="ap84-wrap"><p class="ap84-sub" id="ap84Sub"></p>'+
+   '<div class="ap50-chips" id="ap143Chips" aria-label="Channel menu"></div>'+
    '<button type="button" class="ap84-publish" id="ap84Publish">＋ Publish to channel</button>'+
    '<div id="ap84Posts"></div></div>';
   var scroll=$('chatScroll');sec.insertBefore(feed,scroll);
@@ -23039,6 +23112,11 @@ function ensureEls(){
   $('ap84Follow').addEventListener('click',toggleFollow);
   $('ap84Notify').addEventListener('click',toggleNotify);
   $('ap84Publish').addEventListener('click',function(){openPublish(null)});
+  var chips=$('ap143Chips');
+  if(chips&&!chips.__ap143bound){chips.__ap143bound=true;
+   chips.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('[data-ap143]'):null;
+    if(b)onChannelChip(b.getAttribute('data-ap143'))});}
   $('ap84BackChannel').addEventListener('click',function(){setMode('channel')});
   $('ap84ChangeCat').addEventListener('click',openCats);
  }
@@ -23056,7 +23134,7 @@ function setMode(m){
   $('ap84PrivateCat').textContent=label?('Category: '+label):'Private conversation';
   setTimeout(function(){var sc=$('chatScroll');if(sc)sc.scrollTop=sc.scrollHeight;
    var inp=$('chatInput');if(inp)inp.focus()},80);
- }else{renderFeed()}
+ }else{S.ap143Active=null;renderFeed()}
 }
 function cats(){return S.type==='church'?CCATS:PCATS}
 function catLabel(k){var c=cats().filter(function(x){return x[0]===k})[0];return c?c[1]:''}
@@ -23254,6 +23332,7 @@ function postHtml(p){
 }
 function renderFeed(){
  var sec=ensureEls();if(!sec||!S.type)return;
+ renderChannelChips(); /* v143: chips update even when posts are unchanged */
  /* v116 flicker inside channel: identical feed re-render repainted
     posts and reset Follow/Write to plain text (ap87 then re-added
     icons = blink). Skip identical; only relabel on real change. */
@@ -29025,10 +29104,11 @@ function gateSweep(){
  document.documentElement.classList.toggle('ap128-nohost',!host);
  if(!host){
   document.querySelectorAll('button,a,[role="button"]').forEach(function(b){
-   /* v139: the Church Inbox Go Live chip is navigation to the Live tab,
-      not a start-service action — the tab's own Start button stays gated.
-      Never mark it hostonly, and clear any mark a previous sweep left. */
-   if(b.hasAttribute('data-ap52filter')){b.removeAttribute('data-ap128-hostonly');return;}
+   /* v139/v143: the Go Live chip (inbox or channel feed) is navigation to
+      the Live tab, not a start-service action — the tab's own Start
+      button stays gated. Never mark it hostonly, and clear any mark a
+      previous sweep left. */
+   if(b.hasAttribute('data-ap52filter')||b.hasAttribute('data-ap143')){b.removeAttribute('data-ap128-hostonly');return;}
    var t=(b.textContent||'').trim().replace(/\s+/g,' ');
    if(/^(🔴\s*)?(start service|start livestream|start a livestream|start live service|go live)\b/i.test(t))
     b.setAttribute('data-ap128-hostonly','1');
@@ -29040,7 +29120,7 @@ document.addEventListener('click',function(e){
  var b=e.target&&e.target.closest?e.target.closest(
   '#lwPublishYt,[data-bact="live-goto-start"],[data-clb-start],[data-action="livestream"],[data-ap128-hostonly]'):null;
  if(!b||window.__ap128CanHost())return;
- if(b.closest&&b.closest('[data-ap52filter]'))return; /* v139: Go Live chip is navigation, not a start action */
+ if(b.closest&&b.closest('[data-ap52filter],[data-ap143]'))return; /* v139/v143: Go Live chip is navigation, not a start action */
  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
  if(window.AP&&AP.toast)AP.toast('Only verified Church Accounts can host official live services. Pastors join through their church.');
 },true);

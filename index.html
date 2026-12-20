@@ -10552,7 +10552,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v132';
+window.__AP_VERSION='v133';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -29035,18 +29035,24 @@ async function openMyChannel(kind){
       var q2=await sb.from('conversations').select('*').eq('title',title).eq('kind','pastor').limit(1);
       conv=q2.data&&q2.data[0];
     }
+    var isNew=false;
     if(!conv){
       var ins=await sb.from('conversations').insert({title:title,
         subtitle:kind==='church'?'Official church channel':'Pastor channel',
         kind:kind,church_id:churchId,color:'#14532D',online:true}).select().limit(1);
-      conv=ins.data&&ins.data[0];
+      conv=ins.data&&ins.data[0];isNew=!!conv;
     }
     if(!conv){toast('Could not open your channel');return}
+    /* openConversation lives inside the bridge IIFE, so it is not on
+       window — open through the app's own data-open-chat click routing,
+       exactly like tapping a chat row. */
+    try{if(isNew&&window.conversations)window.conversations.unshift(conv);}catch(e){}
     var el=document.createElement('button');
+    el.setAttribute('data-open-chat',title+'|'+(kind==='church'?'Official church channel':'Pastor channel')+'|'+kind);
     el.setAttribute('data-conv-id',String(conv.id));
     if(churchId)el.setAttribute('data-church-id',String(churchId));
-    if(window.openConversation)openConversation(el,title+'|'+(kind==='church'?'Official church channel':'Pastor channel')+'|'+kind);
-    else if(window.AP&&AP.openChat)AP.openChat(title+'|'+(kind==='church'?'Official church channel':'Pastor channel')+'|'+kind);
+    el.style.display='none';document.body.appendChild(el);el.click();
+    setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},500);
     try{if(window.ensureMember)ensureMember(conv);}catch(e){}
   }catch(e){toast('Could not open your channel')}
 }
@@ -29054,6 +29060,11 @@ function inject(){
   var menu=document.querySelector('#s-profile .menu');if(!menu||!window.profile)return;
   var isPastor=profile.account_type==='pastor'||profile.account_type==='leader';
   var isChurch=profile.account_type==='church';
+  /* remove stale entry when the signed-in account changes */
+  var staleP=document.getElementById('ap132MyPastor');
+  if(staleP&&!isPastor)staleP.remove();
+  var staleC=document.getElementById('ap132MyChurch');
+  if(staleC&&!isChurch)staleC.remove();
   if(isPastor&&!document.getElementById('ap132MyPastor')){
     var b=document.createElement('button');b.id='ap132MyPastor';b.type='button';
     b.innerHTML='<span class="mic" style="background:#EAF4EC;color:#14532D">📣</span>'+

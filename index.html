@@ -5602,6 +5602,17 @@ async function openConversation(el,spec){
      check starts right away in the background (it never blocks the
      paint) so sending is safe the moment the composer is used. */
   currentConv=conv;
+  /* v150: a channel row tap lands on the FEED. openConversation
+     used to paint only the thread and the ap84 tick kept whatever
+     mode was last used — so after one Write-to-Pastor/Church, the
+     channel row kept opening the private thread (the "mixed up"
+     screenshots). Inbox replies set pendingPrivate first and are
+     exempt here, so they still land in the private thread. */
+  if(window.__ap84Channel&&window.__ap84Channel.openChannel){
+   var a84st=window.__ap84Channel.state;
+   if(!(a84st&&String(a84st.pendingPrivate||'')===String(conv.id)))
+    window.__ap84Channel.openChannel(conv.id);
+  }
   var mp=ensureMember(conv);
   memberReady=mp;
   paintChat(conv);
@@ -10666,7 +10677,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v149';
+window.__AP_VERSION='v150';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23479,12 +23490,14 @@ async function loadChannel(){
  try{
   var kinds=['channel_post','channel_reaction','channel_comment','channel_follow',
    'channel_poll_vote','channel_view'];
-  var jobs=[sb.from('module_records').select('*').in('kind',kinds)
-    .neq('status','removed').order('created_at',{ascending:false}).limit(2000)];
-  if(S.type==='church'&&conv())
-   jobs.push(sb.from('messages').select('*').eq('conversation_id',conv().id)
-    .order('created_at',{ascending:false}).limit(80));
-  var res=await Promise.all(jobs);
+  /* v150 STRICT SEPARATION: the feed reads ONLY channel_post
+     module_records. The old code also fetched this conversation's
+     messages table and promoted official announcements into the
+     feed — thread content rendering as feed posts. Thread messages
+     now render only in the thread (loadMessages/renderMessages);
+     feed posts only in the feed. */
+  var res=await Promise.all([sb.from('module_records').select('*').in('kind',kinds)
+    .neq('status','removed').order('created_at',{ascending:false}).limit(2000)]);
   var rows=(res[0].data||[]).filter(function(r){
    return r.meta&&r.meta.channel_key===S.key});
   var now=new Date();
@@ -23494,42 +23507,7 @@ async function loadChannel(){
    .map(function(r){return {id:'p'+r.id,rid:r.id,source:'post',title:r.title||'',
     body:r.body||'',author:r.meta.author||S.name,created_at:r.created_at,
     created_by:r.created_by,meta:r.meta||{}}});
-  if(res[1]&&res[1].data){
-   /* v140 privacy: public feed and private conversations stay
-      separate. A channel-conversation message renders publicly ONLY
-      when it is an official announcement authored by the channel
-      owner/admin (or in the channel's own name). Plain text in this
-      conversation is private chat - a member's message and the
-      owner's private reply alike - and never becomes a feed post.
-      Owner publishing goes through Publish (channel_post) above. */
-   var ownerIds={};
-   var c0=conv();
-   (window.churches||[]).forEach(function(ch){
-    if((c0&&ch.id!=null&&String(ch.id)===String(c0.church_id))||
-       norm(ch.name)===norm(S.name)){
-     if(ch.owner_profile_id)ownerIds[String(ch.owner_profile_id)]=1;}});
-   var C85=window.__ap85Church&&__ap85Church.state;
-   if(C85&&C85.church&&norm(C85.church.name)===norm(S.name)){
-    if(C85.church.owner_profile_id)
-     ownerIds[String(C85.church.owner_profile_id)]=1;
-    (C85.admins||[]).forEach(function(a){
-     if(a.status==='active'&&a.meta&&a.meta.profile_id)
-      ownerIds[String(a.meta.profile_id)]=1;});
-   }
-   var seen={};S.posts.forEach(function(p){seen[norm(p.body)]=1});
-   res[1].data.forEach(function(m){
-    if(!m.body||m.deleted||seen[norm(m.body)])return;
-    if(m.scheduled_at&&new Date(m.scheduled_at)>new Date())return;
-    if(m.kind!=='announcement')return;
-    var official=!!ownerIds[String(m.sender_profile_id)]||
-     norm(m.author)===norm(S.name);
-    if(!official)return;
-    S.posts.push({id:'m'+m.id,rid:m.id,source:'message',title:'',
-     body:m.body,author:m.author||S.name,created_at:m.created_at,
-     created_by:m.sender_profile_id,meta:{post_type:'announcement',
-      comments_enabled:true,reactions_seed:m.reactions||{}}});
-   });
-  }
+  /* v150: the v140 messages->feed bridge was removed here. */
   S.posts.sort(function(a,b){
    var pa=a.meta.pinned?1:0,pb=b.meta.pinned?1:0;
    if(pa!==pb)return pb-pa;
@@ -24023,8 +24001,18 @@ function tick(){
   /* v141: inbox rows declare private intent before opening; honour
      it here instead of resetting to channel after setMode ran. */
   var wantPrivate=String(S.pendingPrivate||'')===String(c.id);
+  var wantChannel=String(S.wantChannel||'')===String(c.id);
   if(wantPrivate)S.pendingPrivate=null;
-  S.mode=wantPrivate?'private':'channel';
+  if(wantChannel)S.wantChannel=null;
+  /* v150: a channel row tap always lands on the FEED. The old code
+     kept a stale private mode when the same conversation was
+     re-opened — after one Write-to-Pastor/Church, the channel row
+     kept opening the private thread (the "mixed up" screenshots:
+     empty / deleted-message thread where the feed belongs).
+     wantChannel (set by openConversation) wins over a stale
+     private mode; an explicit inbox-reply intent (pendingPrivate)
+     still wins when it is the latest intent. */
+  S.mode=wantChannel?'channel':(wantPrivate?'private':'channel');
   S.posts=[];S.viewed={};S.welcomePost=null;
   try{S.cat=localStorage.getItem('ap84cat:'+c.id)||
    (type==='pastor'?localStorage.getItem('ap51cat:'+c.id):null)}catch(e){S.cat=null}
@@ -24046,8 +24034,13 @@ document.addEventListener('submit',function(e){
 },true);
 setInterval(tick,450);tick();
 window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state:S,manage:openManageChannel,isOwner:isOwnerChannel,
- openPrivate:function(convId){S.pendingPrivate=convId;
-  if(String(S.convId)===String(convId)){S.pendingPrivate=null;setMode('private')}}};
+ openPrivate:function(convId){S.wantChannel=null;S.pendingPrivate=convId;
+  if(String(S.convId)===String(convId)){S.pendingPrivate=null;setMode('private')}},
+ /* v150: opening a channel row lands on the FEED, never a stale
+    private thread. Called from openConversation (unless an inbox
+    reply set pendingPrivate for this exact conversation first). */
+ openChannel:function(convId){S.pendingPrivate=null;S.wantChannel=convId;
+  if(String(S.convId)===String(convId)){S.wantChannel=null;S.mode='channel';setMode('channel');loadChannel();}}};
 })();
 </script>
 

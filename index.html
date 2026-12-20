@@ -4435,8 +4435,12 @@ $('chatPlusBtn').addEventListener('click',function(){
 });
 $('chatMoreBtn').addEventListener('click',function(){
  var name=$('chatHeadName').textContent;
+ /* v147: owner Manage lives here in Settings, not in the composer bar. */
+ var ap84m=window.__ap84Channel;
+ var ownM=!!(ap84m&&ap84m.isOwner&&ap84m.isOwner());
  openSheet(name,
-  '<button class="item" data-join-latest-live><span>🔴 Join live service<small>Join if a service is live now</small></span></button>'
+  (ownM?sheetItem('chat-manage-channel','⚙️ Manage channel','Channel settings'):'')
+  +'<button class="item" data-join-latest-live><span>🔴 Join live service<small>Join if a service is live now</small></span></button>'
   +sheetItem('chat-search','🔍 Search in conversation','Find a message')
   +sheetItem('chat-members','👥 Members & groups','Church-wide, ministry & private groups')
   +sheetItem('chat-media','🖼 Media, documents & links','Shared in this chat')
@@ -9358,8 +9362,13 @@ function openMessageMenu(msgId){
 function openChatOptions(convId,fromChat){
   var conv=convById(convId);if(!conv)return;
   var pref=chatPrefs[convId]||{meta:{}};
+  /* v147: owner Manage lives here in Settings, not in the composer bar. */
+  var ap84o=window.__ap84Channel;
+  var ownO=!!(ap84o&&ap84o.isOwner&&ap84o.state&&
+    String(ap84o.state.convId)===String(convId)&&ap84o.isOwner());
   openSheet(conv.title,
-    sheetItem('chat-open:'+convId,'💬 Open chat','')+
+    (ownO?sheetItem('chat-manage-channel:'+convId,'⚙️ Manage channel','Channel settings'):'')
+    +sheetItem('chat-open:'+convId,'💬 Open chat','')+
     sheetItem('chat-members:'+convId,'👥 Members & groups','')+
     sheetItem('chat-mute:'+convId,pref.meta.muted?'🔔 Unmute chat':'🔕 Mute chat','')+
     sheetItem('chat-archive:'+convId,pref.meta.archived?'📤 Unarchive chat':'🗄 Archive chat','')+
@@ -9449,6 +9458,9 @@ async function sheetAction(act){
   }
   if(parts[0].indexOf('chat-')===0){
     var convId=+parts[1],conv=convById(convId);
+    if(parts[0]==='chat-manage-channel'){closeSheet();
+      if(window.__ap84Channel&&__ap84Channel.manage)__ap84Channel.manage();
+      return;}
     if(parts[0]==='chat-open'){closeSheet();
       if(conv)openConversation(null,conv.title+'|'+(conv.subtitle||'')+'|church');return;}
     if(parts[0]==='chat-members'){closeSheet();AP.show('groups');renderGroups();return;}
@@ -10641,7 +10653,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v146';
+window.__AP_VERSION='v147';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22915,7 +22927,6 @@ video.ap84-media{object-fit:contain;background:#101418}
 #ap84OwnerBar input{flex:1;min-width:0;border:0;border-radius:999px;padding:15px 16px;font:700 15px inherit;color:#14261B;background:#FFFDF4;box-shadow:0 10px 24px rgba(70,90,60,.14)}
 #ap84OwnerBar input:focus{outline:2px solid #0B6B3A}
 #ap84OwnerSend{flex:0 0 54px!important;width:54px;height:54px;min-height:54px;border-radius:50%!important;border:0;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;font-size:18px;padding:0!important}
-#ap84OwnerManage{flex:0 0 auto!important;background:#FFFDF4;border:2px solid #D9A62E;color:#14532D;padding:0 16px;white-space:nowrap}
 #ap84Follow{border:0;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;box-shadow:0 7px 20px rgba(11,107,58,.3)}
 #ap84Follow.following{background:#EAF7EE;color:#0B6B3A;outline:2px solid #0B6B3A;box-shadow:none}
 #ap84Write{border:2px solid #D9B45E;background:#FFFDF4;color:#14532D}
@@ -23125,6 +23136,9 @@ function isOwnerChannel(){
 }
 function openManageChannel(){
  if(S.type==='church'){
+  /* v147: same Manage sheet as the old toolbar button — call it
+     directly so it works from ⋯ / Profile too, not only in the feed. */
+  if(window.__ap85Church&&__ap85Church.manage){__ap85Church.manage();return}
   var mg=document.querySelector('[data-ap85="manage"]');
   if(mg){mg.click();return}
   toast('Manage this church from Profile → Church Account');
@@ -23149,8 +23163,7 @@ function ensureEls(){
    '<button type="button" id="ap84Notify" aria-label="Notification preferences">🔔</button>'+
    '<button type="button" id="ap84Write">WRITE TO PASTOR</button>'+
    '<div id="ap84OwnerBar"><input id="ap84OwnerInput" placeholder="Write a message…" aria-label="Write a message to publish" autocomplete="off">'+
-   '<button type="button" id="ap84OwnerSend" aria-label="Publish message">➤</button>'+
-   '<button type="button" id="ap84OwnerManage">⚙️ MANAGE</button></div>';
+   '<button type="button" id="ap84OwnerSend" aria-label="Publish message">➤</button></div>';
   var form=$('chatForm');form.parentNode.insertBefore(act,form);
   var bar=document.createElement('div');bar.id='ap84PrivateBar';
   bar.innerHTML='<button type="button" id="ap84BackChannel">‹ Channel</button>'+
@@ -23161,9 +23174,9 @@ function ensureEls(){
   ov.innerHTML='<div class="ap84-sheet" id="ap84Sheet"></div>';document.body.appendChild(ov);
   ov.addEventListener('click',function(e){if(e.target===ov)closeSheet()});
   $('ap84Write').addEventListener('click',function(){if(isOwnerChannel()){openManageChannel();return}openCats()});
-  /* v144 owner composer: typing + send opens Publish with the text
-     prefilled (owner posts to the channel); Manage opens channel manage. */
-  var ob=$('ap84OwnerManage');if(ob)ob.addEventListener('click',openManageChannel);
+  /* v147 owner composer: clean full-width composer like other chats
+     (input + send only). MANAGE moved to Settings (⋯ menu / Profile);
+     see openManageChannel, reached via __ap84Channel.manage. */
   var oi=$('ap84OwnerInput');
   function ownerPublish(){if(!oi)return;var t=oi.value.trim();
    if(!t){toast('Write a message first');return}
@@ -23782,7 +23795,7 @@ document.addEventListener('submit',function(e){
  }
 },true);
 setInterval(tick,450);tick();
-window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state:S,
+window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state:S,manage:openManageChannel,isOwner:isOwnerChannel,
  openPrivate:function(convId){S.pendingPrivate=convId;
   if(String(S.convId)===String(convId)){S.pendingPrivate=null;setMode('private')}}};
 })();
@@ -24298,7 +24311,7 @@ function fixLiveNotes(){
     'Only verified Church Accounts can host official live services.')});
 }
 setInterval(function(){decorate();enhancePublish();fixLiveNotes()},600);
-window.__ap85Church={load:load,canLive:canLive,perms:perms,state:C};
+window.__ap85Church={load:load,canLive:canLive,perms:perms,state:C,manage:openManage};
 })();
 </script>
 
@@ -29506,6 +29519,11 @@ function inject(){
   if(staleP&&!isPastor)staleP.remove();
   var staleC=document.getElementById('ap132MyChurch');
   if(staleC&&!isChurch)staleC.remove();
+  /* v147: drop the Manage entry for the other account type too */
+  var staleMP=document.getElementById('ap147ManagePastor');
+  if(staleMP&&!isPastor)staleMP.remove();
+  var staleMC=document.getElementById('ap147ManageChurch');
+  if(staleMC&&!isChurch)staleMC.remove();
   if(isPastor&&!document.getElementById('ap132MyPastor')){
     var b=document.createElement('button');b.id='ap132MyPastor';b.type='button';
     b.innerHTML='<span class="mic" style="background:#EAF4EC;color:#14532D">📣</span>'+
@@ -29513,12 +29531,38 @@ function inject(){
     b.addEventListener('click',function(){openMyChannel('pastor')});
     menu.insertBefore(b,menu.firstChild);
   }
+  /* v147: Manage moved out of the composer bar into Settings — Profile
+     entry opens the same Manage panel (pastoral overview for pastors). */
+  if(isPastor&&!document.getElementById('ap147ManagePastor')){
+    var mp=document.createElement('button');mp.id='ap147ManagePastor';mp.type='button';
+    mp.innerHTML='<span class="mic" style="background:#FBF3DC;color:#8A6D2F">⚙️</span>'+
+      'Manage Pastor Channel<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+    mp.addEventListener('click',function(){
+      if(window.__ap84Channel&&__ap84Channel.manage)__ap84Channel.manage();
+      else toast('Open your Pastor channel first, then tap ⋯ → Manage channel');});
+    menu.insertBefore(mp,document.getElementById('ap132MyPastor')?
+      document.getElementById('ap132MyPastor').nextSibling:menu.firstChild);
+  }
   if(isChurch&&!document.getElementById('ap132MyChurch')){
     var b2=document.createElement('button');b2.id='ap132MyChurch';b2.type='button';
     b2.innerHTML='<span class="mic" style="background:#FBF3DC;color:#8A6D2F">⛪</span>'+
       'My Church Channel<svg class="ic sm chev"><use href="#i-chev"/></svg>';
     b2.addEventListener('click',function(){openMyChannel('church')});
     menu.insertBefore(b2,menu.firstChild);
+  }
+  /* v147: Manage moved out of the composer bar into Settings — Profile
+     entry opens the channel, then the same Manage sheet as before. */
+  if(isChurch&&!document.getElementById('ap147ManageChurch')){
+    var mc=document.createElement('button');mc.id='ap147ManageChurch';mc.type='button';
+    mc.innerHTML='<span class="mic" style="background:#FBF3DC;color:#8A6D2F">⚙️</span>'+
+      'Manage Church Channel<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+    mc.addEventListener('click',function(){
+      openMyChannel('church');
+      setTimeout(function(){
+        if(window.__ap84Channel&&__ap84Channel.manage)__ap84Channel.manage();
+        else toast('Open your Church channel first, then tap ⋯ → Manage channel');},2000);});
+    menu.insertBefore(mc,document.getElementById('ap132MyChurch')?
+      document.getElementById('ap132MyChurch').nextSibling:menu.firstChild);
   }
 }
 setInterval(inject,1200);inject();

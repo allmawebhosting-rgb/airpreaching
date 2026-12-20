@@ -5113,7 +5113,11 @@ function ap135IsOwnChannelConv(c){
   if(c.kind==='pastor'){
     var mine=apNormName(myName()).replace(/^pastor /,'');
     var chan=apNormName(c.title).replace(/^pastor /,'');
-    if(mine&&chan&&(mine.indexOf(chan)>-1||chan.indexOf(mine)>-1))return true;
+    /* v148: exact match only, and only for a pastor/leader account —
+       a similar name must not promote someone else's channel to the
+       own-channels section (same leak class as the Manage leak). */
+    var pt=window.profile&&profile.account_type;
+    if(mine&&chan&&mine===chan&&(pt==='pastor'||pt==='leader'||(window.profile&&profile.is_admin)))return true;
   }
   return false;
 }
@@ -29867,7 +29871,7 @@ window.__ap132={openMyChannel:openMyChannel};
    in ap84 (ap85 state / window.churches) may run before ap85 loads,
    so query Supabase directly once per channel and re-render the feed
    when the answer changes the owner flag. Pastor owner is the sync
-   name match in ap84; this layer only confirms church owner/admin. */
+   exact-match record check in ap84; this layer only confirms church owner/admin. */
 (function(){
 'use strict';if(window.__ap134)return;window.__ap134=true;
 window.__ap134Owner=window.__ap134Owner||{};

@@ -10546,7 +10546,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v128';
+window.__AP_VERSION='v129';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -28776,6 +28776,74 @@ new MutationObserver(function(){
 }).observe(document.body,{childList:true,subtree:true});
 setInterval(sweep,1500);sweep();
 window.__ap128api={sweep:sweep,canHost:window.__ap128CanHost};
+})();
+</script>
+
+<style id="ap129css">
+/* v129 demo stage service video: real worship footage playing on the
+   simulated stage (Pexels Free license, see ap129js). Sits above the
+   static stage photo, below shade/stage-name/fullscreen controls. */
+#ap129Video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:#04180F}
+#ap129Sound{position:absolute;right:10px;top:10px;z-index:6;border:0;border-radius:999px;
+ padding:9px 13px;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+#ap129Sound[hidden],#ap129Video[hidden]{display:none!important}
+</style>
+<script id="ap129js">
+/* v129: demo/simulated stage services play a real church service video.
+   Footage: Pexels Free license (free use, no attribution required) —
+   congregation wide: pexels.com/video/vibrant-church-service-with-devoted-congregation-39916220
+   gospel choir + audio: pexels.com/video/gospel-choir-tambourine-16864177 (Shout! Productions)
+   choir worship: pexels.com/video/a-choir-singing-joyously-inside-a-church-7520507 (cottonbro studio)
+   Edited into assets/stage-service.mp4 (34s loop, 720p). Real LiveKit
+   services untouched: video only while ap111 simulation is active and
+   no real stage/YouTube video is present. */
+(function(){
+'use strict';if(window.__ap129)return;window.__ap129=true;
+function $(id){return document.getElementById(id)}
+var vid=null,btn=null,wantSound=false;
+function build(){
+ var stage=document.querySelector('#s-live .stageimg');if(!stage)return false;
+ if(!vid){
+  vid=document.createElement('video');vid.id='ap129Video';
+  vid.src='assets/stage-service.mp4';vid.poster='assets/stage-service-poster.jpg';
+  vid.autoplay=true;vid.muted=true;vid.loop=true;vid.playsInline=true;
+  vid.setAttribute('playsinline','');vid.setAttribute('muted','');
+  vid.preload='auto';vid.hidden=true;
+  stage.insertBefore(vid,stage.querySelector('.shade'));
+ }
+ if(!btn){
+  btn=document.createElement('button');btn.id='ap129Sound';btn.type='button';
+  btn.textContent='🔇 Sound';btn.setAttribute('aria-label','Play service with sound');
+  btn.hidden=true;stage.appendChild(btn);
+  btn.addEventListener('click',function(e){
+   e.stopPropagation();wantSound=!wantSound;
+   vid.muted=!wantSound;
+   btn.textContent=wantSound?'🔊 Sound on':'🔇 Sound';
+   if(vid.paused)vid.play().catch(function(){});
+  });
+ }
+ return true;
+}
+function realVideoPresent(){
+ var ls=$('liveStage');
+ if(ls&&!ls.hidden&&ls.querySelector('video'))return true;
+ if(document.querySelector('#s-live .yt-stage iframe'))return true;
+ return false;
+}
+function sync(){
+ if(!build())return;
+ var sim=!!(window.__ap111&&__ap111.active())&&!realVideoPresent();
+ if(sim){
+  if(vid.hidden){vid.hidden=false;btn.hidden=false;}
+  if(vid.paused&&!document.hidden)vid.play().catch(function(){});
+ }else{
+  if(!vid.hidden){vid.hidden=true;btn.hidden=true;}
+  if(!vid.paused)vid.pause();
+ }
+}
+setInterval(sync,700);sync();
+document.addEventListener('visibilitychange',sync);
+window.__ap129api={sync:sync,video:function(){return vid}};
 })();
 </script>
 </body>

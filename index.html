@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v145';
+window.__AP_VERSION='v146';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22857,21 +22857,22 @@ window.__apFix82=true;window.__apSweep82=sweep;
 .ap84-sub{text-align:center;color:#5B6B5E;font-size:13.5px;font-weight:700;margin:0 0 4px}
 /* v143 channel menu: complete v139 menu as a chip row directly below the
    channel header (above the Pinned banner). Reuses .ap50-chips design. */
-/* v145: sticky top is measured from the real channel header, not a
-   viewport guess. v144 used top:232px (a fixed viewport offset): in the
-   desktop 3-pane the column starts lower in the viewport, so 232px
-   landed ~470px down the screen, mid-feed with a gap under the header.
-   #ap84Feed is the scrolling container and .chathead is absolute at
-   the top of the same column, so the feed scrollport top and the
-   header top coincide in column coordinates. Pinning the chips at
-   top = the header's own measured height (var --ap143-top, set by
-   ap143SyncStick() from chatHead.offsetHeight) therefore puts them
-   exactly under the header — no gap, no overlap — on phone
-   (single column, section at viewport top) and desktop (3-pane,
-   section offset by app chrome) alike. The var updates on resize
+/* v146: sticky top is measured from live geometry, not a fixed
+   guess. v145 set top = chatHead.offsetHeight (~141px) — but
+   position:sticky top is measured from the feed's CONTENT-box top,
+   i.e. BELOW #ap84Feed's 184/194px top padding, so the chips
+   pinned at padding + height (~355-390px on desktop, browser-
+   measured) with a ~230px gap under the header card. v146 sets
+   --ap143-top = (bottom of the fixed header card) − (feed top) −
+   (feed top padding) in ap143SyncStick(), so the chips pin exactly
+   under the header card (name pill) with no gap and no overlap,
+   on phone and desktop alike, whatever the column's viewport
+   offset. Verified in headless Chrome on a repro of this layout:
+   sticky top X pins at padding + X (top:84→278, top:0→194,
+   top:-32→162 with 194px padding). The var updates on resize
    and whenever the header grows/shrinks (typing/live/slimrow). */
 #ap143Chips{display:none;margin:0 0 10px}
-#s-churchchat.ap84-channel #ap143Chips{display:flex;position:sticky;top:var(--ap143-top,118px);z-index:4;background:#F7F3EA;padding:6px 2px;border-radius:14px}
+#s-churchchat.ap84-channel #ap143Chips{display:flex;position:sticky;top:var(--ap143-top,-50px);z-index:4;background:#F7F3EA;padding:6px 2px;border-radius:14px}
 .ap84-publish{display:none;width:100%;border:0;border-radius:16px;padding:13px;background:linear-gradient(135deg,#0B6B3A,#14532D);color:#fff;font:800 15px inherit;cursor:pointer;margin:0 0 14px;box-shadow:0 6px 18px rgba(11,107,58,.25)}
 .ap84-publish.show{display:block}
 .ap84-post{position:relative;background:rgba(255,255,255,.96);border:1px solid #E9E4D2;border-radius:22px;padding:16px 16px 12px;margin:0 0 14px 58px;box-shadow:0 4px 18px rgba(60,55,35,.09)}
@@ -23000,13 +23001,24 @@ function renderChannelChips(){
    '" data-ap143="'+x[0]+'">'+x[1]+' '+esc(x[2])+'</button>'}).join('');
 }
 function ap143SyncStick(){
- /* v145: pin the chip row under the real header height. offsetHeight
-    is in column coordinates — the same coordinates sticky top is
-    measured in — so it is correct whatever offset the column has in
-    the viewport (phone full-screen vs desktop 3-pane). */
- var sec=$('s-churchchat'),head=$('chatHead'),box=$('ap143Chips');
- if(!sec||!head||!box)return;
- sec.style.setProperty('--ap143-top',head.offsetHeight+'px');
+ /* v146: pin the chip row directly under the fixed header card
+    (top row + name pill — the part that never scrolls). v145 used
+    chatHead.offsetHeight raw, but sticky top is measured from the
+    feed's content-box top, BELOW #ap84Feed's 184/194px top padding,
+    so the chips pinned at padding + height (~355-390px desktop).
+    Correct value = header-card bottom − feed top − feed top
+    padding (typically ≈ −50px: e.g. header bottom 141 − padding
+    194). Measured live from rects so it stays right on phone /
+    desktop, with or without the connection-notice offset, and when
+    the header grows (typing / live / slim row). */
+ var sec=$('s-churchchat'),head=$('chatHead'),box=$('ap143Chips'),
+     feed=$('ap84Feed');
+ if(!sec||!head||!box||!feed)return;
+ var pad=0;
+ try{pad=parseFloat(getComputedStyle(feed).paddingTop)||0}catch(e){}
+ var pinY=head.getBoundingClientRect().bottom+2;
+ var top=pinY-feed.getBoundingClientRect().top-pad;
+ sec.style.setProperty('--ap143-top',Math.round(top)+'px');
 }
 function ap143ChurchId(){
  var c=conv();if(c&&c.church_id)return c.church_id;
@@ -23167,7 +23179,7 @@ function ensureEls(){
    chips.addEventListener('click',function(e){
     var b=e.target.closest?e.target.closest('[data-ap143]'):null;
     if(b)onChannelChip(b.getAttribute('data-ap143'))});}
-  /* v145: keep --ap143-top in step with the real header height when
+  /* v146: keep --ap143-top in step with the real header height when
      the window resizes or the header grows/shrinks (typing/live). */
   if(!window.__ap143StickBound){window.__ap143StickBound=true;
    window.addEventListener('resize',ap143SyncStick);

@@ -10546,7 +10546,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v129';
+window.__AP_VERSION='v130';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22168,6 +22168,20 @@ function gen(name,kind){
  if(kind==='user')clean=clean.replace(/^(pastor|rev|reverend|dr|mr|mrs|miss|bishop|elder|deacon|apostle|prophet|evangelist)\s+/,'').trim();
  if(!clean)clean='airpreaching';
  var cacheKey=kind+':'+clean;
+ /* v130 single assigner: a virtual account's own assigned photo is
+    the identity photo everywhere — registry must not invent another */
+ try{
+  var accts=(window.__ap93Accounts&&__ap93Accounts.accounts)||[];
+  for(var ai=0;ai<accts.length;ai++){
+   var an=String(accts[ai].name||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ')
+    .replace(/\s+/g,' ').trim()
+    .replace(/^(pastor|rev|reverend|dr|mr|mrs|miss|bishop|elder|apostle|prophet|evangelist)\s+/,'');
+   if(an===clean&&accts[ai].img&&!/^data:/.test(accts[ai].img)){
+    (window.__ap83PhotoCache=window.__ap83PhotoCache||{})[cacheKey]=accts[ai].img;
+    return accts[ai].img;
+   }
+  }
+ }catch(e){}
  if(window.__ap83PhotoCache&&window.__ap83PhotoCache[cacheKey])
   return window.__ap83PhotoCache[cacheKey];
  if(kind==='user')clean=clean.replace(/^(pastor|rev\.?|reverend|dr\.?|mr\.?|mrs\.?|miss|bishop|elder|deacon|apostle|prophet|evangelist)\s+/,'').replace(/[.…]+$/,'').trim();
@@ -27022,25 +27036,10 @@ function scan(){
        (!seenSrc[src]||seenSrc[src]===id)){
      seenBase[baseKey]=id;seenSrc[src]=id;return;
     }
-    /* duplicate on screen: move this identity to an unused variant */
-    var pool=POOL[p.prefix],start=hash(id)%pool,picked=null;
-    for(var k=0;k<pool;k++){
-     var cand=((start+k*37)%pool)+1;
-     var candBase=p.prefix+':'+baseOf(p.prefix,cand);
-     var candSrc='assets/avatars/'+p.prefix+'-'+cand+'.jpg';
-     if(seenBase[candBase]&&seenBase[candBase]!==id)continue;
-     if(owner[candSrc]&&owner[candSrc]!==id)continue;
-     picked={src:candSrc,baseKey:candBase};break;
-    }
-    if(!picked)return;
-    if(owner[src]===id)delete owner[src];
-    setLocked(img,id,picked.src);
-    seenBase[picked.baseKey]=id;seenSrc[picked.src]=id;
-    if(id.indexOf('acct:')===0){
-     try{var aid=+id.slice(5);
-      (window.__ap93Accounts?__ap93Accounts.accounts:[]).forEach(function(a){
-       if(a.id===aid){a.img=picked.src;a.variant=0;}});}catch(e){}
-    }
+    /* v130: duplicate base on screen — do NOT move this identity to
+       another variant during view (that was the flicker Allan saw).
+       Identity photo stays locked; dedupe happens at assignment. */
+    seenBase[baseKey]=seenBase[baseKey]||id;seenSrc[src]=seenSrc[src]||id;
    });
   });
  }catch(e){}
@@ -28385,6 +28384,11 @@ function dedupeList(list){
  });
 }
 function dedupeVisible(){
+ /* v130: visible-list dedupe reassigning identity photos mid-view
+    caused Allan's flicker loop vs the identity lock. Disabled:
+    identity photo is assigned once (account img) and never changes
+    during view. */
+ return;
  if(document.body.classList.contains('ap106-scrolling'))return;
  ['#chatList','#ap110Rows','#churchList','#groupList','#vcGallery','#vcPeopleList',
   '.ap93-overlay.show .ap93-list','.ap103-sheet.show .ap93-list'].forEach(function(sel){
@@ -28738,8 +28742,10 @@ function profilePhoto(){
   (window.__apPhotoAvatar?__apPhotoAvatar(name,'user'):null);
  if(!src)return;
  var img=av.querySelector('img');
- if(!img||img.getAttribute('src')!==src)
+ var cur=img?(img.getAttribute('src')||''):'';
+ if(!img||!cur||/^data:/i.test(cur))
   av.innerHTML='<span class="clip"><img src="'+src+'" alt=""></span>';
+ /* v130: existing photo stays — replacing it every sweep flickered */
  try{if(window.__ap104&&__ap104.locks){var L=__ap104.locks();
   Object.keys(L).forEach(function(k){if(/^data:/.test(L[k]))delete L[k]});}}catch(e){}
 }
@@ -28844,6 +28850,116 @@ function sync(){
 setInterval(sync,700);sync();
 document.addEventListener('visibilitychange',sync);
 window.__ap129api={sync:sync,video:function(){return vid}};
+})();
+</script>
+<style id="ap130css">
+/* v130 stage video is the topmost media; still photo hidden while
+   simulated service video is present (no slideshow layer above it) */
+#ap129Video{z-index:2!important}
+#s-live .stageimg.ap130-sim>img{visibility:hidden!important}
+#ap130Tap{position:absolute;inset:0;z-index:5;border:0;background:rgba(3,20,12,.35);
+ color:#fff;font:inherit;font-weight:900;font-size:17px;cursor:pointer;display:none;
+ align-items:center;justify-content:center}
+#ap130Tap.show{display:flex}
+#ap130Tap span{background:rgba(0,0,0,.6);border-radius:999px;padding:13px 22px}
+/* v130 one photo layer only in avatar containers */
+.avatar,.pa-av,.ap50-av,.ap50-msgav,.vc-av,.ca-logo,.ap93-ph,.ap93-bigph{overflow:hidden}
+</style>
+<script id="ap130js">
+/* v130 Allan: stage showed stills + no sound; profile pictures
+   flickering / two photos at once.
+   Stage: silent audio track replaced (Amazing Grace piano, public
+   domain, Opus33 via Wikimedia Commons) in stage-service.mp4;
+   video topmost, still hidden, tap-to-play if autoplay blocked.
+   Avatars: single img per container, element identity lock reverts
+   competing src swaps before paint, background layer cleared,
+   real uploads win. ap104 dedupe no longer reassigns mid-view. */
+(function(){
+'use strict';if(window.__ap130)return;window.__ap130=true;
+function $(id){return document.getElementById(id)}
+/* ---------- stage ---------- */
+var tap=null,pausedSince=0;
+function stageSync(){
+ var stage=document.querySelector('#s-live .stageimg');
+ var vid=$('ap129Video');if(!stage||!vid)return;
+ var sim=!vid.hidden;
+ stage.classList.toggle('ap130-sim',sim);
+ if(!tap){
+  tap=document.createElement('button');tap.id='ap130Tap';tap.type='button';
+  tap.innerHTML='<span>▶ Tap to play service</span>';
+  tap.addEventListener('click',function(e){e.stopPropagation();
+   vid.muted=false;vid.volume=1;
+   var b=$('ap129Sound');if(b)b.textContent='🔊 Sound on';
+   vid.play().catch(function(){});});
+  stage.appendChild(tap);
+ }
+ if(sim){
+  vid.volume=1;
+  if(vid.paused&&!document.hidden){
+   if(!pausedSince)pausedSince=Date.now();
+   vid.play().catch(function(){});
+   tap.classList.toggle('show',Date.now()-pausedSince>1800);
+  }else{pausedSince=0;tap.classList.remove('show');}
+ }else tap.classList.remove('show');
+}
+setInterval(stageSync,600);
+document.addEventListener('visibilitychange',stageSync);
+document.addEventListener('pointerdown',function(){
+ var vid=$('ap129Video');
+ if(vid&&!vid.hidden&&vid.paused)vid.play().catch(function(){});
+},true);
+/* ---------- avatars: one photo, locked ---------- */
+var SEL='.avatar,.pa-av,.ap50-av,.ap50-msgav,.vc-av,.ca-logo,.ap93-ph,.ap93-bigph';
+function isPool(src){return /assets\/avatars\//.test(src||'')}
+function isReal(src){return !!src&&!/^data:/i.test(src)&&!isPool(src)}
+function nameKey(el){
+ var r=el.closest('.chatrow,.listrow,.churchrow,.ap93-row,.msg,.ap50-msgrow,.ctxrow,li');
+ var oc=r&&r.getAttribute&&r.getAttribute('data-open-chat');
+ if(oc)return oc.split('|')[0].toLowerCase();
+ var b=r&&r.querySelector('.who,.ap50-who,.main b,b,h2,h3,strong');
+ if(b)return b.textContent.trim().toLowerCase();
+ if(el.id==='chatHeadAvatar'||el.id==='ctxAvatar'){
+  var hn=$('chatHeadName');if(hn)return hn.textContent.trim().toLowerCase();}
+ return '';
+}
+var busy=false,globalLock={};
+function rank(src,key){
+ if(isReal(src))return 3;
+ if(/assets\/avatars\/(church|group)-/.test(src)&&
+    /church|assembly|centre|center|fellowship|ministr|chapel|cathedral|parish/.test(key))return 2;
+ return 1;
+}
+function guard(){
+ if(busy)return;busy=true;
+ try{
+ document.querySelectorAll(SEL).forEach(function(el){
+  var imgs=[].slice.call(el.querySelectorAll('img'));
+  if(!imgs.length)return;
+  var key=nameKey(el);
+  var lockedSrc=el.dataset.ap104src||'';
+  var keep=null;
+  imgs.forEach(function(im){var s=im.getAttribute('src')||'';
+   if(!keep&&isReal(s))keep=im;});
+  if(!keep&&lockedSrc)imgs.forEach(function(im){
+   if(!keep&&(im.getAttribute('src')||'')===lockedSrc)keep=im;});
+  if(!keep)keep=imgs[0];
+  imgs.forEach(function(im){if(im!==keep)im.remove();});
+  if(el.style.backgroundImage)el.style.backgroundImage='';
+  var src=keep.getAttribute('src')||'';
+  if(!src||/^data:/i.test(src)||!key)return;
+  var cur=globalLock[key];
+  if(!cur){globalLock[key]=src;return;}
+  if(src===cur)return;
+  if(rank(src,key)>rank(cur,key)){globalLock[key]=src;return;}
+  keep.src=cur; /* competing assigner reverted before paint */
+ });
+ }catch(e){}
+ busy=false;
+}
+new MutationObserver(function(){guard();stageSync();}).observe(document.body,
+ {childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+guard();setTimeout(guard,800);setInterval(guard,3000);
+window.__ap130api={guard:guard,stageSync:stageSync};
 })();
 </script>
 </body>

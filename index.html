@@ -10653,7 +10653,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v147';
+window.__AP_VERSION='v148';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -12512,7 +12512,7 @@ function render(){
    'Requests you sent to a pastor, with their status.');
  else if(D.tab==='services')body.innerHTML=servicesHtml();
  else if(D.tab==='followups')body.innerHTML=followupsHtml();
- else if(D.tab==='settings')body.innerHTML=settingsHtml();
+ else if(D.tab==='settings'){body.innerHTML=settingsHtml();loadChannelSettings();}
  else body.innerHTML=overviewHtml();
 }
 function statGrid(){
@@ -13274,10 +13274,80 @@ function settingsHtml(){
   'Being a pastor does not grant access to every church — your role is per church.</div>'+
   '<div class="pa-btns"><button class="pa-btn gold" data-pa="settings-save">Save pastor profile</button>'+
   '<button class="pa-btn ghost" data-pa="tab" data-tab="services">Manage services</button></div></div>'+
+  '<div class="pa-card" style="margin-top:12px"><h3>Pastor channel</h3>'+
+  '<p class="pa-sub">Settings for your Pastor channel — the name and description followers see, and the pinned welcome message at the top of the feed.</p>'+
+  '<label class="pa-label">Channel name</label>'+
+  '<input class="pa-input" id="paChanName" value="'+esc(myName())+'" placeholder="Pastor channel name">'+
+  '<label class="pa-label">Channel description</label>'+
+  '<input class="pa-input" id="paChanDesc" placeholder="e.g. Pastor channel — together in prayer and God’s Word">'+
+  '<label class="pa-label">Pinned welcome message</label>'+
+  '<textarea class="pa-area" id="paChanWelcome" placeholder="Welcome to my channel! Together in prayer and God’s Word…"></textarea>'+
+  '<div class="pa-btns"><button class="pa-btn gold" data-pa="channel-save">Save channel settings</button></div></div>'+
   '<div class="pa-card" style="margin-top:12px"><h3>Privacy</h3>'+
   '<p class="pa-sub">Requests are private by default. Members choose whether authorized pastoral staff may see a request. '+
   'Testimonies are never shared publicly without explicit consent. Transfers move access to the receiving pastor and are recorded.</p></div>';
 }
+/* v148: Pastor channel settings — name / description / pinned welcome.
+   The channel is the pastor's own conversation (kind pastor); the
+   welcome text is stored as the channel's pinned announcement post,
+   which is what the feed's Pinned Message banner shows. */
+function paNorm(t){return String(t||'').trim().toLowerCase().replace(/\s+/g,' ')}
+async function findMyPastorConv(){
+ try{
+  var r=await sb.from('conversations').select('*').eq('kind','pastor').limit(100);
+  var mine=paNorm(myName()).replace(/^pastor\s+/,'');
+  return (r.data||[]).filter(function(c){
+   return String(c.created_by)===meId()||
+    paNorm(c.title||'').replace(/^pastor\s+/,'')===mine||
+    paNorm(c.title||'')===paNorm(myName())})[0]||null;
+ }catch(e){return null}
+}
+async function loadChannelSettings(){
+ var n=$('paChanName'),d=$('paChanDesc'),w=$('paChanWelcome');
+ if(!n&&!d&&!w)return;
+ var c=await findMyPastorConv();if(!c)return;
+ if(n)n.value=c.title||myName();
+ if(d)d.value=c.subtitle||'';
+ if(w){
+  try{
+   var r=await sb.from('module_records').select('*').eq('kind','channel_post')
+    .eq('conversation_id',c.id).eq('status','active').order('created_at',{ascending:false}).limit(50);
+   var pin=(r.data||[]).filter(function(x){return x.meta&&x.meta.pinned})[0];
+   if(pin)w.value=pin.body||'';
+  }catch(e){}
+ }
+}
+async function saveChannelSettings(){
+ var name=($('paChanName')||{}).value||'',desc=($('paChanDesc')||{}).value||'',
+  welcome=($('paChanWelcome')||{}).value||'';
+ name=name.trim();if(!name){toast('Channel name cannot be empty');return}
+ var c=await findMyPastorConv();
+ if(!c){toast('Could not find your Pastor channel yet — open it once from Profile first');return}
+ try{
+  var u=await sb.from('conversations').update({title:name,subtitle:desc}).eq('id',c.id);
+  if(u.error)throw u.error;
+  if(welcome.trim()){
+   var key='pastor:'+paNorm(name);
+   var r=await sb.from('module_records').select('*').eq('kind','channel_post')
+    .eq('conversation_id',c.id).eq('status','active').order('created_at',{ascending:false}).limit(50);
+   var pin=(r.data||[]).filter(function(x){return x.meta&&x.meta.pinned})[0];
+   var meta={channel_key:key,channel_name:name,channel_type:'pastor',author:name,
+    post_type:'announcement',media_url:null,media_type:null,pinned:true,
+    comments_enabled:true,scheduled_at:null,poll_options:[]};
+   if(pin){
+    var up=await sb.from('module_records').update({title:name,body:welcome.trim(),meta:meta}).eq('id',pin.id);
+    if(up.error)throw up.error;
+   }else{
+    var ins=await sb.from('module_records').insert({kind:'channel_post',
+     conversation_id:c.id,church_id:c.church_id||null,created_by:me.id,
+     title:name,body:welcome.trim(),meta:meta,status:'active'}).select().limit(1);
+    if(ins.error)throw ins.error;
+   }
+  }
+  toast('Channel settings saved ✓');render();
+ }catch(e){toast('Could not save: '+((e&&e.message)||e))}
+}
+
 async function saveSettings(){
  var churchId=settingsChurchId();
  var cfg=configFor(meId(),churchId);
@@ -13521,6 +13591,7 @@ async function onClick(e){
   try{await saveServices()}catch(err){toast('Could not save: '+((err&&err.message)||err))}
   return}
  if(act==='settings-save'){saveSettings();return}
+ if(act==='channel-save'){saveChannelSettings();return}
  if(act==='rec-voice'){startRecord('voice',el.getAttribute('data-where'));return}
  if(act==='rec-video'){startRecord('video',el.getAttribute('data-where'));return}
  if(act==='rec-pause'){
@@ -22926,6 +22997,13 @@ video.ap84-media{object-fit:contain;background:#101418}
 #ap84Actions.ap134-owner #ap84OwnerBar{display:flex}
 #ap84OwnerBar input{flex:1;min-width:0;border:0;border-radius:999px;padding:15px 16px;font:700 15px inherit;color:#14261B;background:#FFFDF4;box-shadow:0 10px 24px rgba(70,90,60,.14)}
 #ap84OwnerBar input:focus{outline:2px solid #0B6B3A}
+/* v148: owner composer matches the normal chat composer — attach,
+   emoji, video note, voice mic and send, not text-only. */
+#ap84OwnerBar .ap84-cbtn{flex:0 0 46px!important;width:46px;height:46px;min-height:46px;border-radius:50%!important;border:0;background:#FFFDF4;color:#14532D;font-size:19px;padding:0!important;box-shadow:0 6px 16px rgba(70,90,60,.12);display:inline-flex;align-items:center;justify-content:center}
+#ap84OwnerBar .ap84-cbtn.rec{background:#C62828;color:#fff;animation:ap148rec 1s infinite}
+@keyframes ap148rec{0%,100%{box-shadow:0 0 0 0 rgba(198,40,40,.4)}50%{box-shadow:0 0 0 8px rgba(198,40,40,0)}}
+#ap84OwnerBar #ap84RecTime{display:none;font-size:12px;font-weight:800;color:#C62828;white-space:nowrap}
+#ap84OwnerBar #ap84RecTime.show{display:inline}
 #ap84OwnerSend{flex:0 0 54px!important;width:54px;height:54px;min-height:54px;border-radius:50%!important;border:0;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;font-size:18px;padding:0!important}
 #ap84Follow{border:0;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;box-shadow:0 7px 20px rgba(11,107,58,.3)}
 #ap84Follow.following{background:#EAF7EE;color:#0B6B3A;outline:2px solid #0B6B3A;box-shadow:none}
@@ -23094,30 +23172,38 @@ function channelType(c){
 function canPublish(){
  var p=window.profile;if(!p||!window.me)return false;
  if(p.is_admin)return true;
+ /* v148: ownership is a real record, not a name resemblance. Pastor:
+    the signed-in account must itself be a pastor/leader account whose
+    name IS the channel name (exact, after stripping 'Pastor '). A
+    church account, or any other account with a similar name, is a
+    member here — it follows and writes, it does not publish. */
  if(S.type==='pastor'){if(['pastor','leader'].indexOf(p.account_type)<0)return false;
-  var mine=norm(myName()),chan=norm(S.name).replace(/^pastor\s+/,'');
-  return !!chan&&(mine.indexOf(chan)>-1||chan.indexOf(mine.replace(/^pastor\s+/,''))>-1)}
- return ['pastor','leader','team','church'].indexOf(p.account_type)>-1;
+  var mine=norm(myName()).replace(/^pastor\s+/,'');
+  var chan=norm(S.name).replace(/^pastor\s+/,'');
+  return !!chan&&(mine===chan||mine==='pastor '+chan)}
+ /* church: only an owner/admin with the announce permission publishes
+    (checked against the ap85 permission record for THIS church). */
+ var P=window.__ap85Church;
+ return !!(P&&P.perms&&P.perms().indexOf('announce')>-1);
 }
 /* v134 Allan: on his own channel the owner is asked to FOLLOW / WRITE
    TO CHURCH-PASTOR to himself. Owner/admin of this channel gets the
    owner bar instead: no Follow, Write becomes Manage, Publish stays.
-   Pastor owner = name match (same test as canPublish). Church owner/
-   admin = church owner_profile_id or active church_admin for the
-   church named S.name, from ap85 state, window.churches, or the
-   async ap134 check (window.__ap134Owner, set per channel key). */
+   v148: ownership is a real record, never a name resemblance — the
+   v144 broadening (any account whose name contains the channel name
+   counted as owner) leaked Manage/Publish to mere members, e.g.
+   Allan as a member of Revival Church. Pastor owner = the signed-in
+   account is itself a pastor/leader account with exactly this
+   channel's name. Church owner/admin = church owner_profile_id or
+   active church_admin for the church named S.name, from ap85 state,
+   window.churches, or the async ap134 check (window.__ap134Owner,
+   set per channel key). */
 function isOwnerChannel(){
  if(!S.type||!window.me||!window.profile)return false;
  if(window.__ap134Owner&&window.__ap134Owner[S.key]!==undefined)
   return !!window.__ap134Owner[S.key];
  if(window.profile.is_admin)return true;
- if(S.type==='pastor'){
-  /* v144: Allan owns both accounts — his Church account (Allan
-     Mawerere) viewing his Pastor channel is still the owner, even
-     though its account_type is not pastor. Name match decides. */
-  var mine=norm(myName()),chan=norm(S.name).replace(/^pastor\s+/,'');
-  if(!!chan&&(mine===chan||mine.indexOf(chan)>-1||chan.indexOf(mine.replace(/^pastor\s+/,'',1))>-1))return true;
-  return canPublish();}
+ if(S.type==='pastor'){return canPublish()}
  var C85=window.__ap85Church&&__ap85Church.state;
  if(C85&&C85.church&&norm(C85.church.name)===norm(S.name)){
   if(String(C85.church.owner_profile_id)===meId())return true;
@@ -23134,10 +23220,14 @@ function isOwnerChannel(){
  }
  return false;
 }
-function openManageChannel(){
+async function openManageChannel(){
  if(S.type==='church'){
   /* v147: same Manage sheet as the old toolbar button — call it
-     directly so it works from ⋯ / Profile too, not only in the feed. */
+     directly so it works from ⋯ / Profile too, not only in the feed.
+     v148: load this church's record first — calling manage before
+     ap85 has loaded made it refuse with 'Administrator permission
+     needed' and left the user on the chat thread instead. */
+  if(window.__ap85Church&&__ap85Church.load){try{await __ap85Church.load(true)}catch(e){}}
   if(window.__ap85Church&&__ap85Church.manage){__ap85Church.manage();return}
   var mg=document.querySelector('[data-ap85="manage"]');
   if(mg){mg.click();return}
@@ -23162,8 +23252,16 @@ function ensureEls(){
   act.innerHTML='<button type="button" id="ap84Follow">FOLLOW</button>'+
    '<button type="button" id="ap84Notify" aria-label="Notification preferences">🔔</button>'+
    '<button type="button" id="ap84Write">WRITE TO PASTOR</button>'+
-   '<div id="ap84OwnerBar"><input id="ap84OwnerInput" placeholder="Write a message…" aria-label="Write a message to publish" autocomplete="off">'+
-   '<button type="button" id="ap84OwnerSend" aria-label="Publish message">➤</button></div>';
+   '<div id="ap84OwnerBar"><button type="button" class="ap84-cbtn" id="ap84Attach" aria-label="Attach a photo, video or document">＋</button>'+
+   '<input id="ap84OwnerInput" placeholder="Write a message…" aria-label="Write a message to publish" autocomplete="off">'+
+   '<button type="button" class="ap84-cbtn" id="ap84Emoji" aria-label="Add emoji">😊</button>'+
+   '<button type="button" class="ap84-cbtn" id="ap84Video" aria-label="Record a video note">🎥</button>'+
+   '<button type="button" class="ap84-cbtn" id="ap84Mic" aria-label="Record a voice message">🎤</button>'+
+   '<span id="ap84RecTime" role="status" aria-live="polite"></span>'+
+   '<button type="button" id="ap84OwnerSend" aria-label="Publish message">➤</button></div>'+
+   '<input type="file" id="ap84FilePhoto" accept="image/*" hidden>'+
+   '<input type="file" id="ap84FileVideo" accept="video/*" capture="user" hidden>'+
+   '<input type="file" id="ap84FileDoc" hidden>';
   var form=$('chatForm');form.parentNode.insertBefore(act,form);
   var bar=document.createElement('div');bar.id='ap84PrivateBar';
   bar.innerHTML='<button type="button" id="ap84BackChannel">‹ Channel</button>'+
@@ -23178,12 +23276,83 @@ function ensureEls(){
      (input + send only). MANAGE moved to Settings (⋯ menu / Profile);
      see openManageChannel, reached via __ap84Channel.manage. */
   var oi=$('ap84OwnerInput');
+  /* v148: send publishes the text straight to the channel, like a
+     normal chat send. The + Publish to channel button still opens
+     the full sheet (title / type / poll / schedule) when wanted. */
   function ownerPublish(){if(!oi)return;var t=oi.value.trim();
    if(!t){toast('Write a message first');return}
-   oi.value='';openPublish(null);
-   var b=$('ap84Body');if(b){b.value=t;b.focus()}}
+   oi.value='';insertChannelPost('',t,null,null)}
   var os=$('ap84OwnerSend');if(os)os.addEventListener('click',ownerPublish);
   if(oi)oi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ownerPublish()}});
+  /* v148 full composer wiring — own controls/inputs so the global
+     private-chat attach/mic handlers never hijack a channel post. */
+  function ownerAttachSheet(){openSheet('<h3>Attach</h3>'+
+   '<button type="button" class="ap84-field" data-ap84att="photo" style="cursor:pointer;text-align:left">🖼️ Photo</button>'+
+   '<button type="button" class="ap84-field" data-ap84att="video" style="cursor:pointer;text-align:left">🎥 Video note</button>'+
+   '<button type="button" class="ap84-field" data-ap84att="document" style="cursor:pointer;text-align:left">📄 Document</button>'+
+   '<button type="button" class="ap84-field" data-ap84att="verse" style="cursor:pointer;text-align:left">📖 Bible verse</button>'+
+   '<button type="button" class="ap84-field" data-ap84att="sticker" style="cursor:pointer;text-align:left">😊 Sticker</button>'+
+   '<button type="button" class="ap84-cancel" data-ap84att="close">Cancel</button>')}
+  var oa=$('ap84Attach');if(oa)oa.addEventListener('click',ownerAttachSheet);
+  var oe=$('ap84Emoji');if(oe)oe.addEventListener('click',function(){
+   openSheet('<h3>Emoji</h3><div class="emojigrid">'+
+    ['🙏','❤️','👍','🔥','✨','😊','🎉','🕊️','✝️','📖','🎶','👏'].map(function(em){
+     return '<button type="button" data-ap84emoji="'+em+'" aria-label="Emoji '+em+'">'+em+'</button>'}).join('')+
+    '</div><button type="button" class="ap84-cancel" data-ap84att="close">Cancel</button>')});
+  var ov=$('ap84Video');if(ov)ov.addEventListener('click',function(){
+   var f=$('ap84FileVideo');if(f)f.click();});
+  function ownerFile(id,fn){var f=$(id);if(!f||f.__ap148)return;
+   f.__ap148=true;f.addEventListener('change',function(){
+    var file=f.files&&f.files[0];f.value='';if(file)fn(file)})}
+  ownerFile('ap84FilePhoto',function(file){publishChannelMedia(file,oi?oi.value.trim():'')});
+  ownerFile('ap84FileVideo',function(file){publishChannelMedia(file,oi?oi.value.trim():'')});
+  ownerFile('ap84FileDoc',function(file){publishChannelMedia(file,oi?oi.value.trim():'')});
+  /* voice note: real MediaRecorder, tap mic to start, tap again to
+     stop and publish the recording as a channel audio post. */
+  var om=$('ap84Mic'),orec=null,orecChunks=[],orecTimer=null,orecSecs=0;
+  if(om)om.addEventListener('click',async function(){
+   if(orec&&orec.state==='recording'){orec.stop();return}
+   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+    toast('Voice notes need the secure https://airpreaching.com address');return}
+   try{
+    var stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    var mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].filter(function(t){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)})[0]||'';
+    orecChunks=[];orec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+    orec.ondataavailable=function(e){if(e.data.size)orecChunks.push(e.data)};
+    orec.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});
+     om.classList.remove('rec');om.textContent='🎤';clearInterval(orecTimer);
+     var rt=$('ap84RecTime');if(rt)rt.classList.remove('show');
+     var type=(orec.mimeType||mime||'audio/webm').split(';')[0];
+     var ext=type.indexOf('mp4')>-1?'m4a':type.indexOf('ogg')>-1?'ogg':'webm';
+     var blob=new Blob(orecChunks,{type:type});
+     if(!blob.size){toast('Recording was empty — try again');return}
+     publishChannelMedia(new File([blob],'voice-message.'+ext,{type:type}),'')};
+    orec.start(250);orecSecs=0;om.classList.add('rec');om.textContent='⏹';
+    var rt2=$('ap84RecTime');
+    function tickRec(){var mm=Math.floor(orecSecs/60),ss=orecSecs%60;
+     if(rt2){rt2.classList.add('show');rt2.textContent='● '+mm+':'+(ss<10?'0':'')+ss}}
+    tickRec();orecTimer=setInterval(function(){orecSecs++;tickRec()},1000);
+    toast('Recording… tap mic again to send');
+   }catch(e){toast('Microphone blocked — allow microphone for airpreaching.com')}});
+  /* owner sheet picks (attach / emoji / sticker) — delegated once. */
+  var osh=$('ap84Sheet');
+  if(osh&&!osh.__ap148){osh.__ap148=true;
+   osh.addEventListener('click',function(e){
+    var em=e.target.closest?e.target.closest('[data-ap84emoji]'):null;
+    if(em){if(oi){oi.value+=em.getAttribute('data-ap84emoji');oi.focus()}closeSheet();return}
+    var st=e.target.closest?e.target.closest('[data-ap84sticker]'):null;
+    if(st){closeSheet();insertChannelPost('',st.getAttribute('data-ap84sticker'),null,null);return}
+    var at=e.target.closest?e.target.closest('[data-ap84att]'):null;
+    if(!at)return;var k=at.getAttribute('data-ap84att');closeSheet();
+    if(k==='photo'){var f1=$('ap84FilePhoto');if(f1)f1.click()}
+    else if(k==='video'){var f2=$('ap84FileVideo');if(f2)f2.click()}
+    else if(k==='document'){var f3=$('ap84FileDoc');if(f3)f3.click()}
+    else if(k==='verse'){insertChannelPost('','\u201cThe Lord is my shepherd; I shall not want.\u201d \u2014 Psalm 23:1',null,null)}
+    else if(k==='sticker'){openSheet('<h3>Sticker</h3><div class="emojigrid">'+
+     ['🙏','🕊️','✝️','❤️','🎉','🔥'].map(function(x){
+      return '<button type="button" data-ap84sticker="'+x+'" aria-label="Sticker '+x+'">'+x+'</button>'}).join('')+
+     '</div><button type="button" class="ap84-cancel" data-ap84att="close">Cancel</button>')}
+   })}
   $('ap84Follow').addEventListener('click',toggleFollow);
   $('ap84Notify').addEventListener('click',toggleNotify);
   $('ap84Publish').addEventListener('click',function(){openPublish(null)});
@@ -23647,6 +23816,44 @@ async function toggleNotify(){
   S.follow.meta=meta;renderFeed();
   toast(meta.notify?'Notifications on 🔔':'Notifications off 🔕')}catch(e){}
 }
+/* v148: direct channel insert used by the full owner composer
+   (text send, verse, sticker, photo/video/document, voice note).
+   Same storage as publish(): a channel_post module_record whose
+   media renders in the feed (image / <video> / voice player). */
+async function insertChannelPost(title,body,mediaUrl,mediaType){
+ if(!window.sb||!window.me){toast('Sign in first');return}
+ if(!body&&!mediaUrl){toast('Write something first');return}
+ try{
+  var meta={channel_key:S.key,channel_name:S.name,channel_type:S.type,author:S.name,
+   post_type:'announcement',media_url:mediaUrl||null,media_type:mediaType||null,
+   pinned:false,comments_enabled:true,scheduled_at:null,poll_options:[]};
+  var ins=await sb.from('module_records').insert({kind:'channel_post',
+   conversation_id:conv()?conv().id:null,church_id:conv()?conv().church_id||null:null,
+   created_by:me.id,title:title||'',body:body||'',meta:meta,status:'active'})
+   .select().limit(1);
+  if(ins.error)throw ins.error;
+  toast('Published ✓');notifyFollowers(title||body);
+  await loadChannel();
+ }catch(e){toast('Could not publish — check connection')}
+}
+async function publishChannelMedia(file,bodyText){
+ if(!file)return;
+ toast('Uploading… please wait');
+ try{
+  var mediaUrl=await uploadMedia(file);
+  if(!mediaUrl){toast('Upload failed — check connection and try again');return}
+  var mediaType=file.type.indexOf('video')===0?'video':
+   file.type.indexOf('audio')===0?'audio':
+   file.type.indexOf('image')===0?'image':'document';
+  var body=(bodyText||'').trim()||
+   (mediaType==='video'?'🎥 Video note':
+    mediaType==='audio'?'🎤 Voice message':
+    mediaType==='image'?'🖼️ Photo':file.name||'📄 Document');
+  var oi2=$('ap84OwnerInput');if(oi2)oi2.value='';
+  await insertChannelPost('',body,mediaUrl,mediaType);
+ }catch(e){toast('Could not publish — check connection')}
+}
+
 function openPublish(post){
  S.editing=post||null;S.voiceBlob=null;
  var m=post?post.meta:{};
@@ -23854,10 +24061,9 @@ function perms(){
  return[]}
 function can(p){return perms().indexOf(p)>-1}
 function canPublishChurch(){
- if(can('announce'))return true;
- /* church account owner without a church row match yet */
- if(window.profile&&profile.account_type==='church'&&(!C.church||isOwner()))return true;
- return false}
+ /* v148: only a real announce permission for THIS church publishes.
+    Being a church account is not permission for someone else's church. */
+ return can('announce')}
 function canLive(){
  if(window.profile&&profile.is_admin)return true;
  return verified(C.church)&&(isOwner()||can('live'))}
@@ -23882,9 +24088,11 @@ async function load(force){
   var kinds=['church_admin','church_group','church_event','church_event_rsvp','church_audit','channel_event_registration'];
   var r=await sb.from('module_records').select('*').in('kind',kinds)
    .neq('status','removed').order('created_at',{ascending:false}).limit(2000);
-  if(!C.church){var mine=(r.data||[]).filter(function(x){return x.kind==='church_admin'&&x.status==='active'&&x.meta&&String(x.meta.profile_id)===meId()})[0];
-   C.church=list.filter(function(c){return String(c.owner_profile_id)===meId()})[0]||
-    (mine?list.filter(function(c){return String(c.id)===String(mine.church_id)})[0]:null)}
+  /* v148: NO fallback to a church I own/admin when the current
+     channel is a different church. Falling back made Revival Church
+     show AirPreaching's owner record — Manage opened as 'Church
+     owner' for a church Allan merely follows. No match = no church. */
+  if(!C.church)C.church=null;
   var rows=(r.data||[]).filter(function(x){
    if(x.kind==='channel_event_registration')return s&&x.meta&&x.meta.channel_key===s.key;
    return !C.church||String(x.church_id)===String(C.church.id)});
@@ -23918,13 +24126,17 @@ function ensureTools(){
 }
 function decorate(){
  var tools=ensureTools();if(!tools)return;
- tools.classList.toggle('show',!!isChurch());
- if(!isChurch())return;
  var s=st();
+ if(!isChurch()){tools.classList.remove('show');return}
  if(C.loadedFor!==s.key&&!C.loading)load();
- /* tighten publish to authorised church admins/owner */
+ /* v148: the admin tools (Departments/Events/Manage/Go Live) and
+    Publish belong to this church's owner/admins only, and only once
+    this church's record has loaded. Before that, or as a mere member
+    of the church, nothing admin shows — no Manage leak to members. */
+ var authed=C.loadedFor===s.key&&perms().length>0;
+ tools.classList.toggle('show',authed);
  var pub=$('ap84Publish');
- if(pub&&C.loadedFor===s.key)pub.classList.toggle('show',canPublishChurch());
+ if(pub)pub.classList.toggle('show',authed&&canPublishChurch());
  var liveBtn=tools.querySelector('[data-ap85="live"]');
  if(liveBtn)liveBtn.style.display=(C.loadedFor===s.key&&!canLive())?'none':'';
  var mg=tools.querySelector('[data-ap85="manage"]');
@@ -24139,8 +24351,14 @@ function openEvents(){
   audit('Event created',title);toast('Event published ✓');
   close();await load(true);__ap84Channel.reload()});
 }
-function openManage(){
+async function openManage(){
  var s=st();
+ if(C.loadedFor!==(s&&s.key))await load(true);
+ /* v148: Manage is for THIS channel's church only. If the loaded
+    church is not the channel being viewed, do not open another
+    church's Manage panel under this channel's name. */
+ if(C.church&&s&&norm(C.church.name)!==norm(s.name)){
+  toast('Open your own channel to manage it');return}
  if(!perms().length){toast('Administrator permission needed');return}
  var html='<h3>Manage '+esc(s.name)+'</h3><p>Your role: <b>'+
   esc(isOwner()?'Church owner':(myAdmin()?myAdmin().meta.role:'Administrator'))+'</b>'+
@@ -29510,6 +29728,19 @@ async function openMyChannel(kind){
     try{if(window.ensureMember)ensureMember(conv);}catch(e){}
   }catch(e){toast('Could not open your channel')}
 }
+ /* v148: poll until the own channel is open and confirmed owner,
+    then run fn. Used by Profile Manage entries so they never fire
+    on a half-open chat thread. */
+ function waitOwnChannel(kind,fn){
+  var tries=0;
+  var iv=setInterval(function(){
+   tries++;
+   var a=window.__ap84Channel;
+   var ok=!!(a&&a.state&&a.state.type===kind&&a.isOwner&&a.isOwner());
+   if(ok||tries>20){clearInterval(iv);
+    if(ok)fn();else toast('Could not open your channel — try again');}
+  },400);
+ }
 function inject(){
   var menu=document.querySelector('#s-profile .menu');if(!menu||!window.profile)return;
   var isPastor=profile.account_type==='pastor'||profile.account_type==='leader';
@@ -29538,8 +29769,12 @@ function inject(){
     mp.innerHTML='<span class="mic" style="background:#FBF3DC;color:#8A6D2F">⚙️</span>'+
       'Manage Pastor Channel<svg class="ic sm chev"><use href="#i-chev"/></svg>';
     mp.addEventListener('click',function(){
-      if(window.__ap84Channel&&__ap84Channel.manage)__ap84Channel.manage();
-      else toast('Open your Pastor channel first, then tap ⋯ → Manage channel');});
+      /* v148: Pastoral Care is the pastor manage panel — open it
+         directly when possible; otherwise open the channel first. */
+      if(window.__ap84Channel&&__ap84Channel.manage){__ap84Channel.manage();return}
+      openMyChannel('pastor');
+      waitOwnChannel('pastor',function(){
+       if(window.__ap84Channel&&__ap84Channel.manage)__ap84Channel.manage();});});
     menu.insertBefore(mp,document.getElementById('ap132MyPastor')?
       document.getElementById('ap132MyPastor').nextSibling:menu.firstChild);
   }
@@ -29557,10 +29792,15 @@ function inject(){
     mc.innerHTML='<span class="mic" style="background:#FBF3DC;color:#8A6D2F">⚙️</span>'+
       'Manage Church Channel<svg class="ic sm chev"><use href="#i-chev"/></svg>';
     mc.addEventListener('click',function(){
+      /* v148: the fixed 2s timeout misrouted — it fired while the
+         channel was still a chat thread and ap85 had not loaded, so
+         Manage refused and the user stayed on the thread. Poll for
+         the own channel, switch it to channel mode, then manage. */
       openMyChannel('church');
-      setTimeout(function(){
-        if(window.__ap84Channel&&__ap84Channel.manage)__ap84Channel.manage();
-        else toast('Open your Church channel first, then tap ⋯ → Manage channel');},2000);});
+      waitOwnChannel('church',function(){
+       var a=window.__ap84Channel;
+       if(a&&a.setMode)a.setMode('channel');
+       setTimeout(function(){if(a&&a.manage)a.manage();},600);});});
     menu.insertBefore(mc,document.getElementById('ap132MyChurch')?
       document.getElementById('ap132MyChurch').nextSibling:menu.firstChild);
   }
@@ -29653,18 +29893,8 @@ async function check(){
     .eq('church_id',ch.id).eq('status','active').limit(50);
    own=(a.data||[]).some(function(x){return x.meta&&String(x.meta.profile_id)===me});
   }
-  /* v144: Allan's Pastor account (Pastor Allan Mawerere) is the same
-     person as the church owner (Allan Mawerere) — name match counts. */
-  if(!own&&ch&&ch.owner_profile_id){
-   try{var pr=await sb.from('profiles').select('id,display_name,full_name')
-     .eq('id',ch.owner_profile_id).limit(1);
-    var on=pr.data&&pr.data[0]&&(pr.data[0].display_name||pr.data[0].full_name);
-    var mn=window.profile&&(window.profile.display_name||window.profile.full_name);
-    if(on&&mn){var a1=norm(on).replace(/^pastor\s+/,''),
-     a2=norm(mn).replace(/^pastor\s+/,'');
-     if(a1&&a1===a2)own=true;}
-   }catch(e){}
-  }
+  /* v148: no name-match fallback — a similar name is not ownership.
+     Only owner_profile_id or an active church_admin record counts. */
   if(window.__ap134Owner[st.key]!==own){
    window.__ap134Owner[st.key]=own;
    if(window.__ap84Channel&&__ap84Channel.reload)__ap84Channel.reload();

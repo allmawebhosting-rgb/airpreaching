@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v137';
+window.__AP_VERSION='v138';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23238,7 +23238,12 @@ function renderFeed(){
  if(!ban){ban=document.createElement('div');ban.id='ap135Pinned';
   var pub=$('ap84Publish');if(pub&&pub.parentNode)pub.parentNode.insertBefore(ban,pub);}
  if(pinPost){
-  var pinText=(pinPost.title||pinPost.body||'').replace(/\s+/g,' ').slice(0,90);
+  /* v137 banner text: the welcome post shows its first line only
+     ("Welcome to my channel! 🙏"), like the reference; a real
+     pinned post shows its title/body cut at a word boundary. */
+  var pinText=(pinPost.title||pinPost.body||'').replace(/\s+/g,' ');
+  if(pinPost.id==='ap135welcome')pinText=pinText.split('!')[0]+'! 🙏';
+  else if(pinText.length>90)pinText=pinText.slice(0,87).replace(/\s+\S*$/,'')+'…';
   ban.innerHTML='<div class="ap135-pinned"><span aria-hidden="true">📌</span>'+
    '<span class="ap135-pin-tx"><b>Pinned Message</b>'+esc(pinText)+'</span>'+
    '<button type="button" id="ap135PinView">View</button></div>';

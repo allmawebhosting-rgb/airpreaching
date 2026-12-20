@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v138';
+window.__AP_VERSION='v139';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20110,10 +20110,11 @@ var EXACT={prayer:{label:'Prayer',icon:'🙏'},
  testimony:{label:'Testimony',icon:'✨'},
  general:{label:'General',icon:'💬'}};
 var PRIMARY=['prayer','counselling','appointment','guidance'];
-var FILTERS=[['posts','📝','My Posts'],['media','🖼️','Media'],
- ['all','▦','All Messages'],['prayer','🙏','Prayer Requests'],
- ['counselling','💬','Counselling'],['guidance','🧭','Spiritual Guidance'],
- ['appointment','📅','Appointments'],['testimony','⭐','Testimonies']];
+var FILTERS=[['posts','📝','My Posts'],['all','▦','All Messages'],
+ ['prayer','🙏','Prayer Requests'],['counselling','💬','Counselling'],
+ ['guidance','🧭','Spiritual Guidance'],['appointment','📅','Appointments'],
+ ['testimony','⭐','Testimonies'],['media','🖼️','Media'],
+ ['analytics','📊','Analytics'],['settings','⚙️','Settings']];
 var V={filter:'all',search:'',profiles:{},unread:{},latest:{},enrichKey:'',rec:null};
 function D(){return window.__apPastoral&&window.__apPastoral.state}
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){
@@ -20263,7 +20264,7 @@ function renderList(keepSearch){
   '<input type="search" placeholder="Search conversations..." value="'+esc(V.search)+'" data-ap50-search></div>'+
   '<div class="ap50-chips">'+FILTERS.map(function(x){
    var un=0;
-   if(['posts','media'].indexOf(x[0])<0)reqs.forEach(function(r){
+   if(['posts','media','analytics','settings'].indexOf(x[0])<0)reqs.forEach(function(r){
     if(x[0]!=='all'&&catKeyOf(r)!==x[0])return;
     var u=r.conversation_id?(V.unread[r.conversation_id]||0):0;
     if(r.status==='new'&&String(meta(r).member_id)!==meId()&&!u)u=1;
@@ -20440,7 +20441,7 @@ function apply(){
  if(!sec||!body||!d)return;
  if(!sec.classList.contains('active')){V.wasActive=false;return}
  if(!V.wasActive){V.wasActive=true;V.autoInbox=true}
- if(V.autoInbox&&d.tab==='overview'&&!d.detailId&&!d.guided&&!d.profileId){
+ if(V.autoInbox&&!window.__ap139NoAutoInbox&&d.tab==='overview'&&!d.detailId&&!d.guided&&!d.profileId){
   var isPastor=(window.profile&&(profile.account_type==='pastor'||
    profile.account_type==='team'||profile.is_admin))||d.pastors[meId()];
   if(isPastor){V.autoInbox=false;
@@ -20460,11 +20461,14 @@ function wrapOpen(){
   await orig(tab);
   var d=D();
   if(d&&d.tab==='overview'&&!d.detailId&&!d.guided){
-   var isPastor=(window.profile&&(profile.account_type==='pastor'||
-    profile.account_type==='team'||profile.is_admin))||d.pastors[meId()];
-   if(isPastor){
-    var btn=document.querySelector('#paTabs [data-tab="inbox"]');
-    if(btn)btn.click();
+   if(window.__ap139NoAutoInbox){window.__ap139NoAutoInbox=false;V.autoInbox=false;}
+   else{
+    var isPastor=(window.profile&&(profile.account_type==='pastor'||
+     profile.account_type==='team'||profile.is_admin))||d.pastors[meId()];
+    if(isPastor){
+     var btn=document.querySelector('#paTabs [data-tab="inbox"]');
+     if(btn)btn.click();
+    }
    }
   }
  };
@@ -20489,6 +20493,15 @@ document.addEventListener('click',async function(e){
    }else if(f==='media'){
     if(window.openModuleB)openModuleB('sermons');
     else if(window.AP)AP.toast('Media library unavailable');
+   }else if(f==='analytics'){
+    V.filter='all';V.autoInbox=false;
+    window.__ap139NoAutoInbox=true;
+    if(window.__apPastoral)window.__apPastoral.open('overview');
+    else if(window.AP)AP.toast('Analytics unavailable');
+   }else if(f==='settings'){
+    V.filter='all';
+    if(window.__apPastoral)window.__apPastoral.open('settings');
+    else if(window.AP)AP.toast('Settings unavailable');
    }else{V.filter=f;renderList(true)}}
   else if(act==='viewall'){V.filter='all';V.search='';renderList(false)}
   else if(act==='open'){window.__apPastoral.openDetail(el.getAttribute('data-id'))}
@@ -20813,10 +20826,11 @@ window.__apFix51=true;
 (function(){
 'use strict';
 var FILTERS=[['announcements','📣 Announcements'],['events','📅 Events'],
- ['departments','👥 Departments'],['media','🖼️ Media'],['live','🔴 Go Live'],
+ ['departments','👥 Departments'],['live','🔴 Go Live'],
  ['all','👥 All Messages'],['membership','🪪 Membership'],
  ['enquiries','⛪ Church Enquiries'],['prayer','🙏 Prayer Assistance'],
- ['giving','💛 Giving and Offerings'],['admin','🗂️ Administration']];
+ ['giving','💛 Giving and Offerings'],['admin','🗂️ Administration'],
+ ['media','🖼️ Media'],['analytics','📊 Analytics'],['settings','⚙️ Settings']];
 var V={filter:'all',q:'',sig:'',msgInfo:{},msgSig:'',ann:{},annSig:'',
  showOrig:false};
 function esc(x){return String(x==null?'':x).replace(/[&<>\"]/g,function(c){
@@ -20927,7 +20941,7 @@ function inboxHtml(){
   '<input id="ap52Search" placeholder="Search conversations..." value="'+esc(V.q)+'"></div>'+
   '<div class="ap50-chips">'+FILTERS.map(function(f){
    var un=0;
-   if(['announcements','events','departments','media','live'].indexOf(f[0])<0)
+   if(['announcements','events','departments','media','live','analytics','settings'].indexOf(f[0])<0)
     rows().forEach(function(r){
      if(f[0]==='all'||r.cat===f[0])un+=r.unread||0});
    return '<button type="button" class="ap50-chip'+(V.filter===f[0]?' on':'')+
@@ -21045,6 +21059,12 @@ document.addEventListener('click',function(e){
    if(window.__apChurch)__apChurch.open('groups',dd&&dd.churchId);
   }else if(fv==='live'){
    if(window.__apChurch)__apChurch.open('live',dd&&dd.churchId);
+  }else if(fv==='analytics'){
+   V.filter='all';V.sig='';
+   if(window.__apChurch)__apChurch.open('overview',dd&&dd.churchId);
+  }else if(fv==='settings'){
+   V.filter='all';V.sig='';
+   if(window.__apChurch)__apChurch.open('settings',dd&&dd.churchId);
   }else if(fv==='media'){
    if(window.openModuleB)openModuleB('sermons');
   }else{V.filter=fv;V.sig='';applyInbox()}
@@ -28940,6 +28960,10 @@ function gateSweep(){
  document.documentElement.classList.toggle('ap128-nohost',!host);
  if(!host){
   document.querySelectorAll('button,a,[role="button"]').forEach(function(b){
+   /* v139: the Church Inbox Go Live chip is navigation to the Live tab,
+      not a start-service action — the tab's own Start button stays gated.
+      Never mark it hostonly, and clear any mark a previous sweep left. */
+   if(b.hasAttribute('data-ap52filter')){b.removeAttribute('data-ap128-hostonly');return;}
    var t=(b.textContent||'').trim().replace(/\s+/g,' ');
    if(/^(🔴\s*)?(start service|start livestream|start a livestream|start live service|go live)\b/i.test(t))
     b.setAttribute('data-ap128-hostonly','1');
@@ -28951,6 +28975,7 @@ document.addEventListener('click',function(e){
  var b=e.target&&e.target.closest?e.target.closest(
   '#lwPublishYt,[data-bact="live-goto-start"],[data-clb-start],[data-action="livestream"],[data-ap128-hostonly]'):null;
  if(!b||window.__ap128CanHost())return;
+ if(b.closest&&b.closest('[data-ap52filter]'))return; /* v139: Go Live chip is navigation, not a start action */
  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
  if(window.AP&&AP.toast)AP.toast('Only verified Church Accounts can host official live services. Pastors join through their church.');
 },true);

@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v143';
+window.__AP_VERSION='v144';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20825,8 +20825,8 @@ window.__apFix51=true;
    church_inbox_request records via window.__apChurch.state. */
 (function(){
 'use strict';
-var FILTERS=[['announcements','📣 Announcements'],['events','📅 Events'],
- ['departments','👥 Departments'],['live','🔴 Go Live'],
+var FILTERS=[['live','🔴 Go Live'],['announcements','📣 Announcements'],
+ ['events','📅 Events'],['departments','👥 Departments'],
  ['all','👥 All Messages'],['membership','🪪 Membership'],
  ['enquiries','⛪ Church Enquiries'],['prayer','🙏 Prayer Assistance'],
  ['giving','💛 Giving and Offerings'],['admin','🗂️ Administration'],
@@ -22847,18 +22847,21 @@ window.__apFix82=true;window.__apSweep82=sweep;
 </script>
 <style id="ap84css">
 /* v84 Pastor/Church Channel. Header (.chathead) intentionally untouched. */
-#ap84Feed{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:196px 14px 18px;position:relative;z-index:1;scrollbar-width:thin}
+#ap84Feed{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:184px 14px 18px;position:relative;z-index:1;scrollbar-width:thin}
 #s-churchchat.ap84-channel #ap84Feed{display:block}
 #s-churchchat.ap84-channel #chatScroll,#s-churchchat.ap84-channel #chatForm,
 #s-churchchat.ap84-channel #replyBar,#s-churchchat.ap84-channel #ap51Cats,
 #s-churchchat.ap84-channel #ap51Banner,#s-churchchat.ap84-channel #ap52Banner,
 #s-churchchat.ap84-channel #ap52Quick,#s-churchchat.ap84-channel .chat-topdock{display:none!important}
 .ap84-wrap{max-width:760px;margin:0 auto}
-.ap84-sub{text-align:center;color:#5B6B5E;font-size:13.5px;font-weight:700;margin:0 0 12px}
+.ap84-sub{text-align:center;color:#5B6B5E;font-size:13.5px;font-weight:700;margin:0 0 4px}
 /* v143 channel menu: complete v139 menu as a chip row directly below the
    channel header (above the Pinned banner). Reuses .ap50-chips design. */
-#ap143Chips{display:none;margin:2px 0 12px}
-#s-churchchat.ap84-channel #ap143Chips{display:flex}
+/* v144: chips sit close under the profile header and stay pinned there
+   while the feed scrolls (sticky), so the menu is always reachable. */
+#ap143Chips{display:none;margin:0 0 10px}
+#s-churchchat.ap84-channel #ap143Chips{display:flex;position:sticky;top:calc(232px + env(safe-area-inset-top,0px));z-index:4;background:linear-gradient(180deg,#F7F3EA,#F7F3EA);padding:4px 2px;border-radius:14px}
+@media(min-width:1024px){#s-churchchat.ap84-channel #ap143Chips{top:calc(232px + env(safe-area-inset-top,0px))}}
 .ap84-publish{display:none;width:100%;border:0;border-radius:16px;padding:13px;background:linear-gradient(135deg,#0B6B3A,#14532D);color:#fff;font:800 15px inherit;cursor:pointer;margin:0 0 14px;box-shadow:0 6px 18px rgba(11,107,58,.25)}
 .ap84-publish.show{display:block}
 .ap84-post{position:relative;background:rgba(255,255,255,.96);border:1px solid #E9E4D2;border-radius:22px;padding:16px 16px 12px;margin:0 0 14px 58px;box-shadow:0 4px 18px rgba(60,55,35,.09)}
@@ -22894,6 +22897,14 @@ video.ap84-media{object-fit:contain;background:#101418}
    for a Pastor/Church channel conversation (no typing during load). */
 #s-churchchat.ap140-hold #chatForm,#s-churchchat.ap140-hold #replyBar{display:none!important}
 #ap84Actions button{flex:1;border-radius:999px;padding:16px 10px;font:850 16px inherit;cursor:pointer;letter-spacing:.02em}
+/* v144 owner composer: on his own channel the owner writes directly
+   (Write a message…) instead of Follow/Write-to-self. */
+#ap84OwnerBar{display:none;flex:1;gap:8px;align-items:center;pointer-events:auto;min-width:0}
+#ap84Actions.ap134-owner #ap84OwnerBar{display:flex}
+#ap84OwnerBar input{flex:1;min-width:0;border:0;border-radius:999px;padding:15px 16px;font:700 15px inherit;color:#14261B;background:#FFFDF4;box-shadow:0 10px 24px rgba(70,90,60,.14)}
+#ap84OwnerBar input:focus{outline:2px solid #0B6B3A}
+#ap84OwnerSend{flex:0 0 54px!important;width:54px;height:54px;min-height:54px;border-radius:50%!important;border:0;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;font-size:18px;padding:0!important}
+#ap84OwnerManage{flex:0 0 auto!important;background:#FFFDF4;border:2px solid #D9A62E;color:#14532D;padding:0 16px;white-space:nowrap}
 #ap84Follow{border:0;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;box-shadow:0 7px 20px rgba(11,107,58,.3)}
 #ap84Follow.following{background:#EAF7EE;color:#0B6B3A;outline:2px solid #0B6B3A;box-shadow:none}
 #ap84Write{border:2px solid #D9B45E;background:#FFFDF4;color:#14532D}
@@ -22925,7 +22936,7 @@ textarea.ap84-field{min-height:110px;resize:vertical}
 .ap84-comment p{margin:3px 0;font-size:14.5px;color:#243128;white-space:pre-wrap}
 .ap84-comment.reply{margin-left:34px}
 .ap84-mini{border:0;background:none;color:#0B6B3A;font:800 12.5px inherit;cursor:pointer;padding:2px 4px}
-@media(min-width:1024px){#ap84Feed{padding:206px 30px 22px}#ap84Actions{padding:12px 30px 18px;max-width:820px;margin:0 auto;width:100%;box-sizing:border-box}.ap84-sheet{border-radius:26px;margin-bottom:24px}.ap84-overlay{align-items:center}}
+@media(min-width:1024px){#ap84Feed{padding:194px 30px 22px}#ap84Actions{padding:12px 30px 18px;max-width:820px;margin:0 auto;width:100%;box-sizing:border-box}.ap84-sheet{border-radius:26px;margin-bottom:24px}.ap84-overlay{align-items:center}}
 </style>
 <script id="ap84js">
 /* v84 Allan Pastor/Church Channel: header preserved exactly; feed +
@@ -22961,8 +22972,8 @@ var AP143_PASTOR=[['posts','📝','My Posts'],['all','▦','All Messages'],
  ['guidance','🧭','Spiritual Guidance'],['appointment','📅','Appointments'],
  ['testimony','⭐','Testimonies'],['media','🖼️','Media'],
  ['analytics','📊','Analytics'],['settings','⚙️','Settings']];
-var AP143_CHURCH=[['announcements','📣','Announcements'],['events','📅','Events'],
- ['departments','👥','Departments'],['live','🔴','Go Live'],
+var AP143_CHURCH=[['live','🔴','Go Live'],['announcements','📣','Announcements'],
+ ['events','📅','Events'],['departments','👥','Departments'],
  ['all','👥','All Messages'],['membership','🪪','Membership'],
  ['enquiries','⛪','Church Enquiries'],['prayer','🙏','Prayer Assistance'],
  ['giving','💛','Giving & Offerings'],['admin','🗂️','Administration'],
@@ -23057,7 +23068,13 @@ function isOwnerChannel(){
  if(window.__ap134Owner&&window.__ap134Owner[S.key]!==undefined)
   return !!window.__ap134Owner[S.key];
  if(window.profile.is_admin)return true;
- if(S.type==='pastor')return canPublish();
+ if(S.type==='pastor'){
+  /* v144: Allan owns both accounts — his Church account (Allan
+     Mawerere) viewing his Pastor channel is still the owner, even
+     though its account_type is not pastor. Name match decides. */
+  var mine=norm(myName()),chan=norm(S.name).replace(/^pastor\s+/,'');
+  if(!!chan&&(mine===chan||mine.indexOf(chan)>-1||chan.indexOf(mine.replace(/^pastor\s+/,'',1))>-1))return true;
+  return canPublish();}
  var C85=window.__ap85Church&&__ap85Church.state;
  if(C85&&C85.church&&norm(C85.church.name)===norm(S.name)){
   if(String(C85.church.owner_profile_id)===meId())return true;
@@ -23098,7 +23115,10 @@ function ensureEls(){
   var act=document.createElement('div');act.id='ap84Actions';
   act.innerHTML='<button type="button" id="ap84Follow">FOLLOW</button>'+
    '<button type="button" id="ap84Notify" aria-label="Notification preferences">🔔</button>'+
-   '<button type="button" id="ap84Write">WRITE TO PASTOR</button>';
+   '<button type="button" id="ap84Write">WRITE TO PASTOR</button>'+
+   '<div id="ap84OwnerBar"><input id="ap84OwnerInput" placeholder="Write a message…" aria-label="Write a message to publish" autocomplete="off">'+
+   '<button type="button" id="ap84OwnerSend" aria-label="Publish message">➤</button>'+
+   '<button type="button" id="ap84OwnerManage">⚙️ MANAGE</button></div>';
   var form=$('chatForm');form.parentNode.insertBefore(act,form);
   var bar=document.createElement('div');bar.id='ap84PrivateBar';
   bar.innerHTML='<button type="button" id="ap84BackChannel">‹ Channel</button>'+
@@ -23109,6 +23129,16 @@ function ensureEls(){
   ov.innerHTML='<div class="ap84-sheet" id="ap84Sheet"></div>';document.body.appendChild(ov);
   ov.addEventListener('click',function(e){if(e.target===ov)closeSheet()});
   $('ap84Write').addEventListener('click',function(){if(isOwnerChannel()){openManageChannel();return}openCats()});
+  /* v144 owner composer: typing + send opens Publish with the text
+     prefilled (owner posts to the channel); Manage opens channel manage. */
+  var ob=$('ap84OwnerManage');if(ob)ob.addEventListener('click',openManageChannel);
+  var oi=$('ap84OwnerInput');
+  function ownerPublish(){if(!oi)return;var t=oi.value.trim();
+   if(!t){toast('Write a message first');return}
+   oi.value='';openPublish(null);
+   var b=$('ap84Body');if(b){b.value=t;b.focus()}}
+  var os=$('ap84OwnerSend');if(os)os.addEventListener('click',ownerPublish);
+  if(oi)oi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ownerPublish()}});
   $('ap84Follow').addEventListener('click',toggleFollow);
   $('ap84Notify').addEventListener('click',toggleNotify);
   $('ap84Publish').addEventListener('click',function(){openPublish(null)});
@@ -23356,8 +23386,9 @@ function renderFeed(){
  if(own){
   if(f)f.style.display='none';
   if(n)n.style.display='none';
-  if(w&&w.textContent.indexOf('MANAGE')<0)w.textContent='⚙️ MANAGE';
+  if(w)w.style.display='none'; /* v144: owner bar carries MANAGE + composer */
  }else{
+  if(w)w.style.display='';
   if(f)f.style.display='';
   if(n)n.style.display='';
   var wantW=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
@@ -29538,6 +29569,18 @@ async function check(){
    var a=await sb.from('module_records').select('id,meta').eq('kind','church_admin')
     .eq('church_id',ch.id).eq('status','active').limit(50);
    own=(a.data||[]).some(function(x){return x.meta&&String(x.meta.profile_id)===me});
+  }
+  /* v144: Allan's Pastor account (Pastor Allan Mawerere) is the same
+     person as the church owner (Allan Mawerere) — name match counts. */
+  if(!own&&ch&&ch.owner_profile_id){
+   try{var pr=await sb.from('profiles').select('id,display_name,full_name')
+     .eq('id',ch.owner_profile_id).limit(1);
+    var on=pr.data&&pr.data[0]&&(pr.data[0].display_name||pr.data[0].full_name);
+    var mn=window.profile&&(window.profile.display_name||window.profile.full_name);
+    if(on&&mn){var a1=norm(on).replace(/^pastor\s+/,''),
+     a2=norm(mn).replace(/^pastor\s+/,'');
+     if(a1&&a1===a2)own=true;}
+   }catch(e){}
   }
   if(window.__ap134Owner[st.key]!==own){
    window.__ap134Owner[st.key]=own;

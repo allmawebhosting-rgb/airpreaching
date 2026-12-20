@@ -4695,6 +4695,7 @@ initSb();
 var me=null, profile=null, churches=[], conversations=[], convMembers=[],
     memberships=[], prayers=[], notifications=[], people=[],
     lastMsgs={}, msgCache={}, unreadByConv={}, chatPrefs={}, bookmarkIds={}, myPrayed={},
+    channelFollows={}, /* v135: active channel_follow rows by me, keyed by channel key */
     currentConv=null, currentMsgs=[], replyToMsg=null,
     moduleStack=[], currentModule=null, moduleReturn='chats',
     signedUrlCache={}, typingChannel=null, liveStream=null, livePresence=null,
@@ -5021,7 +5022,7 @@ async function loadAll(){
       .order('created_at',{ascending:false}).limit(100),
     sb.from('people').select('*').order('name').limit(300),
     sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
-    sb.from('module_records').select('*').in('kind',['chat_pref','bookmark','prayer_support'])
+    sb.from('module_records').select('*').in('kind',['chat_pref','bookmark','prayer_support','channel_follow'])
       .eq('created_by',me.id).limit(500)
   ]);
   var names=['churches','conversations','members','memberships','prayers','notifications','people','messages','prefs'];
@@ -5041,11 +5042,17 @@ async function loadAll(){
     if(m.sender_profile_id!==me.id&&!m.read_at)
       unreadByConv[m.conversation_id]=(unreadByConv[m.conversation_id]||0)+1;
   });
-  chatPrefs={};bookmarkIds={};myPrayed={};
+  chatPrefs={};bookmarkIds={};myPrayed={};channelFollows={};
   (res[8].data||[]).forEach(function(r){
     if(r.kind==='chat_pref'&&r.conversation_id)chatPrefs[r.conversation_id]=r;
     if(r.kind==='bookmark'&&r.parent_id&&r.status!=='removed')bookmarkIds[r.parent_id]=r;
     if(r.kind==='prayer_support'&&r.parent_id&&r.status!=='removed')myPrayed[r.parent_id]=r;
+    /* v135: my active channel follows, for the Channels section. */
+    if(r.kind==='channel_follow'&&r.status==='active'&&r.meta&&r.meta.channel_name){
+      var f={name:r.meta.channel_name,type:r.meta.channel_type||'church'};
+      channelFollows[ap135ChKey(f.type,f.name)]=f;
+      if(r.meta.channel_key)channelFollows[r.meta.channel_key]=f;
+    }
   });
   renderIdentity();renderChurchStrip();renderChatList();renderGroups();
   renderDiscover();renderPrayers();renderBadges();renderLive();
@@ -5089,6 +5096,36 @@ function churchAvatar(c,size){
    Same normalized name+kind = one row, keeping latest activity and
    summing unread across duplicates. */
 function apNormName(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+/* v135 Channels section: canonical channel key + own-channel test. */
+function ap135ChKey(type,name){return (type==='church'?'church':'pastor')+':'+apNormName(name);}
+function ap135IsOwnChannelConv(c){
+  if(!c||!me)return false;
+  if(c.kind==='church'){
+    var ch=c.church_id?churchById(c.church_id):null;
+    if(ch&&String(ch.owner_profile_id)===String(me.id))return true;
+    var ch2=(churches||[]).filter(function(x){return apNormName(x.name)===apNormName(c.title)})[0];
+    if(ch2&&String(ch2.owner_profile_id)===String(me.id))return true;
+  }
+  if(c.kind==='pastor'){
+    var mine=apNormName(myName()).replace(/^pastor /,'');
+    var chan=apNormName(c.title).replace(/^pastor /,'');
+    if(mine&&chan&&(mine.indexOf(chan)>-1||chan.indexOf(mine)>-1))return true;
+  }
+  return false;
+}
+function ap135FollowedNames(){
+  /* virtual follows from the to-follow rows (ap103), by account name */
+  var out={};
+  try{
+    var ids=JSON.parse(localStorage.getItem('ap103-follows')||'[]')||[];
+    var accs=(window.__ap93Accounts&&__ap93Accounts.accounts)||[];
+    ids.forEach(function(id){
+      var a=accs.filter(function(x){return String(x.id)===String(id)})[0];
+      if(a&&(a.type==='church'||a.type==='pastor'))out[ap135ChKey(a.type,a.name)]=1;
+    });
+  }catch(e){}
+  return out;
+}
 function apConvTime(c){var last=(typeof lastMsgs!=='undefined'&&lastMsgs[c.id])?lastMsgs[c.id].created_at:null;
   return Date.parse(last||c.last_message_at||c.created_at||0)||0;}
 function apDedupeConvs(list){
@@ -5256,22 +5293,7 @@ function ap121KeepConv(c){
  if(ap121KeepConv.gen[key])return false; /* generated row is the single source */
  return true;
 }
-function renderChatList(){
-  var list=$('chatList');if(!list)return;
-  var announce=null;
-  Object.keys(lastMsgs).forEach(function(k){var m=lastMsgs[k];
-    if(m.kind==='announcement'&&(!announce||m.created_at>announce.created_at))announce=m;});
-  var html='';
-  if(announce&&ap121KeepConv(convById(announce.conversation_id)||{title:''})){
-    var aconv=convById(announce.conversation_id);
-    html+='<button class="chatrow broadcastrow" data-kind="churches" data-name="pastor broadcast announcements" data-module="broadcast">'+
-      '<span class="avatar broadcastav"><span class="clip"><svg class="ic"><use href="#i-mega"/></svg></span></span>'+
-      '<span class="main"><b>Pastor Broadcast <span class="bcastpill">Official</span></b><p>'+
-      esc((aconv?aconv.title+': ':'')+announce.body)+'</p></span>'+
-      '<span class="meta"><time>'+fmtTime(announce.created_at)+'</time>'+
-      '<span class="metarow"><svg class="ic pinmark"><use href="#i-pin"/></svg></span></span></button>';
-  }
-  html+=apDedupeConvs(conversations.filter(ap121KeepConv)).map(function(c){
+function chatRowHtml(c){
     var last=lastMsgs[c.id],unread=(c._apUnread!=null?c._apUnread:(unreadByConv[c.id]||0));
     var pref=chatPrefs[c.id],muted=pref&&pref.meta&&pref.meta.muted,
         archived=pref&&pref.meta&&pref.meta.archived;
@@ -5303,7 +5325,72 @@ function renderChatList(){
       '<span class="metarow">'+(c.pinned?'<svg class="ic pinmark"><use href="#i-pin"/></svg>':'')+
       (unread?'<span class="unread">'+unread+'</span>':'')+'</span></span>'+
       '<span class="chatopt" data-chat-opt role="button" aria-label="Chat options">⋯</span></button>';
-  }).join('');
+}
+/* v135 Channels section row for a followed/owned channel that has no
+   conversation row yet: opens the channel by name on tap. */
+function ap135ExtraRowHtml(f){
+  var kind=f.type==='church'?'church':'pastor';
+  var ch=f.type==='church'?(churches||[]).filter(function(x){return apNormName(x.name)===apNormName(f.name)})[0]:null;
+  var av=ch?churchAvatar(ch):
+    '<span class="avatar" style="background:linear-gradient(145deg,#2E8B5E,#14532D)">'+
+    '<span class="clip">'+esc(initials(f.name))+'</span></span>';
+  var sub=f.type==='church'?'Official church channel':'Pastor channel';
+  return '<button class="chatrow" data-kind="'+(f.type==='church'?'churches':'personal')+
+   '" data-name="'+esc(f.name.toLowerCase())+'" data-open-chat="'+esc(f.name)+'|'+esc(sub)+'|'+kind+'">'+av+
+   '<span class="main"><b>'+esc(f.name)+
+   (ch&&ch.verified?' <span class="verified"><svg><use href="#i-verified"/></svg></span>':'')+
+   '</b><p>Tap to open the channel</p></span>'+
+   '<span class="meta"><time></time><span class="metarow"></span></span></button>';
+}
+function renderChatList(){
+  var list=$('chatList');if(!list)return;
+  var announce=null;
+  Object.keys(lastMsgs).forEach(function(k){var m=lastMsgs[k];
+    if(m.kind==='announcement'&&(!announce||m.created_at>announce.created_at))announce=m;});
+  var html='';
+  if(announce&&ap121KeepConv(convById(announce.conversation_id)||{title:''})){
+    var aconv=convById(announce.conversation_id);
+    html+='<button class="chatrow broadcastrow" data-kind="churches" data-name="pastor broadcast announcements" data-module="broadcast">'+
+      '<span class="avatar broadcastav"><span class="clip"><svg class="ic"><use href="#i-mega"/></svg></span></span>'+
+      '<span class="main"><b>Pastor Broadcast <span class="bcastpill">Official</span></b><p>'+
+      esc((aconv?aconv.title+': ':'')+announce.body)+'</p></span>'+
+      '<span class="meta"><time>'+fmtTime(announce.created_at)+'</time>'+
+      '<span class="metarow"><svg class="ic pinmark"><use href="#i-pin"/></svg></span></span></button>';
+  }
+  /* v135 Channels section: own + followed Pastor/Church channels
+     move out of the main list into a stable section at the top. */
+  var allConvs=apDedupeConvs(conversations.filter(ap121KeepConv));
+  var vfollows=ap135FollowedNames();
+  function isSectionConv(c){
+    if(c.kind!=='church'&&c.kind!=='pastor')return false;
+    if(ap135IsOwnChannelConv(c))return true;
+    var k=ap135ChKey(c.kind,c.title);
+    return !!(channelFollows[k]||vfollows[k]);
+  }
+  var secConvs=allConvs.filter(isSectionConv);
+  var restConvs=allConvs.filter(function(c){return !isSectionConv(c)});
+  html+=restConvs.map(chatRowHtml).join('');
+  var seenCh={};
+  secConvs.forEach(function(c){seenCh[ap135ChKey(c.kind,c.title)]=1});
+  var extraByKey={};
+  Object.keys(channelFollows).forEach(function(k){
+    var f=channelFollows[k];if(!f||!f.name)return;
+    var nk=ap135ChKey(f.type,f.name);
+    if(!seenCh[nk])extraByKey[nk]=f;
+  });
+  (churches||[]).forEach(function(ch){
+    if(me&&String(ch.owner_profile_id)===String(me.id)){
+      var nk=ap135ChKey('church',ch.name);
+      if(!seenCh[nk])extraByKey[nk]={name:ch.name,type:'church'};
+    }
+  });
+  var secRows=secConvs.map(chatRowHtml).join('')+
+    Object.keys(extraByKey).map(function(k){return ap135ExtraRowHtml(extraByKey[k])}).join('');
+  var secHtml=secRows?'<div class="ap135-chhead"><b>Channels</b><span>Your churches &amp; pastors</span></div>'+secRows:'';
+  var chNode=document.getElementById('ap135Channels');
+  if(!chNode){chNode=document.createElement('div');chNode.id='ap135Channels';list.insertBefore(chNode,list.firstChild);}
+  var secChanged=chNode.__ap135html!==secHtml;
+  if(secChanged){chNode.innerHTML=secHtml;chNode.__ap135html=secHtml;chNode.style.display=secHtml?'':'none';}
   var finalHtml=html||(ap121CommunityOn()?'':'<p class="empty-note" style="display:block">No conversations yet.<br>Join a church or start a conversation.</p>');
   window.__ap121ChatsRendered=true; /* v121 staged reveal */
   /* v116 flicker: identical re-render (nav back to Chats, loadAll,
@@ -5311,15 +5398,17 @@ function renderChatList(){
      directory/ticker/churches-to-follow rows, which observers then
      re-inserted ~300ms later = blink + jump. Skip identical, and
      carry injected nodes across a real change in place. */
-  if(list.__ap116html===finalHtml&&list.querySelector('.chatrow')&&(document.getElementById('ap106Block')||localStorage.getItem('ap92-demo')==='off')){ /* v118: sig must not skip first real/injected render */
+  if(!secChanged&&list.__ap116html===finalHtml&&list.querySelector('.chatrow')&&(document.getElementById('ap106Block')||localStorage.getItem('ap92-demo')==='off')){ /* v118: sig must not skip first real/injected render */
     var nc0=$('noChats');if(nc0&&conversations.length)nc0.style.display='none';return;}
   list.__ap116html=finalHtml;
   var keep=[],scroller=list.closest('.scroll')||list.parentElement;
   var keepScroll=scroller?scroller.scrollTop:0;
-  list.querySelectorAll(':scope > .ap92-injected,:scope > .ap94-injected,:scope > #ap106Block,:scope > #ap93DirBtn')
+  list.querySelectorAll(':scope > .ap92-injected,:scope > .ap94-injected,:scope > #ap106Block,:scope > #ap93DirBtn,:scope > #ap135Channels')
     .forEach(function(n){keep.push(n);});
   list.innerHTML=finalHtml;
   for(var ki=keep.length-1;ki>=0;ki--)list.insertBefore(keep[ki],list.firstChild);
+  /* v135 Channels section stays first, above the to-follow rows. */
+  if(chNode)list.insertBefore(chNode,list.firstChild);
   if(scroller&&keepScroll)scroller.scrollTop=keepScroll;
   var nc=$('noChats');if(nc&&conversations.length)nc.style.display='none';
 }
@@ -10552,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v134';
+window.__AP_VERSION='v135';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22736,11 +22825,11 @@ window.__apFix82=true;window.__apSweep82=sweep;
 .ap84-sub{text-align:center;color:#5B6B5E;font-size:13.5px;font-weight:700;margin:0 0 12px}
 .ap84-publish{display:none;width:100%;border:0;border-radius:16px;padding:13px;background:linear-gradient(135deg,#0B6B3A,#14532D);color:#fff;font:800 15px inherit;cursor:pointer;margin:0 0 14px;box-shadow:0 6px 18px rgba(11,107,58,.25)}
 .ap84-publish.show{display:block}
-.ap84-post{background:rgba(255,255,255,.96);border:1px solid #E9E4D2;border-radius:22px;padding:16px 16px 12px;margin:0 0 14px;box-shadow:0 4px 18px rgba(60,55,35,.09)}
+.ap84-post{position:relative;background:rgba(255,255,255,.96);border:1px solid #E9E4D2;border-radius:22px;padding:16px 16px 12px;margin:0 0 14px 58px;box-shadow:0 4px 18px rgba(60,55,35,.09)}
 .ap84-post.pinned{border-color:#D9B45E;background:linear-gradient(180deg,#FFFDF4,#fff)}
 .ap84-phead{display:flex;align-items:center;gap:11px;margin-bottom:10px}
-.ap84-phead .avatar{width:46px;height:46px;flex:none}
-.ap84-phead b{font-size:16px;color:#14261B;display:block}
+.ap84-phead .avatar{width:46px;height:46px;flex:none;position:absolute;left:-58px;top:14px}
+.ap84-phead b{font-size:16px;color:#0B6B3A;display:block}
 .ap84-phead small{color:#718074;font-size:12.5px}
 .ap84-pin{margin-left:auto;color:#9A7B1E;font-size:12px;font-weight:800;white-space:nowrap}
 .ap84-type{display:inline-block;background:#EAF7EE;color:#0B6B3A;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;margin:0 0 8px}
@@ -22816,7 +22905,7 @@ var CCATS=[['enquiries','Church Enquiries','⛪'],['membership','Membership','�
  ['giving','Giving and Offerings','💛'],['admin','Church Administration','🗂️'],
  ['general','General Message','💬']];
 var TYPES=[['announcement','📣 Announcement'],['devotional','📖 Devotional / Bible teaching'],
- ['photo','🖼️ Photo'],['video','🎬 Video / Sermon'],['voice','🎤 Voice message'],
+ ['photo','🖼️ Photo'],['video','▶ Video'],['voice','🎤 Voice message'],
  ['event','📅 Church event'],['prayer','🙏 Prayer message'],['testimony','✨ Testimony'],
  ['poll','🗳️ Poll / Question'],['live','🔴 Live-service announcement']];
 var S={convId:null,mode:'channel',type:null,key:null,name:'',posts:[],reactions:{},
@@ -23085,14 +23174,14 @@ function postHtml(p){
   ' <span style="color:#C9A227">✔</span></b><small>'+esc(fmt(p.created_at))+
   (sched?' • Scheduled':'')+'</small></span>'+
   (p.meta.pinned?'<span class="ap84-pin">📌 Pinned</span>':'')+'</div>'+
-  '<span class="ap84-type">'+esc(typeLabel(p.meta.post_type))+'</span>'+
+  '<span class="ap84-type'+(p.meta.post_type==='video'?' vid':'')+'">'+esc(typeLabel(p.meta.post_type))+'</span>'+
   (p.title&&norm(p.title)!==norm(p.body)?'<div class="ap84-title">'+esc(p.title)+'</div>':'')+
   (p.body?'<div class="ap84-body">'+esc(p.body)+'</div>':'')+media+poll+
   '<div class="ap84-engage">'+emojis.map(function(e){
    return '<button type="button" class="'+(rc.mine[e]?'on':'')+'" data-ap84react="'+p.id+'|'+e+'">'+
     e+(rc.counts[e]?' '+rc.counts[e]:'')+'</button>'}).join('')+
    '<button type="button" data-ap84addreact="'+p.id+'" aria-label="Add reaction">＋</button>'+
-   '<span class="sp"></span><span class="ap84-views">👁 '+(S.views[p.id]||0)+'</span>'+
+   '<span class="sp"></span><span class="ap84-div"></span><span class="ap84-views">👁 '+(S.views[p.id]||0)+'</span>'+
    (p.meta.comments_enabled===false?'<span class="ap84-views">Comments off</span>':
     '<button type="button" data-ap84comments="'+p.id+'">💬 '+comments+'</button>')+
    '<button type="button" data-ap84share="'+p.id+'" aria-label="Share">↗ Share</button></div>'+
@@ -23108,6 +23197,9 @@ function renderFeed(){
     posts and reset Follow/Write to plain text (ap87 then re-added
     icons = blink). Skip identical; only relabel on real change. */
  var sig=S.key+'|'+S.followers+'|'+(!!S.follow)+'|'+isOwnerChannel()+'|'+S.posts.map(function(p){return p.id+':'+(p.body||'').length}).join(',');
+ /* v135 pinned welcome: derived from the posts, so it is covered by
+    the sig above and never re-renders on its own. */
+ S.welcomePost=S.posts.some(function(p){return p.meta.pinned})?null:welcomePost();
  var box0=$('ap84Posts');
  if(box0&&box0.__ap116sig===sig&&box0.querySelector('.ap84-post:not(.ap92-post):not(.ap94-post),.ap84-empty'))return; /* v118 */
  if(box0)box0.__ap116sig=sig;
@@ -23139,7 +23231,24 @@ function renderFeed(){
  }
  var box=$('ap84Posts');
  var keepP=[];if(box.dataset.ap128owner===S.name)box.querySelectorAll(':scope > .ap94-post,:scope > .ap92-post').forEach(function(n){keepP.push(n)});
- box.innerHTML=S.posts.length?S.posts.map(postHtml).join(''):
+ /* v135 pinned banner above the feed: the pinned post (or the
+    welcome post) with a View button that scrolls to it. */
+ var pinPost=S.posts.filter(function(p){return p.meta.pinned})[0]||S.welcomePost;
+ var ban=$('ap135Pinned');
+ if(!ban){ban=document.createElement('div');ban.id='ap135Pinned';
+  var pub=$('ap84Publish');if(pub&&pub.parentNode)pub.parentNode.insertBefore(ban,pub);}
+ if(pinPost){
+  var pinText=(pinPost.title||pinPost.body||'').replace(/\s+/g,' ').slice(0,90);
+  ban.innerHTML='<div class="ap135-pinned"><span aria-hidden="true">📌</span>'+
+   '<span class="ap135-pin-tx"><b>Pinned Message</b>'+esc(pinText)+'</span>'+
+   '<button type="button" id="ap135PinView">View</button></div>';
+  ban.classList.add('show');
+  var pv=$('ap135PinView');
+  if(pv)pv.onclick=function(){var el=document.querySelector('[data-ap84post="'+pinPost.id+'"]');
+   if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
+ }else ban.classList.remove('show');
+ var displayPosts=S.welcomePost?[S.welcomePost].concat(S.posts):S.posts;
+ box.innerHTML=displayPosts.length?displayPosts.map(postHtml).join(''):
   '<div class="ap84-empty"><b>Welcome to '+esc(S.name)+'</b>'+
   (canPublish()?'Publish your first devotional, announcement, sermon or prayer message to your followers.':
    'Publications from '+(S.type==='church'?'this church':'your pastor')+
@@ -23172,7 +23281,22 @@ function renderFeed(){
  box.querySelectorAll('[data-ap84delete]').forEach(function(b){
   b.addEventListener('click',function(){deletePost(b.getAttribute('data-ap84delete'))})});
 }
-function findPost(id){return S.posts.filter(function(p){return p.id===id})[0]}
+/* v135 Allan: reference channel opens with a pale-green pinned
+   welcome banner and a pinned welcome post. The welcome post is
+   render-only (never written to the DB): it is the channel owner's
+   own welcome, not a fabricated sermon post. If the channel already
+   has a pinned post, that post is the pinned one instead. */
+function welcomePost(){
+ var isChurch=S.type==='church';
+ var when=S.posts.length?S.posts[S.posts.length-1].created_at:new Date().toISOString();
+ return {id:'ap135welcome',rid:null,source:'welcome',title:'',
+  body:(isChurch?'Welcome to our channel!':'Welcome to my channel!')+
+   '\nTogether in prayer and God\u2019s Word. Let\u2019s keep trusting God in every season. \uD83D\uDE4F',
+  author:S.name,created_at:when,created_by:null,
+  meta:{pinned:true,post_type:'announcement',comments_enabled:true,reactions_seed:{}}}};
+function findPost(id){
+ if(id==='ap135welcome'&&S.welcomePost)return S.welcomePost;
+ return S.posts.filter(function(p){return p.id===id})[0]}
 async function insertRec(kind,p,body,meta){
  var r=await sb.from('module_records').insert({kind:kind,parent_id:p?p.rid:null,
   conversation_id:conv()?conv().id:null,church_id:conv()?conv().church_id||null:null,
@@ -23273,6 +23397,18 @@ async function toggleFollow(){
     meta:{channel_key:S.key,channel_name:S.name,channel_type:S.type,notify:true}}).select().limit(1);
    if(r.error)throw r.error;S.follow=r.data[0];S.followers++;toast('Following '+S.name+' ✓');
   }
+  /* v135 Channels section in Chats: keep the global follows map in
+     sync so the section updates without a reload. */
+  try{
+   if(window.channelFollows){
+    var fk=S.key;
+    if(S.follow){channelFollows[fk]={name:S.name,type:S.type};
+     if(typeof ap135ChKey==='function')channelFollows[ap135ChKey(S.type,S.name)]={name:S.name,type:S.type};}
+    else{delete channelFollows[fk];
+     if(typeof ap135ChKey==='function')delete channelFollows[ap135ChKey(S.type,S.name)];}
+   }
+   if(typeof renderChatList==='function')renderChatList();
+  }catch(e){}
   renderFeed();
  }catch(e){toast('Could not update follow')}
 }
@@ -23400,7 +23536,7 @@ function tick(){
  var key=type+':'+norm(c.title);
  if(String(S.convId)!==String(c.id)||S.key!==key){
   S.convId=c.id;S.type=type;S.key=key;S.name=c.title;S.mode='channel';
-  S.posts=[];S.viewed={};
+  S.posts=[];S.viewed={};S.welcomePost=null;
   try{S.cat=localStorage.getItem('ap84cat:'+c.id)||
    (type==='pastor'?localStorage.getItem('ap51cat:'+c.id):null)}catch(e){S.cat=null}
   setMode('channel');loadChannel();
@@ -24763,7 +24899,7 @@ function postHtml(p){
  }
  return '<div class="ap84-phead"><span class="avatar"><img src="'+ow.img+'" alt="" style="width:100%;height:100%;object-fit:cover"></span>'+
   '<div><b>'+esc(ow.name)+'</b><br><small><span data-ap94time="'+p.id+'">'+rel(p.ts)+'</span> • '+esc(ow.role)+'</small></div></div>'+
-  '<span class="ap84-type">'+p.type+'</span><div class="ap84-title"><b>'+esc(p.title)+'</b></div><p class="ap84-body">'+esc(p.body)+'</p>'+
+  '<span class="ap84-type'+(String(p.type||'').indexOf('Video')>-1?' vid':'')+'">'+(String(p.type||'').indexOf('Video')>-1?'▶ Video':esc(p.type))+'</span><div class="ap84-title"><b>'+esc(p.title)+'</b></div><p class="ap84-body">'+esc(p.body)+'</p>'+
   (p.media?'<img class="ap92-media" src="'+p.media+'" alt="" loading="lazy">':'')+
   (p.event?'<div class="ap92-event">'+p.event+'</div>':'')+
   (p.voice?'<div class="ap92-voice">▶<span class="wave"></span>'+p.voice+'</div>':'')+
@@ -24773,7 +24909,7 @@ function postHtml(p){
   '<button type="button" data-ap94react="'+p.id+':likes">❤️ '+fmt(p.likes)+'</button>'+
   '<button type="button" data-ap94react="'+p.id+':prays">🙏 '+fmt(p.prays)+'</button>'+
   '<button type="button" data-ap94react="'+p.id+':fires">🔥 '+fmt(p.fires)+'</button>'+
-  '<span class="sp"></span><span class="ap84-views" data-ap94views="'+p.id+'">👁 '+fmt(p.views)+'</span>'+
+  '<span class="sp"></span><span class="ap84-div"></span><span class="ap84-views" data-ap94views="'+p.id+'">👁 '+fmt(p.views)+'</span>'+
   '<button type="button" data-ap94comments="'+p.id+'">💬 '+fmt(p.commentCount)+'</button>'+
   '<button type="button" data-ap94share="'+p.id+'">↗ Share</button></div>';
 }
@@ -27340,6 +27476,8 @@ document.addEventListener('click',function(e){
  b.textContent=f[id]?'✓ Following':'Follow';
  b.classList.toggle('on',!!f[id]);
  if(window.__ap103)try{__ap103.decorate()}catch(err){}
+ /* v135: a followed church/pastor joins the Channels section at once. */
+ try{if(typeof renderChatList==='function')renderChatList()}catch(err2){}
 },true);
 
 /* ---- realtime: a listed church/pastor posts, a follower responds.
@@ -29144,6 +29282,34 @@ window.__ap132={openMyChannel:openMyChannel};
    Manage takes the full bottom row; Publish stays at the top of the feed. */
 #ap84Actions.ap134-owner #ap84Follow,#ap84Actions.ap134-owner #ap84Notify{display:none!important}
 #ap84Actions.ap134-owner #ap84Write{flex:1;background:#FFFDF4;border:2px solid #D9A62E;color:#14532D}
+</style>
+<style id="ap135css">
+/* v135 Allan: channel matches the Pastor Daniel reference (pinned
+   welcome banner + pinned first post, avatar outside-left, green
+   author name, divider before views/comments/share, purple Video
+   pill, floating Follow/Write with no bar) + Channels section on
+   top of Chats. Header markup untouched. */
+.ap84-type.vid{background:#F1E8FF;color:#6D28D9}
+.ap84-div{width:1px;align-self:stretch;background:#E3E7E1;margin:0 4px;flex:none}
+#ap135Pinned{display:none;margin:0 0 12px}
+#ap135Pinned.show{display:block}
+.ap135-pinned{display:flex;align-items:center;gap:10px;background:#E3F2E6;border:1px solid #CBE6CF;border-radius:14px;padding:10px 12px}
+.ap135-pinned .ap135-pin-tx{flex:1;min-width:0;font-size:13.5px;line-height:1.4;color:#1C2B20}
+.ap135-pinned .ap135-pin-tx b{display:block;font-size:13px;color:#0B6B3A}
+.ap135-pinned button{flex:none;border:0;background:#fff;color:#0B6B3A;border-radius:999px;padding:8px 14px;font:800 13px inherit;cursor:pointer;box-shadow:0 2px 8px rgba(20,60,35,.12)}
+/* floating Follow/Write: the row overlays the feed bottom instead of
+   sitting in its own strip, so no bar shows behind the buttons.
+   pointer-events pass through the row except on the buttons. */
+#s-churchchat.ap84-channel #ap84Actions{position:absolute;left:0;right:0;bottom:0;z-index:5;background:transparent;pointer-events:none}
+#s-churchchat.ap84-channel #ap84Actions button{pointer-events:auto}
+#s-churchchat.ap84-channel #ap84Feed{padding-bottom:118px}
+@media(min-width:1024px){#s-churchchat.ap84-channel #ap84Feed{padding-bottom:126px}}
+/* Channels section at the top of the Chats list */
+#ap135Channels{margin:2px 0 4px}
+.ap135-chhead{display:flex;align-items:baseline;gap:8px;padding:14px 16px 2px}
+.ap135-chhead b{font-size:17px;color:#101828}
+.ap135-chhead span{font-size:12.5px;font-weight:700;color:#718074;flex:1}
+#ap135Channels .chatrow .ch-tag{flex:none;align-self:center;font-size:11px;font-weight:800;color:#0B6B3A;background:#EAF7EE;border-radius:999px;padding:4px 9px}
 </style>
 <script id="ap134js">
 /* v134 Allan: own channel showed FOLLOW + WRITE TO CHURCH to himself.

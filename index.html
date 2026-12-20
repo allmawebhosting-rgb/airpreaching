@@ -10552,7 +10552,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v131';
+window.__AP_VERSION='v132';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -28993,6 +28993,86 @@ window.__ap130api={guard:guard,stageSync:stageSync};
  display:block;animation:none!important;transition:none!important;
  filter:none!important;will-change:auto!important;opacity:1!important}
 </style>
+<style id="ap132css">
+/* v132 Allan: "I can't see church channel or pastor channel" — obvious
+   My Pastor Channel / My Church Channel entry in Profile menu. Opens the
+   owner's own channel (finds or creates its conversation) via the existing
+   openConversation/channel flow. Header/nav untouched. */
+</style>
+<script id="ap132js">
+(function(){
+'use strict';if(window.__ap132)return;window.__ap132=true;
+function meId(){return window.me?String(me.id):null}
+function myName(){return (window.profile&&(profile.display_name||profile.full_name))||'Member'}
+function toast(t){if(window.AP&&AP.toast)AP.toast(t)}
+async function openMyChannel(kind){
+  if(!window.sb||!window.me){toast('Sign in first');return}
+  var title=null,churchId=null;
+  try{
+    if(kind==='church'){
+      var r=await sb.from('churches').select('*').eq('owner_profile_id',meId())
+        .order('created_at',{ascending:false}).limit(1);
+      var ch=r.data&&r.data[0];
+      if(!ch){
+        var m=await sb.from('module_records').select('*').eq('kind','church_admin')
+          .eq('status','active').order('created_at',{ascending:false}).limit(1);
+        var mine=(m.data||[]).filter(function(x){return x.meta&&String(x.meta.profile_id)===meId()})[0];
+        if(mine){
+          var c2=await sb.from('churches').select('*').eq('id',mine.church_id).limit(1);
+          ch=c2.data&&c2.data[0];
+        }
+      }
+      if(!ch){toast('No church yet — create your church first');return}
+      title=ch.name;churchId=ch.id;
+    }else{
+      title=myName();
+    }
+    var conv=null;
+    if(churchId){
+      var q1=await sb.from('conversations').select('*').eq('church_id',churchId).limit(1);
+      conv=q1.data&&q1.data[0];
+    }else{
+      var q2=await sb.from('conversations').select('*').eq('title',title).eq('kind','pastor').limit(1);
+      conv=q2.data&&q2.data[0];
+    }
+    if(!conv){
+      var ins=await sb.from('conversations').insert({title:title,
+        subtitle:kind==='church'?'Official church channel':'Pastor channel',
+        kind:kind,church_id:churchId,color:'#14532D',online:true}).select().limit(1);
+      conv=ins.data&&ins.data[0];
+    }
+    if(!conv){toast('Could not open your channel');return}
+    var el=document.createElement('button');
+    el.setAttribute('data-conv-id',String(conv.id));
+    if(churchId)el.setAttribute('data-church-id',String(churchId));
+    if(window.openConversation)openConversation(el,title+'|'+(kind==='church'?'Official church channel':'Pastor channel')+'|'+kind);
+    else if(window.AP&&AP.openChat)AP.openChat(title+'|'+(kind==='church'?'Official church channel':'Pastor channel')+'|'+kind);
+    try{if(window.ensureMember)ensureMember(conv);}catch(e){}
+  }catch(e){toast('Could not open your channel')}
+}
+function inject(){
+  var menu=document.querySelector('#s-profile .menu');if(!menu||!window.profile)return;
+  var isPastor=profile.account_type==='pastor'||profile.account_type==='leader';
+  var isChurch=profile.account_type==='church';
+  if(isPastor&&!document.getElementById('ap132MyPastor')){
+    var b=document.createElement('button');b.id='ap132MyPastor';b.type='button';
+    b.innerHTML='<span class="mic" style="background:#EAF4EC;color:#14532D">📣</span>'+
+      'My Pastor Channel<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+    b.addEventListener('click',function(){openMyChannel('pastor')});
+    menu.insertBefore(b,menu.firstChild);
+  }
+  if(isChurch&&!document.getElementById('ap132MyChurch')){
+    var b2=document.createElement('button');b2.id='ap132MyChurch';b2.type='button';
+    b2.innerHTML='<span class="mic" style="background:#FBF3DC;color:#8A6D2F">⛪</span>'+
+      'My Church Channel<svg class="ic sm chev"><use href="#i-chev"/></svg>';
+    b2.addEventListener('click',function(){openMyChannel('church')});
+    menu.insertBefore(b2,menu.firstChild);
+  }
+}
+setInterval(inject,1200);inject();
+window.__ap132={openMyChannel:openMyChannel};
+})();
+</script>
 </body>
 
 

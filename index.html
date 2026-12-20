@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v136';
+window.__AP_VERSION='v137';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -29300,6 +29300,15 @@ window.__ap132={openMyChannel:openMyChannel};
    rules sit last with #ap84Posts specificity so they win. */
 #ap84Posts .ap84-post{margin:0 0 18px 58px}
 #ap84Posts .ap84-post.pinned{border:1px solid #D9B45E;background:linear-gradient(180deg,#FFFDF4,#fff)}
+/* v135 pinned-post collision: the generic .pinned bar rule
+   (display:flex;width:100%) also matches the post article's
+   "pinned" class and laid its children side-by-side, 58px too
+   wide. Restore block layout + auto width on the article. */
+#ap84Posts .ap84-post.pinned{display:block;width:auto}
+/* v135 pinned first: injected posts prepend above it in the DOM,
+   so keep the pinned post visually first with flex order. */
+#ap84Posts{display:flex;flex-direction:column}
+#ap84Posts .ap84-post.pinned{order:-1}
 #ap84Posts .ap84-post .ap84-phead .avatar{position:absolute;left:-58px;top:14px}
 #ap84Posts .ap84-post .ap84-phead b{color:#0B6B3A}
 @media(max-width:430px){#ap84Posts .ap84-post{margin:0 0 18px 58px}}

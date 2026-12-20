@@ -5104,6 +5104,15 @@ function apNormName(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,
 function ap135ChKey(type,name){return (type==='church'?'church':'pastor')+':'+apNormName(name);}
 function ap135IsOwnChannelConv(c){
   if(!c||!me)return false;
+  /* v149 linked owner (same explicit allowlist as ap84): Allan
+     signed in as either of his two accounts owns both channels. */
+  try{
+   var ph149=normPhone((window.profile&&window.profile.phone)||(window.me.user_metadata&&window.me.user_metadata.phone)||'');
+   if((ph149==='256774520970'||ph149==='256774520980')&&apNormName(myName())==='allan mawerere'){
+    if(c.kind==='pastor'&&apNormName(c.title).replace(/^pastor /,'')==='allan mawerere')return true;
+    if(c.kind==='church'&&apNormName(c.title)==='airpreaching church')return true;
+   }
+  }catch(e){}
   if(c.kind==='church'){
     var ch=c.church_id?churchById(c.church_id):null;
     if(ch&&String(ch.owner_profile_id)===String(me.id))return true;
@@ -10657,7 +10666,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v148';
+window.__AP_VERSION='v149';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23173,9 +23182,28 @@ function channelType(c){
  if(c.kind==='direct'&&(c.privacy==='pastoral_private'||/pastor/i.test((c.title||'')+' '+(c.subtitle||''))))return 'pastor';
  return null;
 }
+var AP149_LINKED_PHONES=['256774520970','256774520980'];
+/* v149 linked owner: Allan's two accounts are the SAME person —
+   Pastor Allan Mawerere 0774 520 970 and Church Allan Mawerere
+   0774 520 980 (AirPreaching Church owner). Signed in as EITHER,
+   both his Pastor and Church channels are HIS: owner composer,
+   never FOLLOW / Write-to-self. Explicit allowlist of these two
+   phones + the name Allan Mawerere ONLY — not a loose name match
+   for anyone else. Every other church still needs a real
+   owner_profile_id / active church_admin record (v148). */
+function ap149LinkedOwner(){
+ var pr=window.profile;if(!pr||!window.me)return false;
+ var ph='';try{ph=normPhone(pr.phone||(window.me.user_metadata&&window.me.user_metadata.phone)||'')}catch(e){ph=''}
+ if(AP149_LINKED_PHONES.indexOf(ph)<0)return false;
+ if(norm(myName())!=='allan mawerere')return false;
+ if(S.type==='pastor')return norm(S.name).replace(/^pastor\s+/,'')==='allan mawerere';
+ if(S.type==='church')return norm(S.name)==='airpreaching church';
+ return false;
+}
 function canPublish(){
  var p=window.profile;if(!p||!window.me)return false;
  if(p.is_admin)return true;
+ if(ap149LinkedOwner())return true;
  /* v148: ownership is a real record, not a name resemblance. Pastor:
     the signed-in account must itself be a pastor/leader account whose
     name IS the channel name (exact, after stripping 'Pastor '). A
@@ -23204,6 +23232,10 @@ function canPublish(){
    set per channel key). */
 function isOwnerChannel(){
  if(!S.type||!window.me||!window.profile)return false;
+ /* v149: linked owner wins over the cached ap134 flag (which only
+    knows the church account's owner_profile_id, so it said false
+    when Allan was signed in as his Pastor account, and vice versa). */
+ if(ap149LinkedOwner())return true;
  if(window.__ap134Owner&&window.__ap134Owner[S.key]!==undefined)
   return !!window.__ap134Owner[S.key];
  if(window.profile.is_admin)return true;
@@ -23285,9 +23317,15 @@ function ensureEls(){
      the full sheet (title / type / poll / schedule) when wanted. */
   function ownerPublish(){if(!oi)return;var t=oi.value.trim();
    if(!t){toast('Write a message first');return}
-   oi.value='';insertChannelPost('',t,null,null)}
+   oi.value='';var b149=$('ap84OwnerBar');if(b149)b149.classList.remove('has-text');
+   insertChannelPost('',t,null,null)}
   var os=$('ap84OwnerSend');if(os)os.addEventListener('click',ownerPublish);
   if(oi)oi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ownerPublish()}});
+  /* v149: WhatsApp-style mic->send swap — the green send arrow
+     appears only once text is typed; empty bar shows the mic. */
+  if(oi&&!oi.__ap149){oi.__ap149=true;
+   oi.addEventListener('input',function(){var b=$('ap84OwnerBar');
+    if(b)b.classList.toggle('has-text',oi.value.trim().length>0)})}
   /* v148 full composer wiring — own controls/inputs so the global
      private-chat attach/mic handlers never hijack a channel post. */
   function ownerAttachSheet(){openSheet('<h3>Attach</h3>'+
@@ -23343,7 +23381,8 @@ function ensureEls(){
   if(osh&&!osh.__ap148){osh.__ap148=true;
    osh.addEventListener('click',function(e){
     var em=e.target.closest?e.target.closest('[data-ap84emoji]'):null;
-    if(em){if(oi){oi.value+=em.getAttribute('data-ap84emoji');oi.focus()}closeSheet();return}
+    if(em){if(oi){oi.value+=em.getAttribute('data-ap84emoji');oi.focus();
+     try{oi.dispatchEvent(new Event('input'))}catch(e){}}closeSheet();return}
     var st=e.target.closest?e.target.closest('[data-ap84sticker]'):null;
     if(st){closeSheet();insertChannelPost('',st.getAttribute('data-ap84sticker'),null,null);return}
     var at=e.target.closest?e.target.closest('[data-ap84att]'):null;
@@ -29814,6 +29853,34 @@ window.__ap132={openMyChannel:openMyChannel};
 })();
 </script>
 
+<style id="ap149css">
+/* v149 Allan, screenshots IMG_8253/8254 (1:57 AM, v148): the owner
+   composer was NOT Telegram/WhatsApp style — five separate white
+   circles (＋, text pill, emoji, video, mic, send) floating over
+   the feed, text squeezed to "Write a me:". Now it is ONE single
+   rounded bar: ＋ | "Write a message..." | emoji | mic, and the mic
+   swaps to the green send arrow as soon as text is typed
+   (WhatsApp-style). Video note stays reachable from the ＋ attach
+   sheet. The bar sits in a solid cream strip at the very bottom
+   (bottom nav is hidden in channel view), so posts never show
+   through it, and the feed gets extra bottom padding so the last
+   post is never hidden under the bar. Header, Go Live-first menu,
+   sticky menu and MANAGE-in-Settings are untouched. */
+#s-churchchat.ap84-channel #ap84Actions.ap134-owner{background:#F7F3EA;border-top:1px solid #E9E4D2;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:auto}
+#ap84OwnerBar{display:none;flex:1;gap:0;align-items:center;min-width:0;background:#FFFDF4;border:1px solid #EDE8D6;border-radius:999px;padding:4px 6px;box-shadow:0 8px 22px rgba(70,90,60,.16)}
+#s-churchchat.ap84-channel #ap84Actions.ap134-owner #ap84OwnerBar{display:flex}
+#ap84OwnerBar input{flex:1;min-width:0;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;padding:10px 8px;font:500 15px inherit;color:#14261B}
+#ap84OwnerBar input:focus{outline:none}
+#ap84OwnerBar .ap84-cbtn{flex:0 0 38px!important;width:38px;height:38px;min-height:38px;border-radius:50%!important;border:0;background:transparent!important;color:#14532D;font-size:20px;padding:0!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center}
+#ap84OwnerBar #ap84Video{display:none!important}
+#ap84OwnerBar #ap84RecTime{display:none;font-size:12px;font-weight:800;color:#C62828;white-space:nowrap;flex:0 0 auto}
+#ap84OwnerBar #ap84RecTime.show{display:inline}
+#ap84OwnerBar #ap84OwnerSend{flex:0 0 40px!important;width:40px;height:40px;min-height:40px;border-radius:50%!important;border:0;background:linear-gradient(135deg,#0E7A3E,#14532D)!important;color:#fff;font-size:17px;padding:0!important;display:none}
+#ap84OwnerBar.has-text #ap84OwnerSend{display:inline-flex}
+#ap84OwnerBar.has-text #ap84Mic{display:none}
+#s-churchchat.ap84-channel #ap84Feed{padding-bottom:150px}
+@media(min-width:1024px){#s-churchchat.ap84-channel #ap84Feed{padding-bottom:158px}}
+</style>
 <style id="ap134css">
 /* v134 owner channel bar: owner/admin never sees Follow/Write-to-self.
    Manage takes the full bottom row; Publish stays at the top of the feed. */

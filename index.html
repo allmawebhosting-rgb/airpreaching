@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v141';
+window.__AP_VERSION='v142';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20895,10 +20895,11 @@ async function loadMsgInfo(){
  if(!ids.length)return;
  try{
   var r=await sb.from('messages')
-   .select('conversation_id,body,kind,created_at,read_at,sender_profile_id')
+   .select('conversation_id,body,kind,created_at,read_at,sender_profile_id,deleted')
    .in('conversation_id',ids).order('created_at',{ascending:false}).limit(400);
   var info={};
   (r.data||[]).forEach(function(m){
+   if(m.deleted)return; /* v141: never preview deleted private text */
    var x=info[m.conversation_id]||(info[m.conversation_id]={unread:0});
    if(!x.at){x.at=m.created_at;
     x.body=m.body||(m.kind==='voice'?'🎤 Voice note':

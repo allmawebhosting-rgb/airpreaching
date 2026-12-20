@@ -4937,6 +4937,12 @@ function gate(dest){
 function avatarColor(name){var pal=[['#2E8B5E','#14532D'],['#B8860B','#7A5A12'],['#4A6FA5','#2C4A73'],['#7A5AA0','#4E3570'],['#C96A4A','#8A3B24'],['#2A8FA3','#175E6E']];var h=0,t=String(name||'?');for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;var c=pal[h%pal.length];return 'linear-gradient(145deg,'+c[0]+','+c[1]+')';}
 function avatarInto(el,name,photo){
   if(!el)return;
+  /* v131: never recreate the avatar node when the same photo (or an
+     already-assigned pool photo) is showing — innerHTML recreation
+     + no-store refetch was iOS photo flicker. */
+  var _cur=el.querySelector('img'),_cs=_cur?(_cur.getAttribute('src')||''):'';
+  if(photo&&_cs===photo)return;
+  if(!photo&&/assets\/avatars\//.test(_cs))return;
   el.style.background=avatarColor(name);el.style.color='#fff';
   if(photo){el.innerHTML='<img loading="lazy" decoding="async" src="'+esc(photo)+'" alt="" onerror="this.remove()">'+esc(initials(name));}
   else{el.innerHTML='<span>'+esc(initials(name))+'</span>';}
@@ -10546,7 +10552,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v130';
+window.__AP_VERSION='v131';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -22655,6 +22661,14 @@ function sweep(){
   if(r.width&& (r.width<14||r.width>180))return;
   var name=nameFor(el),kind=kindFor(el,name);
   if(!name)return;
+  /* v131 ONE authority: a pool photo already rendered for this
+     identity (account a.img) is final. This sweep used to compute a
+     different registry photo, ap104 reverted it, observer re-ran
+     this sweep — two photos alternating forever (Allan flicker). */
+  var _ex=el.querySelector('img'),_exs=_ex?(_ex.getAttribute('src')||''):'';
+  if(/assets\/avatars\//.test(_exs)&&
+     (!el.dataset.ap77||el.dataset.ap77===kind+':'+name)){
+   el.dataset.ap77=kind+':'+name;el.dataset.ap104src=_exs;return;}
   var src=el.dataset.ap104src||window.__apPhotoAvatar(name,kind); /* v104 lock wins */
   var lockKey=kind+':'+name.toLowerCase();
   if(el.dataset.ap83===lockKey+'|'+src){
@@ -25793,8 +25807,10 @@ function fixProfile100(){
     img=av.querySelector('img');}
    if(img){img.alt=name;
     img.onerror=function(){av.innerHTML='<span>'+esc(initials(name))+'</span>';};}
-  }else if(!img||norm(img.getAttribute('alt')||'')!==norm(name)){
-   /* no uploaded photo: own initials, never a stock/other photo */
+  }else if(!img||(!/assets\/avatars\//.test(img.getAttribute('src')||'')&&norm(img.getAttribute('alt')||'')!==norm(name))){
+   /* no uploaded photo: own initials, never a stock/other photo.
+      v131: an assigned pool photo stays — replacing it with initials
+      while ap128 re-added the photo looped ~1.5x/sec (flicker). */
    av.style.background='linear-gradient(145deg,#2E8B5E,#14532D)';
    av.style.color='#fff';
    av.innerHTML='<span>'+esc(initials(name))+'</span>';
@@ -27020,7 +27036,11 @@ function scan(){
    var srcPool=parse(src),lockPool=parse(locked);
    if(!srcPool&&lockPool){setLocked(img,id,src);return;} /* real upload wins */
    if(!srcPool&&!lockPool&&img.closest('#s-profile')){setLocked(img,id,src);return;}
-   img.src=locked;markContainer(img,locked); /* competing assigner reverted */
+   /* v131: pool vs pool — accept the rendered photo as the lock.
+      Reverting it while another sweep re-set it was the alternating
+      two-photo flicker. Identity photo changes only on re-render. */
+   if(srcPool&&lockPool){locks[id]=src;owner[src]=id;markContainer(img,src);return;}
+   img.src=locked;markContainer(img,locked);
   });
   /* pass 2: no repeated face/building inside one visible list */
   document.querySelectorAll('#chatList,#churchList,#groupList,.ap93-list,.ap50-rows,#ap110Rows,#vcGallery,#vcPeopleList,.ap103-sheet .ap93-list') /* v118 */
@@ -27052,7 +27072,8 @@ function schedule(){
 new MutationObserver(schedule).observe(document.body,
  {childList:true,subtree:true,attributes:true,attributeFilter:['src','class']});
 scan();setTimeout(scan,600);setTimeout(scan,1800);
-setInterval(scan,2500);
+/* v131: no periodic scan — observer only, and scan is now
+   mutation-free once settled, so it cannot self-trigger. */
 window.__ap104={scan:scan,locks:function(){return locks},
  stats:function(){return{lockedIdentities:Object.keys(locks).length}}};
 })();
@@ -28744,7 +28765,7 @@ function profilePhoto(){
  var img=av.querySelector('img');
  var cur=img?(img.getAttribute('src')||''):'';
  if(!img||!cur||/^data:/i.test(cur))
-  av.innerHTML='<span class="clip"><img src="'+src+'" alt=""></span>';
+  av.innerHTML='<span class="clip"><img src="'+src+'" alt="'+name.replace(/"/g,'')+'"></span>'; /* v131 alt=name stops initials loop */
  /* v130: existing photo stays — replacing it every sweep flickered */
  try{if(window.__ap104&&__ap104.locks){var L=__ap104.locks();
   Object.keys(L).forEach(function(k){if(/^data:/.test(L[k]))delete L[k]});}}catch(e){}
@@ -28962,6 +28983,16 @@ guard();setTimeout(guard,800);setInterval(guard,3000);
 window.__ap130api={guard:guard,stageSync:stageSync};
 })();
 </script>
+<style id="ap131css">
+/* v131 Allan photo flicker: avatar photos are one opaque layer,
+   no animation/transition/filter repaint on iOS. Congregation
+   Ken Burns (.vc-tile img) intentionally untouched. */
+.avatar,.pa-av,.ap50-av,.ap50-msgav,.ca-logo,.ap93-ph,.ap93-bigph{background:#E8F0E9}
+.avatar img,.pa-av img,.ap50-av img,.ap50-msgav img,.ca-logo img,
+.ap93-ph img,.ap93-bigph img{width:100%;height:100%;object-fit:cover;
+ display:block;animation:none!important;transition:none!important;
+ filter:none!important;will-change:auto!important;opacity:1!important}
+</style>
 </body>
 
 

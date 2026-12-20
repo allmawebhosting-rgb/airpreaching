@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v140';
+window.__AP_VERSION='v141';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20978,20 +20978,21 @@ function openRow(id){
  var d=D();
  if(id.indexOf('conv:')===0){
   var convId=id.slice(5);
+  /* v141: declare private intent BEFORE opening so the channel
+     tick honours it (Channel back-button returns to the feed). */
+  if(window.__ap84Channel&&__ap84Channel.openPrivate)
+   __ap84Channel.openPrivate(convId);
   var row=document.querySelector('#chatList [data-conv-id="'+convId+'"]');
   if(row)row.click();
   else{
    var c=(d.convs||[]).filter(function(x){return String(x.id)===convId})[0];
    if(c&&window.AP)AP.openChat(c.title+'|Church Chat|church');
   }
-  /* v140: an inbox row is a private conversation - open it in
-     private mode so the church can read and reply privately
-     (Channel back-button in the private bar returns to the feed). */
   setTimeout(function(){
    if(window.__ap84Channel&&window.currentConv&&
       String(currentConv.id)===String(convId))
-    __ap84Channel.setMode('private');
-  },700);
+    __ap84Channel.openPrivate(convId);
+  },900);
   return;
  }
  if(id.indexOf('ann:')===0){window.__apChurch.open('announcements',d.churchId);return}
@@ -23605,11 +23606,16 @@ function tick(){
   !(S.mode==='private'&&String(S.convId)===String(c.id)));
  var key=type+':'+norm(c.title);
  if(String(S.convId)!==String(c.id)||S.key!==key){
-  S.convId=c.id;S.type=type;S.key=key;S.name=c.title;S.mode='channel';
+  S.convId=c.id;S.type=type;S.key=key;S.name=c.title;
+  /* v141: inbox rows declare private intent before opening; honour
+     it here instead of resetting to channel after setMode ran. */
+  var wantPrivate=String(S.pendingPrivate||'')===String(c.id);
+  if(wantPrivate)S.pendingPrivate=null;
+  S.mode=wantPrivate?'private':'channel';
   S.posts=[];S.viewed={};S.welcomePost=null;
   try{S.cat=localStorage.getItem('ap84cat:'+c.id)||
    (type==='pastor'?localStorage.getItem('ap51cat:'+c.id):null)}catch(e){S.cat=null}
-  setMode('channel');loadChannel();
+  setMode(S.mode);loadChannel();
  }else if(S.mode==='channel'&&!sec.classList.contains('ap84-channel')){
   setMode('channel');
  }
@@ -23626,7 +23632,9 @@ document.addEventListener('submit',function(e){
  }
 },true);
 setInterval(tick,450);tick();
-window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state:S};
+window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state:S,
+ openPrivate:function(convId){S.pendingPrivate=convId;
+  if(String(S.convId)===String(convId)){S.pendingPrivate=null;setMode('private')}}};
 })();
 </script>
 

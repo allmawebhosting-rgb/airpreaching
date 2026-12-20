@@ -10641,7 +10641,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v139';
+window.__AP_VERSION='v140';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20979,9 +20979,19 @@ function openRow(id){
  if(id.indexOf('conv:')===0){
   var convId=id.slice(5);
   var row=document.querySelector('#chatList [data-conv-id="'+convId+'"]');
-  if(row){row.click();return}
-  var c=(d.convs||[]).filter(function(x){return String(x.id)===convId})[0];
-  if(c&&window.AP)AP.openChat(c.title+'|Church Chat|church');
+  if(row)row.click();
+  else{
+   var c=(d.convs||[]).filter(function(x){return String(x.id)===convId})[0];
+   if(c&&window.AP)AP.openChat(c.title+'|Church Chat|church');
+  }
+  /* v140: an inbox row is a private conversation - open it in
+     private mode so the church can read and reply privately
+     (Channel back-button in the private bar returns to the feed). */
+  setTimeout(function(){
+   if(window.__ap84Channel&&window.currentConv&&
+      String(currentConv.id)===String(convId))
+    __ap84Channel.setMode('private');
+  },700);
   return;
  }
  if(id.indexOf('ann:')===0){window.__apChurch.open('announcements',d.churchId);return}
@@ -22874,6 +22884,9 @@ video.ap84-media{object-fit:contain;background:#101418}
 .ap84-empty b{color:#14261B;font-size:18px;display:block;margin-bottom:6px}
 #ap84Actions{display:none;gap:12px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:transparent;position:relative;z-index:3;flex:none}
 #s-churchchat.ap84-channel #ap84Actions{display:flex}
+/* v140 privacy: composer stays hidden until private mode is confirmed
+   for a Pastor/Church channel conversation (no typing during load). */
+#s-churchchat.ap140-hold #chatForm,#s-churchchat.ap140-hold #replyBar{display:none!important}
 #ap84Actions button{flex:1;border-radius:999px;padding:16px 10px;font:850 16px inherit;cursor:pointer;letter-spacing:.02em}
 #ap84Follow{border:0;background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff;box-shadow:0 7px 20px rgba(11,107,58,.3)}
 #ap84Follow.following{background:#EAF7EE;color:#0B6B3A;outline:2px solid #0B6B3A;box-shadow:none}
@@ -23034,6 +23047,7 @@ function openSheet(html){$('ap84Sheet').innerHTML=html;$('ap84Overlay').classLis
 function setMode(m){
  S.mode=m;var sec=ensureEls();if(!sec)return;
  sec.classList.toggle('ap84-channel',m==='channel'&&!!S.type);
+ sec.classList.toggle('ap140-hold',!!S.type&&m!=='private');
  $('ap84PrivateBar').classList.toggle('show',m==='private'&&!!S.type);
  if(m==='private'){
   var label=catLabel(S.cat);
@@ -23107,13 +23121,38 @@ async function loadChannel(){
     body:r.body||'',author:r.meta.author||S.name,created_at:r.created_at,
     created_by:r.created_by,meta:r.meta||{}}});
   if(res[1]&&res[1].data){
+   /* v140 privacy: public feed and private conversations stay
+      separate. A channel-conversation message renders publicly ONLY
+      when it is an official announcement authored by the channel
+      owner/admin (or in the channel's own name). Plain text in this
+      conversation is private chat - a member's message and the
+      owner's private reply alike - and never becomes a feed post.
+      Owner publishing goes through Publish (channel_post) above. */
+   var ownerIds={};
+   var c0=conv();
+   (window.churches||[]).forEach(function(ch){
+    if((c0&&ch.id!=null&&String(ch.id)===String(c0.church_id))||
+       norm(ch.name)===norm(S.name)){
+     if(ch.owner_profile_id)ownerIds[String(ch.owner_profile_id)]=1;}});
+   var C85=window.__ap85Church&&__ap85Church.state;
+   if(C85&&C85.church&&norm(C85.church.name)===norm(S.name)){
+    if(C85.church.owner_profile_id)
+     ownerIds[String(C85.church.owner_profile_id)]=1;
+    (C85.admins||[]).forEach(function(a){
+     if(a.status==='active'&&a.meta&&a.meta.profile_id)
+      ownerIds[String(a.meta.profile_id)]=1;});
+   }
    var seen={};S.posts.forEach(function(p){seen[norm(p.body)]=1});
    res[1].data.forEach(function(m){
-    if(!m.body||seen[norm(m.body)])return;
-    if(m.kind&&['text','announcement'].indexOf(m.kind)<0)return;
+    if(!m.body||m.deleted||seen[norm(m.body)])return;
+    if(m.scheduled_at&&new Date(m.scheduled_at)>new Date())return;
+    if(m.kind!=='announcement')return;
+    var official=!!ownerIds[String(m.sender_profile_id)]||
+     norm(m.author)===norm(S.name);
+    if(!official)return;
     S.posts.push({id:'m'+m.id,rid:m.id,source:'message',title:'',
      body:m.body,author:m.author||S.name,created_at:m.created_at,
-     created_by:m.sender_profile_id,meta:{post_type:m.kind==='announcement'?'announcement':'message',
+     created_by:m.sender_profile_id,meta:{post_type:'announcement',
       comments_enabled:true,reactions_seed:m.reactions||{}}});
    });
   }
@@ -23554,10 +23593,16 @@ function tick(){
  var c=conv(),type=channelType(c);
  var active=sec.classList.contains('active');
  if(!active||!type){
+  sec.classList.remove('ap140-hold');
   if(S.type){S.type=null;sec.classList.remove('ap84-channel');
    var bar=$('ap84PrivateBar');if(bar)bar.classList.remove('show')}
   return;
  }
+ /* v140: hold the composer from the first tick that sees a channel
+    conversation until private mode is confirmed for this exact
+    conversation. */
+ sec.classList.toggle('ap140-hold',
+  !(S.mode==='private'&&String(S.convId)===String(c.id)));
  var key=type+':'+norm(c.title);
  if(String(S.convId)!==String(c.id)||S.key!==key){
   S.convId=c.id;S.type=type;S.key=key;S.name=c.title;S.mode='channel';
@@ -23569,6 +23614,17 @@ function tick(){
   setMode('channel');
  }
 }
+/* v140 submit guard: even in the load race before the hold lands,
+   nothing can be sent into a channel conversation outside private
+   mode. Private chat (category chosen / inbox reply) sends normally. */
+document.addEventListener('submit',function(e){
+ if(!e.target||e.target.id!=='chatForm')return;
+ var c=conv();
+ if(c&&channelType(c)&&
+    !(S.mode==='private'&&String(S.convId)===String(c.id))){
+  e.preventDefault();e.stopPropagation();tick();
+ }
+},true);
 setInterval(tick,450);tick();
 window.__ap84Channel={openCats:openCats,setMode:setMode,reload:loadChannel,state:S};
 })();

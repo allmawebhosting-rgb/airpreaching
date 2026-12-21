@@ -4650,6 +4650,9 @@ updateBadges();updateChatBadge();
     setTimeout(syncDesk,0);
   });
   syncDesk();
+  /* v169: channel-feed class lands on a later tick than the click,
+     so re-sync periodically or the desk Chats highlight goes stale. */
+  setInterval(syncDesk,700);
 })();
 </script>
 
@@ -10714,7 +10717,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v169';
+window.__AP_VERSION='v170';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 

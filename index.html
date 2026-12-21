@@ -10707,7 +10707,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v167';
+window.__AP_VERSION='v168';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23530,8 +23530,21 @@ function setMode(m){
     Chats — retargeting data-go here beats relying on intercepting
     any of the several document click handlers that honour data-go. */
  var bp=sec.querySelector('.ch-backpill');
- if(bp){bp.setAttribute('data-go',m==='private'&&S.type?'churchchat':'chats');
-  bp.setAttribute('aria-label',m==='private'&&S.type?'Back to channel':'Back to chats');}
+ if(bp){
+  /* v168: own the arrow outright. data-go let several document
+     handlers race the interception and land on Chats anyway
+     (v166/v167 checks still showed Chats highlighted after back
+     from a thread). No data-go, one direct handler on the button. */
+  bp.removeAttribute('data-go');
+  bp.setAttribute('aria-label',m==='private'&&S.type?'Back to channel':'Back to chats');
+  bp.onclick=function(e){
+   if(e){e.preventDefault();e.stopPropagation();}
+   if(S.type&&S.mode==='private'){
+    if(window.AP&&AP.show)AP.show('churchchat');
+    setMode('channel');loadChannel();
+   }else if(window.AP&&AP.show)AP.show('chats');
+  };
+ }
  sec.classList.toggle('ap84-channel',m==='channel'&&!!S.type);
  sec.classList.toggle('ap140-hold',!!S.type&&m!=='private');
  $('ap84PrivateBar').classList.toggle('show',m==='private'&&!!S.type);

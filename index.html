@@ -10717,7 +10717,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v170';
+window.__AP_VERSION='v171';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21672,6 +21672,10 @@ function pastorChat(c){
   return true;
  return bannerShown();
 }
+/* v171: local copy — the bridge's apNormName lives inside its own IIFE
+   and is not global, so calling it here threw on every gated() check.
+   Helpers used inside an IIFE must be defined in that IIFE. */
+function apNormName(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 /* v152: Allan's linked owner is exempt from the category gate — his
    Church account messaging his own Pastor channel is not a member
    writing to a pastor. Phone only, never a name. */

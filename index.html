@@ -10839,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v174';
+window.__AP_VERSION='v175';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -30356,6 +30356,15 @@ window.__ap132={openMyChannel:openMyChannel};
   #s-churchchat .bubble{font-size:16px!important;color:#000!important;background:#FFFFFF!important}
   #s-churchchat .bubble.me{background:#DCEBDB!important;color:#000!important}
   #s-churchchat .bubble .tm{color:#8E8E93!important}
+  /* v175: channel feed plain white like Telegram (Allan) — cream wave, church line-art and cream strips out, channel mode only; private thread, Live and desktop untouched */
+  #s-churchchat.ap84-channel{background-color:#FFFFFF!important;background-image:none!important}
+  #s-churchchat.ap84-channel::after{display:none!important}
+  #s-churchchat.ap84-channel #ap84Feed{background-color:#FFFFFF!important;background-image:none!important}
+  #s-churchchat.ap84-channel .chathead::before{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.72) 62%,rgba(255,255,255,0))!important}
+  #s-churchchat.ap84-channel #ap143Chips{background:#FFFFFF!important}
+  #s-churchchat.ap84-channel #ap84Actions.ap134-owner{background:#FFFFFF!important;border-top-color:#E9E9EA!important}
+  #s-churchchat.ap84-channel .msg>.avatar{border-color:#FFFFFF!important}
+  #s-churchchat.ap84-channel .msg>.avatar::after{border-color:#FFFFFF!important}
 }
 </style>
 

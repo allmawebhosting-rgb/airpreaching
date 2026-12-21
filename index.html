@@ -10848,7 +10848,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v185';
+window.__AP_VERSION='v186';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -30707,6 +30707,7 @@ window.__ap132={openMyChannel:openMyChannel};
   #s-churchchat .composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))!important}
   #s-churchchat .composer .micbtn,#s-churchchat .composer .sendbtn{flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important}
   #s-churchchat .composer .field .iconbtn{flex:0 0 32px!important;width:32px!important;height:32px!important}
+  #s-churchchat .composer input{font-size:15px!important}
 }
 @media(max-width:380px){
   #s-churchchat.ap84-channel #ap84Actions{padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px))!important}

@@ -10839,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v181';
+window.__AP_VERSION='v182';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23671,10 +23671,13 @@ function ensureEls(){
   /* v148: send publishes the text straight to the channel, like a
      normal chat send. The + Publish to channel button still opens
      the full sheet (title / type / poll / schedule) when wanted. */
-  function ownerPublish(){if(!oi)return;var t=oi.value.trim();
+  /* v182: do not clear the typed message until the insert has
+     succeeded — before this, a failed publish wiped the text and
+     the sender lost the message with nothing in the feed. */
+  async function ownerPublish(){if(!oi)return;var t=oi.value.trim();
    if(!t){toast('Write a message first');return}
-   oi.value='';var b149=$('ap84OwnerBar');if(b149)b149.classList.remove('has-text');
-   insertChannelPost('',t,null,null)}
+   var ok=await insertChannelPost('',t,null,null);
+   if(ok){oi.value='';var b149=$('ap84OwnerBar');if(b149)b149.classList.remove('has-text');}}
   var os=$('ap84OwnerSend');if(os)os.addEventListener('click',ownerPublish);
   if(oi)oi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ownerPublish()}});
   /* v149: WhatsApp-style mic->send swap — the green send arrow
@@ -23856,8 +23859,21 @@ async function saveCategory(){
    created_by:me.id,meta:meta,status:'active'});
  }catch(e){}
 }
-async function loadChannel(){
- if(S.loading||!window.sb)return;S.loading=true;
+async function loadChannel(force){
+ if(!window.sb)return;
+ /* v182: a post-insert reload used to be swallowed whenever a load
+    was already in flight (S.loading) — the insert succeeded, the
+    toast said Published, but the feed never re-rendered, so the
+    message looked lost until the channel was reopened. A forced
+    reload waits for the in-flight load to finish, then loads fresh
+    (its select then runs after the insert, so it includes it). */
+ if(S.loading){
+  if(!force)return;
+  var waited=0;
+  while(S.loading&&waited<5000){await new Promise(function(r){setTimeout(r,200)});waited+=200;}
+  if(S.loading)return;
+ }
+ S.loading=true;
  try{
   var kinds=['channel_post','channel_reaction','channel_comment','channel_follow',
    'channel_poll_vote','channel_view'];
@@ -23872,8 +23888,14 @@ async function loadChannel(){
   var rows=(res[0].data||[]).filter(function(r){
    return r.meta&&r.meta.channel_key===S.key});
   var now=new Date();
+  /* v182: the old word filter hid ANY channel_post whose title,
+     body or author contained test/testing/seed/demo — including
+     real owner posts (proven live: a post saying "testing the
+     grace" saved fine, toast said Published, but never rendered,
+     and reopening never showed it either). Demo/seed content is
+     client-injected (ap94), never a DB row, so no DB word filter
+     is needed. Real posts always render. */
   S.posts=rows.filter(function(r){return r.kind==='channel_post'&&
-   !/\b(test|testing|seed|demo)\b/i.test((r.title||'')+' '+(r.body||'')+' '+((r.meta&&r.meta.author)||''))&&
    (!r.meta.scheduled_at||new Date(r.meta.scheduled_at)<=now||String(r.created_by)===meId())})
    .map(function(r){return {id:'p'+r.id,rid:r.id,source:'post',title:r.title||'',
     body:r.body||'',author:r.meta.author||S.name,created_at:r.created_at,
@@ -24250,11 +24272,31 @@ async function toggleNotify(){
    (text send, verse, sticker, photo/video/document, voice note).
    Same storage as publish(): a channel_post module_record whose
    media renders in the feed (image / <video> / voice player). */
+/* v182: put a just-published post into the feed immediately (so
+   the sender sees it at once) and scroll the feed to the top,
+   where newest posts live — then reconcile from the server. */
+function showNewChannelPost(rec,meta){
+ if(!rec)return;
+ var p={id:'p'+rec.id,rid:rec.id,source:'post',title:rec.title||'',
+  body:rec.body||'',author:(meta&&meta.author)||S.name,created_at:rec.created_at,
+  created_by:rec.created_by,meta:meta||{}};
+ if(!S.posts.some(function(x){return x.id===p.id}))S.posts.unshift(p);
+ S.posts.sort(function(a,b){
+  var pa=a.meta.pinned?1:0,pb=b.meta.pinned?1:0;
+  if(pa!==pb)return pb-pa;
+  return new Date(b.created_at)-new Date(a.created_at)});
+ renderFeed();
+ try{var el=document.querySelector('[data-ap84post="'+p.id+'"]');
+  if(el)el.scrollIntoView({block:'start'});
+  var sc=$('chatScroll');if(sc)sc.scrollTop=0;
+  var sec=$('s-churchchat');if(sec)sec.scrollTop=0;
+ }catch(e){}
+}
 async function insertChannelPost(title,body,mediaUrl,mediaType){
- if(!window.sb||!window.me){toast('Sign in first');return}
+ if(!window.sb||!window.me){toast('Sign in first');return false}
  /* v176: never publish to a channel merely followed. */
- if(!(isOwnerChannel()||canPublish())){toast('Only the channel owner can publish here');return}
- if(!body&&!mediaUrl){toast('Write something first');return}
+ if(!(isOwnerChannel()||canPublish())){toast('Only the channel owner can publish here');return false}
+ if(!body&&!mediaUrl){toast('Write something first');return false}
  try{
   var meta={channel_key:S.key,channel_name:S.name,channel_type:S.type,author:S.name,
    post_type:'announcement',media_url:mediaUrl||null,media_type:mediaType||null,
@@ -24264,9 +24306,12 @@ async function insertChannelPost(title,body,mediaUrl,mediaType){
    created_by:me.id,title:title||'',body:body||'',meta:meta,status:'active'})
    .select().limit(1);
   if(ins.error)throw ins.error;
+  var rec=ins.data&&ins.data[0];
+  if(rec)showNewChannelPost(rec,meta);
   toast('Published ✓');notifyFollowers(title||body);
-  await loadChannel();
- }catch(e){toast('Could not publish — check connection')}
+  await loadChannel(true);
+  return true;
+ }catch(e){toast('Could not publish — check connection');return false}
 }
 async function publishChannelMedia(file,bodyText){
  if(!file)return;
@@ -24281,8 +24326,9 @@ async function publishChannelMedia(file,bodyText){
    (mediaType==='video'?'🎥 Video note':
     mediaType==='audio'?'🎤 Voice message':
     mediaType==='image'?'🖼️ Photo':file.name||'📄 Document');
-  var oi2=$('ap84OwnerInput');if(oi2)oi2.value='';
-  await insertChannelPost('',body,mediaUrl,mediaType);
+  var okm=await insertChannelPost('',body,mediaUrl,mediaType);
+  /* v182: clear the typed caption only once the post is saved. */
+  if(okm){var oi2=$('ap84OwnerInput');if(oi2)oi2.value='';}
  }catch(e){toast('Could not publish — check connection')}
 }
 
@@ -24389,9 +24435,11 @@ async function publish(){
     status:meta.scheduled_at&&new Date(meta.scheduled_at)>new Date()?'scheduled':'active'})
     .select().limit(1);
    if(ins.error)throw ins.error;toast(meta.scheduled_at?'Post scheduled ✓':'Published ✓');
+   /* v182: show it in the feed at once (see insertChannelPost). */
+   if(ins.data&&ins.data[0]&&!meta.scheduled_at)showNewChannelPost(ins.data[0],meta);
    notifyFollowers(title||body);
   }
-  closeSheet();await loadChannel();
+  closeSheet();await loadChannel(true);
  }catch(e){toast('Could not publish — check connection');btn.disabled=false;btn.textContent='Publish'}
 }
 async function notifyFollowers(text){

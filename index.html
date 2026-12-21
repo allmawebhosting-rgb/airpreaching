@@ -5107,10 +5107,17 @@ function ap135IsOwnChannelConv(c){
   /* v149 linked owner (same explicit allowlist as ap84): Allan
      signed in as either of his two accounts owns both channels. */
   try{
-   var ph149=normPhone((window.profile&&window.profile.phone)||(window.me.user_metadata&&window.me.user_metadata.phone)||'');
-   if((ph149==='256774520970'||ph149==='256774520980')&&apNormName(myName())==='allan mawerere'){
-    if(c.kind==='pastor'&&apNormName(c.title).replace(/^pastor /,'')==='allan mawerere')return true;
-    if(c.kind==='church'&&apNormName(c.title)==='airpreaching church')return true;
+   /* v152: phone only, no name gate (the name gate could never fire:
+      Church profile name IS 'AirPreaching Church'). Phone candidates
+      include the login email, which carries the phone for phone/PIN
+      accounts (p256774520970@phone.airpreaching.com). */
+   var cands152=[(window.profile&&(window.profile.phone||window.profile.phone_number)),(window.me&&window.me.user_metadata&&(window.me.user_metadata.phone||window.me.user_metadata.phone_number)),(window.me&&window.me.phone),(window.me&&window.me.email)];
+   for(var i152=0;i152<cands152.length;i152++){
+    var ph149=normPhone(cands152[i152]);
+    if(ph149==='256774520970'||ph149==='256774520980'){
+     if(c.kind==='pastor'&&apNormName(c.title).replace(/^pastor /,'')==='allan mawerere')return true;
+     if(c.kind==='church'&&apNormName(c.title)==='airpreaching church')return true;
+    }
    }
   }catch(e){}
   if(c.kind==='church'){
@@ -10677,7 +10684,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v151';
+window.__AP_VERSION='v152';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -21541,9 +21548,27 @@ function pastorChat(c){
   return true;
  return bannerShown();
 }
+/* v152: Allan's linked owner is exempt from the category gate — his
+   Church account messaging his own Pastor channel is not a member
+   writing to a pastor. Phone only, never a name. */
+function ap152LinkedOwnerConv(c){
+ if(!c||!window.me)return false;
+ var isAllanChan=(c.kind==='pastor'&&apNormName(c.title).replace(/^pastor /,'')==='allan mawerere')||
+  (c.kind==='church'&&apNormName(c.title)==='airpreaching church');
+ if(!isAllanChan)return false;
+ var pr={},md={};
+ try{pr=window.profile||{};md=window.me.user_metadata||{}}catch(e){}
+ var cands=[pr.phone,pr.phone_number,md.phone,md.phone_number,window.me.phone,window.me.email];
+ for(var i=0;i<cands.length;i++){
+  var d=String(cands[i]||'').replace(/\D/g,'');
+  if(d==='256774520970'||d==='256774520980')return true;
+ }
+ return false;
+}
 function gated(){
  var sec=document.getElementById('s-churchchat');
  var c=conv();
+ if(c&&ap152LinkedOwnerConv(c))return false;
  return !!(c&&sec&&sec.classList.contains('active')&&pastorChat(c)&&
   !iAmPastor()&&!chosen[c.id]);
 }
@@ -23634,13 +23659,23 @@ function renderFeed(){
  /* v135 pinned welcome: derived from the posts, so it is covered by
     the sig above and never re-renders on its own. */
  S.welcomePost=S.posts.some(function(p){return p.meta.pinned})?null:welcomePost();
+ /* v152: apply the owner-bar toggle BEFORE the sig early-return, so
+    a stale FOLLOW bar can never persist at settle when the owner
+    flag was decided after the first render. */
+ var own=isOwnerChannel();
+ (function(){
+  var f0=$('ap84Follow'),w0=$('ap84Write'),n0=$('ap84Notify'),act0=$('ap84Actions');
+  if(!act0)return;
+  act0.classList.toggle('ap134-owner',own);
+  if(own){if(f0)f0.style.display='none';if(n0)n0.style.display='none';if(w0)w0.style.display='none';}
+  else{if(w0)w0.style.display='';if(f0)f0.style.display='';if(n0)n0.style.display='';}
+ })();
  var box0=$('ap84Posts');
  if(box0&&box0.__ap116sig===sig&&box0.querySelector('.ap84-post:not(.ap92-post):not(.ap94-post),.ap84-empty'))return; /* v118 */
  if(box0)box0.__ap116sig=sig;
  /* v134 owner bar: never ask the owner/admin to follow or write to
     their own channel. Follow + bell hidden, Write becomes Manage,
     Publish forced on, subtitle marks it as your channel. */
- var own=isOwnerChannel();
  var sub=(S.type==='church'?'Official church channel':'Pastor channel')+
   ' • '+S.followers+' follower'+(S.followers===1?'':'s')+(own?' • Your channel':'');
  if($('ap84Sub').textContent!==sub)$('ap84Sub').textContent=sub;
@@ -24029,6 +24064,7 @@ function tick(){
     the composer / FOLLOW bar corrects itself without a reload. */
  if(S.type&&S.mode==='channel'){
   var ownNow=isOwnerChannel();
+  window.__ap152dbg={own:ownNow,key:S.key,email:(window.me&&window.me.email)||'',phone:(window.profile&&window.profile.phone)||''};
   if(window.__ap151Owner!==ownNow){window.__ap151Owner=ownNow;renderFeed();}
  }
  var key=type+':'+norm(c.title);

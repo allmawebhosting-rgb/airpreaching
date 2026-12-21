@@ -10706,7 +10706,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v161';
+window.__AP_VERSION='v162';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23387,12 +23387,13 @@ function ensureEls(){
   act.innerHTML='<button type="button" id="ap84Follow">FOLLOW</button>'+
    '<button type="button" id="ap84Notify" aria-label="Notification preferences">🔔</button>'+
    '<button type="button" id="ap84Write">WRITE TO PASTOR</button>'+
-   '<div id="ap84OwnerBar"><button type="button" class="ap84-cbtn" id="ap84Attach" aria-label="Attach a photo, video or document">＋</button>'+
+   '<div id="ap84OwnerBar"><span class="ap84-pill"><button type="button" class="ap84-cbtn" id="ap84Attach" aria-label="Attach a photo, video or document">＋</button>'+
    '<input id="ap84OwnerInput" placeholder="Write a message…" aria-label="Write a message to publish" autocomplete="off">'+
    '<button type="button" class="ap84-cbtn" id="ap84Emoji" aria-label="Add emoji">😊</button>'+
-   '<button type="button" class="ap84-cbtn" id="ap84Video" aria-label="Record a video note">🎥</button>'+
-   '<button type="button" class="ap84-cbtn" id="ap84Mic" aria-label="Record a voice message">🎤</button>'+
+   '<button type="button" class="ap84-cbtn" id="ap84Clip" aria-label="Attach a file">📎</button>'+
+   '<button type="button" class="ap84-cbtn" id="ap84Video" aria-label="Record a video note">🎥</button></span>'+
    '<span id="ap84RecTime" role="status" aria-live="polite"></span>'+
+   '<button type="button" class="ap84-cbtn" id="ap84Mic" aria-label="Record a voice message">🎤</button>'+
    '<button type="button" id="ap84OwnerSend" aria-label="Publish message">➤</button></div>'+
    '<input type="file" id="ap84FilePhoto" accept="image/*" hidden>'+
    '<input type="file" id="ap84FileVideo" accept="video/*" capture="user" hidden>'+
@@ -23435,6 +23436,7 @@ function ensureEls(){
    '<button type="button" class="ap84-field" data-ap84att="sticker" style="cursor:pointer;text-align:left">😊 Sticker</button>'+
    '<button type="button" class="ap84-cancel" data-ap84att="close">Cancel</button>')}
   var oa=$('ap84Attach');if(oa)oa.addEventListener('click',ownerAttachSheet);
+  var oc=$('ap84Clip');if(oc)oc.addEventListener('click',ownerAttachSheet);
   var oe=$('ap84Emoji');if(oe)oe.addEventListener('click',function(){
    openSheet('<h3>Emoji</h3><div class="emojigrid">'+
     ['🙏','❤️','👍','🔥','✨','😊','🎉','🕊️','✝️','📖','🎶','👏'].map(function(em){
@@ -29979,15 +29981,21 @@ window.__ap132={openMyChannel:openMyChannel};
    post is never hidden under the bar. Header, Go Live-first menu,
    sticky menu and MANAGE-in-Settings are untouched. */
 #s-churchchat.ap84-channel #ap84Actions.ap134-owner{background:#F7F3EA;border-top:1px solid #E9E4D2;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:auto}
-#ap84OwnerBar{display:none;flex:1;gap:0;align-items:center;min-width:0;background:#FFFDF4;border:1px solid #EDE8D6;border-radius:999px;padding:4px 6px;box-shadow:0 8px 22px rgba(70,90,60,.16)}
+/* v162 Allan: Church and Pastor channel composer = same UI as the
+   normal chat composer in his screenshot — white pill (+, message,
+   emoji, paperclip, video camera) with the green mic circle outside
+   it on the right; mic swaps to the green send arrow when typing. */
+#ap84OwnerBar{display:none;flex:1;gap:8px;align-items:center;min-width:0;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
 #s-churchchat.ap84-channel #ap84Actions.ap134-owner #ap84OwnerBar{display:flex}
+#ap84OwnerBar .ap84-pill{flex:1;display:flex;align-items:center;min-width:0;background:#FFFDF4;border:1px solid #EDE8D6;border-radius:999px;padding:4px 6px;box-shadow:0 8px 22px rgba(70,90,60,.16)}
 #ap84OwnerBar input{flex:1;min-width:0;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;padding:10px 8px;font:500 15px inherit;color:#14261B}
 #ap84OwnerBar input:focus{outline:none}
 #ap84OwnerBar .ap84-cbtn{flex:0 0 38px!important;width:38px;height:38px;min-height:38px;border-radius:50%!important;border:0;background:transparent!important;color:#14532D;font-size:20px;padding:0!important;box-shadow:none!important;display:inline-flex;align-items:center;justify-content:center}
-#ap84OwnerBar #ap84Video{display:none!important}
+#ap84OwnerBar #ap84Mic{flex:0 0 46px!important;width:46px;height:46px;min-height:46px;background:linear-gradient(135deg,#0E7A3E,#14532D)!important;color:#fff;box-shadow:0 8px 20px rgba(20,83,45,.35)!important}
+#ap84OwnerBar #ap84Mic.rec{background:#C62828!important}
 #ap84OwnerBar #ap84RecTime{display:none;font-size:12px;font-weight:800;color:#C62828;white-space:nowrap;flex:0 0 auto}
 #ap84OwnerBar #ap84RecTime.show{display:inline}
-#ap84OwnerBar #ap84OwnerSend{flex:0 0 40px!important;width:40px;height:40px;min-height:40px;border-radius:50%!important;border:0;background:linear-gradient(135deg,#0E7A3E,#14532D)!important;color:#fff;font-size:17px;padding:0!important;display:none}
+#ap84OwnerBar #ap84OwnerSend{flex:0 0 46px!important;width:46px;height:46px;min-height:46px;border-radius:50%!important;border:0;background:linear-gradient(135deg,#0E7A3E,#14532D)!important;color:#fff;font-size:17px;padding:0!important;display:none}
 #ap84OwnerBar.has-text #ap84OwnerSend{display:inline-flex}
 #ap84OwnerBar.has-text #ap84Mic{display:none}
 #s-churchchat.ap84-channel #ap84Feed{padding-bottom:150px}

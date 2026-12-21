@@ -4565,9 +4565,16 @@ updateBadges();updateChatBadge();
     var act=document.querySelector('.screen.active');
     var id=act?act.id.replace('s-',''):'chats';
     var btns=document.querySelectorAll('.desknav [data-nav]');
+    /* v169: on a channel feed no main tab is highlighted (the old
+       rule forced Chats on for every churchchat screen, so back
+       from a thread/inbox left Chats lit over the feed). Normal
+       chats still light Chats. */
+    var onChannelFeed=id==='churchchat'&&act&&
+     act.classList.contains('ap84-channel');
     for(var i=0;i<btns.length;i++){
       var n=btns[i].getAttribute('data-nav');
-      btns[i].classList.toggle('on',n===id||(id==='churchchat'&&n==='chats')||(id==='discover'&&n==='groups'));
+      btns[i].classList.toggle('on',!onChannelFeed&&
+       (n===id||(id==='churchchat'&&n==='chats')||(id==='discover'&&n==='groups')));
     }
     var badge=document.querySelector('.bottomnav .navbadge'),db=document.querySelector('.deskbadge');
     if(badge&&db){db.textContent=badge.textContent;db.style.display=badge.style.display;}
@@ -5043,8 +5050,8 @@ async function loadAll(){
   (res[7].data||[]).forEach(function(m){
     if(m.scheduled_at&&new Date(m.scheduled_at)>new Date())return;
     if(m.created_at&&new Date(m.created_at)>new Date(Date.now()+5*60000))return;
-    if(!lastMsgs[m.conversation_id])lastMsgs[m.conversation_id]=m;
-    if(m.sender_profile_id!==me.id&&!m.read_at)
+    if(!m.deleted&&!lastMsgs[m.conversation_id])lastMsgs[m.conversation_id]=m; /* v169: deleted messages never become the Chats preview */
+    if(!m.deleted&&m.sender_profile_id!==me.id&&!m.read_at)
       unreadByConv[m.conversation_id]=(unreadByConv[m.conversation_id]||0)+1;
   });
   chatPrefs={};bookmarkIds={};myPrayed={};channelFollows={};
@@ -5326,8 +5333,8 @@ function chatRowHtml(c){
     var av=church?churchAvatar(church):
       '<span class="avatar" style="background:linear-gradient(145deg,'+esc(c.color||'#2E8B5E')+',#14532D)">'+
       '<span class="clip">'+esc(initials(c.title))+'</span>'+(c.online?'<span class="online-dot"></span>':'')+'</span>';
-    var preview=last?((last.author?last.author+': ':'')+
-      (last.deleted?'This message was deleted':ap91Preview(last))):
+    if(last&&last.deleted)last=null; /* v169: no deleted-message preview */
+    var preview=last?((last.author?last.author+': ':'')+ap91Preview(last)):
       (c.subtitle||'Start the conversation');
     /* v119: generic subtitle previews ("Official church channel •
        Town" on every row) become that church/pastor's own latest
@@ -9096,8 +9103,8 @@ function scheduleReload(what){
         res[2].data.forEach(function(m){
           if(m.scheduled_at&&new Date(m.scheduled_at)>new Date())return;
           if(m.created_at&&new Date(m.created_at)>new Date(Date.now()+5*60000))return;
-          if(!lastMsgs[m.conversation_id])lastMsgs[m.conversation_id]=m;
-          if(m.sender_profile_id!==me.id&&!m.read_at&&
+          if(!m.deleted&&!lastMsgs[m.conversation_id])lastMsgs[m.conversation_id]=m; /* v169 */
+          if(!m.deleted&&m.sender_profile_id!==me.id&&!m.read_at&&
              (!currentConv||m.conversation_id!==currentConv.id))
             unreadByConv[m.conversation_id]=(unreadByConv[m.conversation_id]||0)+1;
         });
@@ -10707,7 +10714,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v168';
+window.__AP_VERSION='v169';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -20252,7 +20259,8 @@ var FILTERS=[['posts','📝','My Posts'],['all','▦','All Messages'],
  ['guidance','🧭','Spiritual Guidance'],['appointment','📅','Appointments'],
  ['testimony','⭐','Testimonies'],['media','🖼️','Media'],
  ['analytics','📊','Analytics'],['settings','⚙️','Settings']];
-var V={filter:'all',search:'',profiles:{},unread:{},latest:{},enrichKey:'',rec:null};
+var V={filter:'all',search:'',profiles:{},unread:{},latest:{},enrichKey:'',rec:null,
+ threadReqs:[],threadKey:''};
 function D(){return window.__apPastoral&&window.__apPastoral.state}
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){
  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -20296,13 +20304,82 @@ function visibleReqs(){
  var d=D();if(!d)return[];
  var id=meId();
  var mine=d.tab==='mine';
- return d.requests.filter(function(r){
+ var real=d.requests.filter(function(r){
   var m=meta(r);
   if(mine)return String(m.member_id)===id;
   return String(m.pastor_id)===id||String(m.assigned_to)===id||
    (m.sharing==='staff'&&String(m.member_id)!==id)||
    (window.profile&&profile.is_admin);
  });
+ if(mine)return real;
+ /* v169: category-first private messages (channel category sheet)
+    create only a messages row + chat_pref category — no
+    pastoral_request record (only the guided flow creates one), so
+    the inbox showed "Nothing here yet" while the message sat in
+    Chats. Merge those thread messages in as request rows. */
+ var seen={};
+ real.forEach(function(r){
+  seen[String(r.conversation_id)+':'+String(meta(r).member_id)]=1});
+ return real.concat(V.threadReqs.filter(function(r){
+  return !seen[String(r.conversation_id)+':'+String(meta(r).member_id)]}));
+}
+async function loadThreadReqs(){
+ var d=D();if(!d||!window.sb||!window.me)return;
+ var isPastor=(window.profile&&(profile.account_type==='pastor'||
+  profile.account_type==='team'||profile.is_admin))||d.pastors[meId()];
+ if(!isPastor)return;
+ var myName=((window.profile&&(profile.display_name||profile.full_name))||'')
+  .toLowerCase();
+ var convs=(window.conversations||[]).filter(function(c){
+  if(c.kind!=='pastor')return false;
+  var joined=(window.convMembers||[]).some(function(m){
+   return String(m.conversation_id)===String(c.id)&&
+    String(m.profile_id)===meId()&&m.status!=='removed'});
+  return joined||(myName&&String(c.title||'').toLowerCase().indexOf(myName)>-1);
+ });
+ if(!convs.length)return;
+ var key=convs.map(function(c){return c.id+':'+(c.last_message_at||'')}).join(',');
+ if(key===V.threadKey)return;
+ V.threadKey=key;
+ try{
+  var ids=convs.map(function(c){return c.id});
+  var res=await Promise.all([
+   sb.from('messages')
+    .select('id,conversation_id,sender_profile_id,author,body,kind,deleted,read_at,created_at')
+    .in('conversation_id',ids).order('created_at',{ascending:false}).limit(600),
+   sb.from('module_records').select('id,conversation_id,created_by,meta,created_at')
+    .eq('kind','chat_pref').in('conversation_id',ids)
+    .order('created_at',{ascending:false}).limit(600)]);
+  var prefs={};
+  (res[1].data||[]).forEach(function(p){
+   var k=p.conversation_id+':'+p.created_by;
+   if(!prefs[k])prefs[k]=p.meta||{};
+   if(!prefs[p.conversation_id])prefs[p.conversation_id]=p.meta||{};
+  });
+  var groups={};
+  (res[0].data||[]).forEach(function(m){
+   if(m.deleted||String(m.sender_profile_id)===meId())return;
+   var k=m.conversation_id+':'+m.sender_profile_id;
+   var g=groups[k]||(groups[k]={convId:m.conversation_id,
+    memberId:m.sender_profile_id,name:m.author||'Member',
+    first:m.created_at,latest:m.created_at,unread:false});
+   g.first=m.created_at;
+   if(!m.read_at)g.unread=true;
+  });
+  V.threadReqs=Object.keys(groups).map(function(k){
+   var g=groups[k];
+   var pm=prefs[g.convId+':'+g.memberId]||prefs[g.convId]||{};
+   var cat=pm.service_category||pm.channel_category||'general';
+   return{id:'thread:'+g.convId+':'+g.memberId,
+    conversation_id:g.convId,created_at:g.first,
+    status:g.unread?'new':'in_progress',body:'',
+    meta:{pastor_id:meId(),member_id:g.memberId,member_name:g.name,
+     service_key:cat,thread:true}};
+  });
+  V.enrichKey='';
+  var body=document.getElementById('paBody');
+  if(body&&body.querySelector('.ap50-rows'))renderList(true);
+ }catch(e){V.threadKey=''}
 }
 function previewOf(r){
  var lat=r.conversation_id&&V.latest[r.conversation_id];
@@ -20390,6 +20467,7 @@ function rowHtml(r){
 function renderList(keepSearch){
  var body=document.getElementById('paBody');if(!body)return;
  var d=D();if(!d)return;
+ loadThreadReqs();
  var reqs=visibleReqs();
  var title=d.tab==='mine'?'My Requests':'Pastoral Inbox';
  var searchEl=body.querySelector('.ap50-search input');
@@ -20585,7 +20663,9 @@ function apply(){
    var btn=document.querySelector('#paTabs [data-tab="inbox"]');
    if(btn){btn.click();return}}
  }
- if(body.querySelector('.ap50'))return;
+ if(body.querySelector('.ap50')){
+  if(d.tab==='inbox')loadThreadReqs();
+  return}
  if(d.guided||d.profileId||d.action)return;
  if(d.detailId){renderDetail();return}
  if(d.tab==='inbox'||d.tab==='mine')renderList(false);
@@ -20641,7 +20721,25 @@ document.addEventListener('click',async function(e){
     else if(window.AP)AP.toast('Settings unavailable');
    }else{V.filter=f;renderList(true)}}
   else if(act==='viewall'){V.filter='all';V.search='';renderList(false)}
-  else if(act==='open'){window.__apPastoral.openDetail(el.getAttribute('data-id'))}
+  else if(act==='open'){
+   var oid=el.getAttribute('data-id');
+   if(oid&&oid.indexOf('thread:')===0){
+    /* v169: category-first thread row opens the private thread
+       itself (same route as the church inbox), back returns to
+       the channel feed. */
+    var convId=oid.split(':')[1];
+    if(window.__ap84Channel&&__ap84Channel.openPrivate)
+     __ap84Channel.openPrivate(convId);
+    var row=document.querySelector('#chatList [data-conv-id="'+convId+'"]');
+    if(row)row.click();
+    else if(window.AP)AP.openChat('Pastor|Pastoral care • Private|pastor');
+    setTimeout(function(){
+     if(window.__ap84Channel&&window.currentConv&&
+        String(currentConv.id)===String(convId))
+      __ap84Channel.openPrivate(convId);
+    },900);
+   }else window.__apPastoral.openDetail(oid);
+  }
   else if(act==='change'){
    var cats=document.getElementById('ap50Cats');
    if(cats)cats.scrollIntoView({behavior:'smooth',block:'center'});

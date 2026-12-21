@@ -425,7 +425,7 @@ html.ap112-reveal .screen.active{animation:ap112fade .45s ease both}
   --green:#14532D;--green-soft:#E3EFE4;--bubble-me:#DCEBDB;--red:#E5484D;--blue:#14532D;
 }
 html,body{margin:0;padding:0}
-body{font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--forest);min-height:100dvh}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,Manrope,sans-serif;color:var(--ink);background:var(--forest);min-height:100dvh}
 button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
 input,select,textarea{font-family:inherit;font-size:16px}
 img{display:block;max-width:100%}
@@ -2025,6 +2025,123 @@ audio{width:220px;height:36px}
 #s-livefeed .frail{top:auto;bottom:104px;right:8px}
 .feed-golive{top:auto;bottom:calc(104px + 6*76px);right:8px}
 .feed-golive{top:auto;bottom:calc(104px + 5*78px);right:8px;width:56px;height:56px;min-height:56px;border-radius:50%;padding:0;flex-direction:column;gap:1px;font-size:10.5px}
+
+/* ===== v172 Telegram UI + fonts — EVERYWHERE (mobile only) =====
+   System font, bold names, grey previews/times, clean white rows,
+   hairline dividers, grey search pills, floating pill bottom nav.
+   Green/gold AirPreaching accents kept; Telegram blue never used.
+   Live keeps its dark stage (spec); only its type is restyled. */
+@media(max-width:1023px){
+  :root{--muted:#8E8E93;--line:#E9E9EA;--bg:#FFFFFF;--bg2:#FFFFFF;--surface:#FFFFFF;--soft:#F2F2F7}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",Roboto,Manrope,sans-serif}
+  .screen{background:#FFFFFF}
+  /* every screen: room for the floating pill so the last row is never covered */
+  .screen .scroll{padding-bottom:150px!important}
+  .pad{padding-bottom:150px}
+  /* --- Chats header: Telegram top row --- */
+  #s-chats .apphead.cleanhead{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border-bottom:1px solid #E9E9EA;box-shadow:none;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px}
+  .tg-edit{background:#FFFFFF;border:1px solid #E9E9EA;color:#14532D;font-weight:700;font-size:15px;padding:8px 17px;min-height:38px;border-radius:999px}
+  .tg-edit[aria-pressed="true"]{background:#14532D;border-color:#14532D;color:#fff}
+  .tg-title{font-size:21px;font-weight:800;letter-spacing:-.3px;color:#000}
+  .tg-logo{width:30px;height:30px}
+  .tg-plus{width:40px;height:40px;border-radius:50%;background:#FFFFFF;border:1px solid #E9E9EA;color:#14532D;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .tg-plus .ic{width:22px;height:22px}
+  .tg-compose{width:40px;height:40px;background:#D9B45E;color:#2C2107;box-shadow:0 4px 12px rgba(217,180,94,.45)}
+  .tg-compose .ic{width:20px;height:20px}
+  /* --- grey search pill everywhere --- */
+  #s-chats .tg-search,.searchbar{background:#EFEFF0!important;border:0!important;border-radius:10px!important;box-shadow:none!important;margin-top:10px}
+  #s-chats .tg-search input,.searchbar input{padding:9px 0;font-size:16px;text-align:center;color:#000}
+  #s-chats .tg-search input:focus,.searchbar input:focus{text-align:left}
+  #s-chats .tg-search input::placeholder,.searchbar input::placeholder{color:#8E8E93}
+  .searchbar .ic{color:#8E8E93}
+  /* --- chat rows: Telegram proportions --- */
+  #chatList .chatrow{gap:13px;padding:11px 16px}
+  #chatList .chatrow .avatar{width:60px;height:60px;font-size:20px}
+  #chatList .chatrow b{font-size:17px;font-weight:700;color:#000;letter-spacing:-.2px}
+  #chatList .chatrow p{font-size:15px;line-height:1.35;color:#8E8E93;margin-top:2px}
+  #chatList .chatrow p.unread-text{color:#000;font-weight:600}
+  #chatList .chatrow .meta time{font-size:13px;color:#8E8E93}
+  #chatList .chatrow .meta time.hot{color:#14532D}
+  #chatList .chatrow::after{left:92px;border-bottom:1px solid #E9E9EA}
+  .chatrow{color:#000}
+  .chatrow p{color:#8E8E93}
+  .chatrow .meta time{color:#8E8E93}
+  .unread{min-width:21px;height:21px;font-size:12px;font-weight:700;padding:0 6px;background:#14532D}
+  .chatrow.muted .unread{background:#C7C7CC;color:#fff}
+  .muted-ic{color:#8E8E93}
+  /* section heads + follow rows: same row type */
+  .ap135-chhead{padding:16px 16px 4px}
+  .ap135-chhead b{font-size:17px;font-weight:800;color:#000}
+  .ap135-chhead span{font-size:13px;color:#8E8E93}
+  .ap106-head b{font-size:17px;font-weight:800;color:#000}
+  .ap106-head span{font-size:13px;color:#8E8E93}
+  .listrow{gap:13px;padding:12px 16px;border-bottom:1px solid #E9E9EA;color:#000}
+  .listrow .avatar{width:56px;height:56px}
+  .listrow b{font-size:17px;font-weight:700;color:#000}
+  .listrow small{font-size:14px;color:#8E8E93;line-height:1.35}
+  .listrow .followbtn,.joinbtn{font-size:14px;font-weight:700}
+  /* --- floating pill bottom menu (Telegram style, AirPreaching items) --- */
+  .bottomnav{left:10px;right:10px;bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 12px + var(--bottom-padding,0px)));border-radius:30px;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 12px 32px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.08);padding:8px 10px}
+  .bottomnav>button{color:#8E8E93;font-size:11px;font-weight:600;border-radius:22px;padding:8px 2px 6px;min-height:52px}
+  .bottomnav>button.on{background:rgba(20,83,45,.09);color:#14532D}
+  .bottomnav>button.on .ic{color:#14532D}
+  .bottomnav .navbadge{border:2px solid #fff;background:#E5484D}
+  .bottomnav .plus{width:58px;height:58px;margin:-30px 8px 0;background:#D9B45E;color:#2C2107;box-shadow:0 12px 26px rgba(217,180,94,.5),0 0 0 5px #fff}
+  /* --- private thread: Telegram bubbles + composer --- */
+  .chatbg{background:#FFFFFF}
+  #s-churchchat .chathead{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:1px solid #E9E9EA}
+  #s-churchchat .chathead .who b{font-size:17px;font-weight:700;color:#000}
+  #s-churchchat .chathead .who small{font-size:13px;color:#8E8E93}
+  .bubble{background:#FFFFFF;border:1px solid #E9E9EA;color:#000;font-size:16px;line-height:1.45;border-radius:18px 18px 18px 6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .bubble.me{background:#DCEBDB;border-color:#DCEBDB;color:#000;border-radius:18px 18px 6px 18px}
+  .bubble .who{color:#14532D;font-size:13px;font-weight:700}
+  .bubble .tm{color:#8E8E93;font-size:11px}
+  .bubble.me .tm{color:#6E7268}
+  .daychip span{background:#F2F2F7;color:#8E8E93;font-size:12px;font-weight:700}
+  .composer{background:#FFFFFF;border-top:1px solid #E9E9EA}
+  .composer .field{background:#F2F2F7;border:0;border-radius:22px}
+  .composer input{color:#000;font-size:16px}
+  .composer input::placeholder{color:#8E8E93}
+  .micbtn{background:#14532D;border-color:#14532D;color:#fff}
+  .sendbtn{background:#14532D;color:#fff}
+  /* --- channel feed: same type, hairlines --- */
+  .ch-toprow b,.ch-name{font-size:17px;font-weight:700}
+  .postcard,.post{background:#FFFFFF;border-bottom:1px solid #E9E9EA}
+  /* --- headings, menus, sheets, forms: Telegram type --- */
+  h1{font-size:22px;font-weight:800;letter-spacing:-.3px;color:#000}
+  h2{font-size:20px;font-weight:800;color:#000}
+  h3{font-size:17px;font-weight:700;color:#000}
+  .apphead .title{font-size:21px;font-weight:800;color:#000}
+  .menu{background:#FFFFFF;border:1px solid #E9E9EA}
+  .menu button{font-size:16px;color:#000;border-bottom:1px solid #E9E9EA;padding:15px 16px}
+  .menu button small{color:#8E8E93}
+  .sheet{background:#FFFFFF;color:#000;border-radius:22px 22px 0 0}
+  .sheet h3{font-size:17px;font-weight:700;color:#000}
+  .sheet button.item{font-size:16px;color:#000;border-bottom:1px solid #E9E9EA}
+  .sheet button.item small{color:#8E8E93}
+  .finput{background:#FFFFFF;border:1.5px solid #E9E9EA;border-radius:12px;color:#000;font-size:16px}
+  .finput::placeholder{color:#8E8E93}
+  .tabs,.seg{background:#F2F2F7;border:0}
+  .tabs button,.seg button{font-size:13px;font-weight:700;color:#8E8E93}
+  .tabs button.on,.seg button.on{background:#14532D;color:#fff}
+  .filtertabs button{font-size:13px;font-weight:700;color:#8E8E93;border-color:#E9E9EA}
+  .filtertabs button.on{background:#14532D;border-color:#14532D;color:#fff}
+  .prayitem{border-bottom:1px solid #E9E9EA}
+  .prayitem time{color:#8E8E93;font-size:13px}
+  .profiletop h2,.profiletop h3{font-size:20px;font-weight:800;color:#000}
+  .profiletop p{color:#8E8E93}
+  .statrow{background:#FFFFFF;border:1px solid #E9E9EA}
+  .statrow small{color:#8E8E93}
+  .statrow b{font-size:17px;font-weight:800;color:#000}
+  .onb h1,.onb h2,.acct h1,.acct h2{font-size:26px;font-weight:800;letter-spacing:-.4px;color:#000}
+  .onb .lead,.acct .lead{font-size:16px;line-height:1.5;color:#8E8E93}
+  .choice small,.togglerow small{color:#8E8E93}
+  .note{font-size:14px}
+  /* Live: keep dark stage; type only */
+  #s-livefeed .livechat p,#s-livefeed .livechat b{font-size:15px}
+  #s-livefeed .livechat small{color:#8E8E93}
+}
+
 </style>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -2144,6 +2261,7 @@ audio{width:220px;height:36px}
       <button class="tg-edit" id="editChatsBtn" aria-pressed="false">Edit</button>
       <span class="tg-titlewrap"><span class="tg-logo"><svg aria-hidden="true"><use href="#dove"/></svg></span><h1 class="tg-title">Chats</h1></span>
       <span class="tg-actions">
+        <button class="tg-plus" id="tgPlusBtn" aria-label="Quick actions"><svg class="ic"><use href="#i-plus"/></svg></button>
         <button class="tg-compose" id="composeBtn" aria-label="New message"><svg class="ic"><use href="#i-compose"/></svg></button>
       </span>
     </div>
@@ -4586,6 +4704,10 @@ updateBadges();updateChatBadge();
     if(ha&&ca){ca.innerHTML=ha.innerHTML;ca.style.background=ha.style.background;}
   }
   document.getElementById('deskCreate').addEventListener('click',function(){
+    document.getElementById('sheetWrap').classList.add('show');
+  });
+  var tgPlus=document.getElementById('tgPlusBtn');
+  if(tgPlus)tgPlus.addEventListener('click',function(){
     document.getElementById('sheetWrap').classList.add('show');
   });
   function toggleCtx(){
@@ -10717,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v171';
+window.__AP_VERSION='v172';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 

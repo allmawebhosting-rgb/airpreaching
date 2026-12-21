@@ -5636,6 +5636,14 @@ async function openConversation(el,spec){
    }
    window.__ap84Channel.setMode('channel');
    window.__ap84Channel.reload();
+   /* v155: if a previous loadChannel was still running, the reload
+      above returned early (S.loading) and the old feed stayed —
+      retry once so feed-to-feed switching always lands. */
+   setTimeout(function(){
+    if(window.__ap84Channel&&window.__ap84Channel.state&&
+       String(window.__ap84Channel.state.convId||'')===String(conv.id)&&
+       window.__ap84Channel.state.mode==='channel')window.__ap84Channel.reload();
+   },700);
   }
   afterPaint(function(){refreshConversation(conv,mp);});
 }
@@ -10698,7 +10706,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v154';
+window.__AP_VERSION='v155';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -24090,6 +24098,15 @@ function tick(){
  if(S.type&&S.mode==='channel'){
   var ownNow=isOwnerChannel();
   window.__ap152dbg={own:ownNow,key:S.key,email:(window.me&&window.me.email)||'',phone:(window.profile&&window.profile.phone)||''};
+  /* v155 TEMPORARY: persistent on-page diagnostic (remove once
+     owner is proven live) — chatHeadSub gets overwritten by
+     refreshConversation, so write the decision into a fixed div
+     that page text can always read. */
+  try{
+   var d155=document.getElementById('ap155dbg');
+   if(!d155){d155=document.createElement('div');d155.id='ap155dbg';d155.style.cssText='position:fixed;left:8px;top:8px;z-index:99999;background:#fff;color:#000;font-size:11px;padding:4px 6px;border:1px solid #000;max-width:92vw;white-space:pre-wrap';document.body.appendChild(d155);}
+   d155.textContent='DBG155 own='+ownNow+' key='+S.key+' name='+S.name+' me.email='+(window.me&&window.me.email||'')+' me.phone='+(window.me&&window.me.phone||'')+' prof.phone='+(window.profile&&window.profile.phone||'')+' prof.email='+(window.profile&&window.profile.email||'')+' prof.id='+(window.profile&&window.profile.id||'')+' me.id='+(window.me&&window.me.id||'')+' canPub='+canPublish()+' linked='+ap149LinkedOwner();
+  }catch(e){}
   if(window.__ap151Owner!==ownNow){window.__ap151Owner=ownNow;renderFeed();}
  }
  var key=type+':'+norm(c.title);

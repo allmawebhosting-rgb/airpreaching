@@ -10839,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v178';
+window.__AP_VERSION='v179';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23988,16 +23988,21 @@ function renderFeed(){
  /* v116 flicker inside channel: identical feed re-render repainted
     posts and reset Follow/Write to plain text (ap87 then re-added
     icons = blink). Skip identical; only relabel on real change. */
+ /* v178b: the welcome post is NOT in S.posts (it lives in
+    S.welcomePost), so its reactions/votes never entered the sig and
+    tapping ❤️ on the pinned welcome post still looked dead even
+    after the v178 fix. Include it in the summary lists. */
+ var sigPosts=S.welcomePost?[S.welcomePost].concat(S.posts):S.posts;
  var sig=S.key+'|'+S.followers+'|'+(!!S.follow)+'|'+isOwnerChannel()+'|'+S.posts.map(function(p){return p.id+':'+(p.body||'').length}).join(',')+
   /* v178: the sig above covered posts/follows only, so tapping a
      reaction, voting or commenting updated S.reactions/S.votes but
      renderFeed early-returned and the tap looked dead — the count
      never painted. Include per-post reaction/vote summaries,
      comment counts and view counts so those taps re-render. */
-  '|R:'+S.posts.map(function(p){var a=S.reactions[p.id]||[],c={};a.forEach(function(r){var e=r.body||'';c[e]=(c[e]||0)+1});return p.id+':'+JSON.stringify(c)}).join(',')+
-  '|V:'+S.posts.map(function(p){var a=S.votes[p.id]||[],c={};a.forEach(function(r){var e=r.body||'';c[e]=(c[e]||0)+1});return p.id+':'+JSON.stringify(c)}).join(',')+
-  '|C:'+S.posts.map(function(p){return p.id+':'+((S.comments[p.id]||[]).length)}).join(',')+
-  '|W:'+S.posts.map(function(p){return p.id+':'+(S.views[p.id]||0)}).join(',');
+  '|R:'+sigPosts.map(function(p){var a=S.reactions[p.id]||[],c={};a.forEach(function(r){var e=r.body||'';c[e]=(c[e]||0)+1});return p.id+':'+JSON.stringify(c)}).join(',')+
+  '|V:'+sigPosts.map(function(p){var a=S.votes[p.id]||[],c={};a.forEach(function(r){var e=r.body||'';c[e]=(c[e]||0)+1});return p.id+':'+JSON.stringify(c)}).join(',')+
+  '|C:'+sigPosts.map(function(p){return p.id+':'+((S.comments[p.id]||[]).length)}).join(',')+
+  '|W:'+sigPosts.map(function(p){return p.id+':'+(S.views[p.id]||0)}).join(',');
  /* v135 pinned welcome: derived from the posts, so it is covered by
     the sig above and never re-renders on its own. */
  S.welcomePost=S.posts.some(function(p){return p.meta.pinned})?null:welcomePost();

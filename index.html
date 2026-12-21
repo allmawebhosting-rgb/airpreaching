@@ -10707,7 +10707,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v164';
+window.__AP_VERSION='v165';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23197,6 +23197,9 @@ function ap143ClickFilter(sel,delay){
 }
 async function onChannelChip(key){
  S.ap143Active=key;renderChannelChips();
+ /* v165: remember the channel a sub-screen was opened from, so
+    its back arrow returns here instead of closing to Chats. */
+ S.returnToChannel=(key==='posts'||key==='announcements')?null:S.convId;
  var feed=$('ap84Feed');
  if(S.type==='pastor'){
   if(key==='posts'){if(feed)feed.scrollTop=0;renderFeed();return}
@@ -24156,6 +24159,24 @@ document.addEventListener('click',function(e){
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   setMode('channel');loadChannel();
  }
+},true);
+/* v165 Allan: opening messages from inside a channel, then tapping
+   back, closed the channel completely on his phone. The Pastoral
+   Care / Church Account screens hardcode back -> AP.show('chats');
+   desktop hid it because the channel stays visible beside Chats.
+   When that screen was opened from a channel menu chip, back now
+   returns to that channel's feed. Opened from Profile (no chip),
+   back keeps going to Chats as before. */
+document.addEventListener('click',function(e){
+ if(!e.target.closest)return;
+ if(e.target.closest('[data-nav],[data-open-chat]')){S.returnToChannel=null;return}
+ var back=e.target.closest('[data-pa="back"],[data-ca="back"]');
+ if(!back||!S.returnToChannel||!S.type)return;
+ if(String(S.returnToChannel)!==String(S.convId))return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ S.returnToChannel=null;
+ if(window.AP)AP.show('churchchat');
+ setMode('channel');loadChannel();
 },true);
 /* v140 submit guard: even in the load race before the hold lands,
    nothing can be sent into a channel conversation outside private

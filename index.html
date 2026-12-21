@@ -5623,6 +5623,17 @@ async function openConversation(el,spec){
   var mp=ensureMember(conv);
   memberReady=mp;
   paintChat(conv);
+  /* v153: paintChat opens the thread screen; a channel-row tap must
+     end on the FEED, not the thread. Force channel mode after the
+     paint when this open was a channel row (not an inbox reply). */
+  if(window.__ap84Channel&&window.__ap84Channel.state&&
+     (conv.kind==='pastor'||conv.kind==='church')&&
+     String(window.__ap84Channel.state.pendingPrivate||'')!==String(conv.id)){
+   var st153=window.__ap84Channel.state;
+   if(!st153.type){st153.type=conv.kind;st153.key=conv.kind+':'+String(conv.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();st153.name=conv.title;st153.convId=conv.id;}
+   window.__ap84Channel.setMode('channel');
+   window.__ap84Channel.reload();
+  }
   afterPaint(function(){refreshConversation(conv,mp);});
 }
 /* Everything a chat open needs beyond the first paint, run once the
@@ -10684,7 +10695,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v152';
+window.__AP_VERSION='v153';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23678,6 +23689,12 @@ function renderFeed(){
     Publish forced on, subtitle marks it as your channel. */
  var sub=(S.type==='church'?'Official church channel':'Pastor channel')+
   ' • '+S.followers+' follower'+(S.followers===1?'':'s')+(own?' • Your channel':'');
+ /* v153 TEMPORARY diagnostic (remove once owner is proven live):
+    when the owner bar is not showing, print the identity the app
+    actually sees, so the next check reads it from the page text. */
+ if(!own){
+  try{sub+=' [dbg own=0 email='+(window.me&&window.me.email||'')+' phone='+(window.profile&&window.profile.phone||'')+' type='+S.type+' name='+S.name+']';}catch(e){}
+ }
  if($('ap84Sub').textContent!==sub)$('ap84Sub').textContent=sub;
  $('ap84Publish').classList.toggle('show',own||canPublish());
  var f=$('ap84Follow'),w=$('ap84Write'),n=$('ap84Notify');

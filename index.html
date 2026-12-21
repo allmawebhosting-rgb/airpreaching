@@ -10839,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v179';
+window.__AP_VERSION='v180';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -24286,35 +24286,53 @@ async function publishChannelMedia(file,bodyText){
 }
 
 function openPublish(post){
- /* v176: publishing is owner/admin only — never open the publish
-    sheet on a channel merely followed, even if a stale button is
-    tapped before the feed re-renders. */
+ /* v180 Allan (voice 2026-12-22): "Make it more easier" — the old
+    sheet was a full form (type, title, poll field, file picker,
+    schedule, pin, comments). Telegram-simple now: one big message
+    box + one row of small icons (photo, video, voice, poll, more).
+    Type/title stay as hidden inputs so publish() and editing keep
+    working unchanged; poll options and schedule/pin/comments are
+    hidden until their icon is tapped. Sheet fits one phone screen. */
  if(!(isOwnerChannel()||canPublish())){toast('Only the channel owner can publish here');return}
  S.editing=post||null;S.voiceBlob=null;
  var m=post?post.meta:{};
+ var isPoll=m.post_type==='poll';
  openSheet('<h3>'+(post?'Edit publication':'Publish to channel')+'</h3>'+
-  '<p>Followers will see this in the '+esc(S.name)+' channel feed. Private messages stay separate.'+
-  (S.type==='pastor'?' Live services are hosted by the verified Church Account — publish the announcement here.':'')+'</p>'+
-  '<select class="ap84-field" id="ap84Type">'+TYPES.map(function(t){
-   return '<option value="'+t[0]+'"'+(m.post_type===t[0]?' selected':'')+'>'+t[1]+'</option>'}).join('')+'</select>'+
-  '<input class="ap84-field" id="ap84Title" placeholder="Title (optional)" value="'+esc(post?post.title:'')+'">'+
-  '<textarea class="ap84-field" id="ap84Body" placeholder="Write your message, devotional, teaching or announcement...">'+esc(post?post.body:'')+'</textarea>'+
-  '<input class="ap84-field" id="ap84Poll" placeholder="Poll options, separated by | (for polls)" value="'+esc(m.poll_options?m.poll_options.join(' | '):'')+'">'+
-  '<label style="font-size:13px;font-weight:800;color:#5B6B5E">Photo, video or voice file</label>'+
-  '<input class="ap84-field" type="file" id="ap84File" accept="image/*,video/*,audio/*">'+
-  '<button type="button" class="ap84-field" id="ap84Record" style="cursor:pointer;font-weight:800;color:#0B6B3A">🎤 Record voice message</button>'+
-  '<div class="ap84-row"><label style="font-size:13px;font-weight:800;color:#5B6B5E">Schedule (optional)<input class="ap84-field" type="datetime-local" id="ap84When" value="'+
-   esc(m.scheduled_at?String(m.scheduled_at).slice(0,16):'')+'"></label></div>'+
-  '<label class="ap84-check"><input type="checkbox" id="ap84Pin" '+(m.pinned?'checked':'')+'> Pin this post</label>'+
-  '<label class="ap84-check"><input type="checkbox" id="ap84CommentsOn" '+(m.comments_enabled===false?'':'checked')+'> Allow comments</label>'+
+  '<p>Followers will see this in the '+esc(S.name)+' channel feed.</p>'+
+  '<input type="hidden" id="ap84Type" value="'+esc(m.post_type||'announcement')+'">'+
+  '<input type="hidden" id="ap84Title" value="'+esc(post?post.title:'')+'">'+
+  '<textarea class="ap84-field" id="ap84Body" placeholder="Write your message…" style="min-height:110px">'+esc(post?post.body:'')+'</textarea>'+
+  '<input class="ap84-field" id="ap84Poll" placeholder="Poll options, separated by |" value="'+esc(m.poll_options?m.poll_options.join(' | '):'')+'" style="'+(isPoll?'':'display:none')+'">'+
+  '<div class="ap84-attachrow">'+
+   '<button type="button" class="ap84-icbtn" id="ap84AddPhoto" aria-label="Add a photo">🖼️</button>'+
+   '<button type="button" class="ap84-icbtn" id="ap84AddVideo" aria-label="Add a video">🎥</button>'+
+   '<button type="button" class="ap84-icbtn" id="ap84Record" aria-label="Record a voice message">🎤</button>'+
+   '<button type="button" class="ap84-icbtn" id="ap84AddPoll" aria-label="Add a poll">🗳️</button>'+
+   '<button type="button" class="ap84-icbtn" id="ap84MoreBtn" aria-label="More options">⋯</button>'+
+  '</div>'+
+  '<div id="ap84FileName" style="font-size:12.5px;color:#0B6B3A;font-weight:700"></div>'+
+  '<div id="ap84RecStatus" style="font-size:12.5px;color:#0B6B3A;font-weight:700"></div>'+
+  '<input type="file" id="ap84File" accept="image/*,video/*,audio/*" hidden>'+
+  '<div id="ap84More" style="display:none">'+
+   '<label style="font-size:13px;font-weight:800;color:#5B6B5E">Schedule (optional)<input class="ap84-field" type="datetime-local" id="ap84When" value="'+
+   esc(m.scheduled_at?String(m.scheduled_at).slice(0,16):'')+'"></label>'+
+   '<div class="ap84-row"><label class="ap84-check"><input type="checkbox" id="ap84Pin" '+(m.pinned?'checked':'')+'> Pin this post</label>'+
+   '<label class="ap84-check"><input type="checkbox" id="ap84CommentsOn" '+(m.comments_enabled===false?'':'checked')+'> Allow comments</label></div>'+
+  '</div>'+
   '<button class="ap84-continue" id="ap84PublishGo">'+(post?'Save changes':'Publish')+'</button>'+
   '<button class="ap84-cancel" id="ap84PublishX">Cancel</button>');
  $('ap84PublishX').addEventListener('click',closeSheet);
  $('ap84Record').addEventListener('click',toggleRecord);
+ $('ap84AddPhoto').addEventListener('click',function(){var f=$('ap84File');if(f){f.accept='image/*';f.click()}});
+ $('ap84AddVideo').addEventListener('click',function(){var f=$('ap84File');if(f){f.accept='video/*';f.click()}});
+ $('ap84File').addEventListener('change',function(){var f=$('ap84File'),n=$('ap84FileName');if(f&&f.files[0]&&n)n.textContent='📎 '+f.files[0].name});
+ $('ap84AddPoll').addEventListener('click',function(){var t=$('ap84Type');if(t)t.value='poll';var p=$('ap84Poll');if(p){p.style.display='';p.focus()}});
+ $('ap84MoreBtn').addEventListener('click',function(){var m2=$('ap84More');if(m2)m2.style.display=(m2.style.display==='none'?'':'none')});
  $('ap84PublishGo').addEventListener('click',publish);
 }
 async function toggleRecord(){
  var btn=$('ap84Record');
+ var st=$('ap84RecStatus');
  if(S.rec&&S.rec.state==='recording'){S.rec.stop();return}
  try{
   var stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -24322,8 +24340,8 @@ async function toggleRecord(){
   S.rec.ondataavailable=function(e){chunks.push(e.data)};
   S.rec.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});
    S.voiceBlob=new Blob(chunks,{type:S.rec.mimeType||'audio/webm'});
-   btn.textContent='✓ Voice recorded — tap Publish'};
-  S.rec.start();btn.textContent='⏹ Stop recording';
+   if(st)st.textContent='✓ Voice recorded — tap Publish';if(btn)btn.classList.add('rec')};
+  S.rec.start();if(st)st.textContent='⏹ Recording… tap 🎤 again to stop';if(btn)btn.classList.add('rec');
  }catch(e){toast('Microphone not available')}
 }
 async function uploadMedia(file){
@@ -24348,11 +24366,16 @@ async function publish(){
   if(upload){mediaUrl=await uploadMedia(upload);
    mediaType=upload.type.indexOf('video')===0?'video':upload.type.indexOf('audio')===0?'audio':'image'}
   var when=$('ap84When').value;
+  /* v180: poll type with no options typed falls back to a plain
+     announcement so the post never renders an empty poll. */
+  var ptype=$('ap84Type').value;
+  var pollOpts=$('ap84Poll').value.split('|').map(function(x){return x.trim()}).filter(Boolean);
+  if(ptype==='poll'&&!pollOpts.length)ptype='announcement';
   var meta={channel_key:S.key,channel_name:S.name,channel_type:S.type,author:S.name,
-   post_type:$('ap84Type').value,media_url:mediaUrl,media_type:mediaType,
+   post_type:ptype,media_url:mediaUrl,media_type:mediaType,
    pinned:$('ap84Pin').checked,comments_enabled:$('ap84CommentsOn').checked,
    scheduled_at:when?new Date(when).toISOString():null,
-   poll_options:$('ap84Poll').value.split('|').map(function(x){return x.trim()}).filter(Boolean)};
+   poll_options:pollOpts};
   if(S.editing){
    var u=await sb.from('module_records').update({title:title,body:body,meta:meta,
     status:meta.scheduled_at&&new Date(meta.scheduled_at)>new Date()?'scheduled':'active'})
@@ -30517,6 +30540,15 @@ window.__ap132={openMyChannel:openMyChannel};
   #ap84Posts .ap84-engage [data-ap84share]{font-size:0!important}
   #ap84Posts .ap84-engage [data-ap84share]::after{content:'↗';font-size:16px!important}
 }
+</style>
+
+<style id="ap180css">
+/* v180 Allan: simple Publish sheet — one message box + one row of
+   small icon buttons (photo, video, voice, poll, more). */
+.ap84-attachrow{display:flex;gap:10px;align-items:center;margin:2px 0 4px}
+.ap84-icbtn{width:46px;height:46px;border-radius:50%;border:1.5px solid #E1E8DF;background:#F3F8F1;font-size:21px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+.ap84-icbtn:active{transform:scale(.94)}
+.ap84-icbtn.rec{background:#C62828;border-color:#C62828}
 </style>
 
 <script id="ap134js">

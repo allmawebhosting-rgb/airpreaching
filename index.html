@@ -10839,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v175';
+window.__AP_VERSION='v176';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23538,9 +23538,15 @@ function canPublishInner(){
   var chan=norm(S.name).replace(/^pastor\s+/,'');
   return !!chan&&(mine===chan||mine==='pastor '+chan)}
  /* church: only an owner/admin with the announce permission publishes
-    (checked against the ap85 permission record for THIS church). */
+    (checked against the ap85 permission record for THIS church).
+    v176: only trust those perms when ap85 has actually loaded THIS
+    channel's church record — a stale load from the previous channel
+    (or a channel with no churches-table row) used to grant announce
+    on churches Allan merely follows. */
  var P=window.__ap85Church;
- return !!(P&&P.perms&&P.perms().indexOf('announce')>-1);
+ if(!(P&&P.state&&P.state.loadedFor===S.key&&P.state.church&&
+  norm(P.state.church.name)===norm(S.name)))return false;
+ return !!(P.perms&&P.perms().indexOf('announce')>-1);
 }
 /* v134 Allan: on his own channel the owner is asked to FOLLOW / WRITE
    TO CHURCH-PASTOR to himself. Owner/admin of this channel gets the
@@ -24195,6 +24201,8 @@ async function toggleNotify(){
    media renders in the feed (image / <video> / voice player). */
 async function insertChannelPost(title,body,mediaUrl,mediaType){
  if(!window.sb||!window.me){toast('Sign in first');return}
+ /* v176: never publish to a channel merely followed. */
+ if(!(isOwnerChannel()||canPublish())){toast('Only the channel owner can publish here');return}
  if(!body&&!mediaUrl){toast('Write something first');return}
  try{
   var meta={channel_key:S.key,channel_name:S.name,channel_type:S.type,author:S.name,
@@ -24228,6 +24236,10 @@ async function publishChannelMedia(file,bodyText){
 }
 
 function openPublish(post){
+ /* v176: publishing is owner/admin only — never open the publish
+    sheet on a channel merely followed, even if a stale button is
+    tapped before the feed re-renders. */
+ if(!(isOwnerChannel()||canPublish())){toast('Only the channel owner can publish here');return}
  S.editing=post||null;S.voiceBlob=null;
  var m=post?post.meta:{};
  openSheet('<h3>'+(post?'Edit publication':'Publish to channel')+'</h3>'+
@@ -24500,6 +24512,11 @@ function verified(c){return !!(c&&(c.verified===true||/verified|approved/i.test(
 function myAdmin(){return C.admins.filter(function(r){return r.status==='active'&&r.meta&&String(r.meta.profile_id)===meId()})[0]||null}
 function isOwner(){return !!(C.church&&String(C.church.owner_profile_id)===meId())}
 function perms(){
+ /* v176: no church record loaded for this channel = no permissions.
+    Guards the stale-state window too: before load() finishes for a
+    newly opened channel, C still holds the previous church's admins,
+    which used to grant announce on a church merely followed. */
+ if(!C.church)return[];
  if(window.profile&&profile.is_admin)return PERMS.map(function(p){return p[0]});
  if(isOwner())return PERMS.map(function(p){return p[0]});
  var a=myAdmin();if(a)return a.meta.perms||ROLES[a.meta.role]||[];
@@ -24538,9 +24555,18 @@ async function load(force){
      show AirPreaching's owner record — Manage opened as 'Church
      owner' for a church Allan merely follows. No match = no church. */
   if(!C.church)C.church=null;
+  /* v176 Allan: following a church that isn't his showed the owner
+     message composer on its channel. Cause: when the channel has no
+     row in the churches table (e.g. Zion Church Mbarara, a to-follow
+     church), C.church is null and the old `!C.church ||` filter let
+     EVERY church_admin/group/event record through — so myAdmin()
+     found Allan's AirPreaching Church admin record (church_id 8,
+     announce perm) and perms() granted Publish on a church he
+     merely follows. No church record = no admin/group/event rows
+     at all; registrations stay keyed by channel_key only. */
   var rows=(r.data||[]).filter(function(x){
    if(x.kind==='channel_event_registration')return s&&x.meta&&x.meta.channel_key===s.key;
-   return !C.church||String(x.church_id)===String(C.church.id)});
+   return !!(C.church&&String(x.church_id)===String(C.church.id))});
   C.admins=rows.filter(function(x){return x.kind==='church_admin'});
   C.groups=rows.filter(function(x){return x.kind==='church_group'});
   C.events=rows.filter(function(x){return x.kind==='church_event'});

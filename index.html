@@ -10706,7 +10706,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v157';
+window.__AP_VERSION='v158';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23737,6 +23737,14 @@ function renderFeed(){
   if(n)n.style.display='';
   var wantW=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
   if(w.textContent.indexOf(wantW)<0)w.textContent=wantW;
+  /* v158 TEMPORARY: write the identity the app sees ONTO the
+     bottom-bar button itself — the one element every check reads.
+     Remove once the owner is proven live. */
+  try{
+   var dbg158=' [own=0 email='+(window.me&&window.me.email||'?')+' profPhone='+(window.profile&&window.profile.phone||'?')+' profEmail='+(window.profile&&window.profile.email||'?')+' type='+S.type+' name='+S.name+' canPub='+canPublish()+' linked='+ap149LinkedOwner()+']';
+   if(w.textContent.indexOf('[own=')<0)w.textContent=w.textContent+dbg158;
+   document.title='DBG158'+dbg158;
+  }catch(e){}
   var wantF=S.follow?'FOLLOWING':'FOLLOW';
   if(f.textContent.indexOf(wantF)<0||(!S.follow&&f.textContent.indexOf('FOLLOWING')>-1))
    f.textContent=S.follow?'✓ FOLLOWING':'FOLLOW';

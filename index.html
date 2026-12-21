@@ -30482,6 +30482,21 @@ window.__ap132={openMyChannel:openMyChannel};
   #s-churchchat.ap84-channel #ap84Actions.ap134-owner{background:transparent!important;border-top:0!important;box-shadow:none!important}
   #s-churchchat.ap84-channel #ap84OwnerBar input{background:#fff!important}
   #s-churchchat.ap84-channel #ap84OwnerBar .ap84-cbtn{background:#fff!important}
+  /* --- v177b Allan (voice 2026-12-22): compact channel profile —
+     menu up nearer the profile, profile card smaller so more of the
+     feed shows. Measured live v176 (400px): header 128px (avatar 62,
+     card 58), feed padding-top 214, chips at y246, first post y435.
+     New: header ~92px, chips ~130, first post ~290. Sticky chips
+     self-adjust via ap143SyncStick live geometry. env() keeps the
+     gap right on his iPhone home-screen app too. */
+  #s-churchchat.ap84-channel .ch-toprow{min-height:44px!important}
+  #s-churchchat.ap84-channel .ch-avatar{width:44px!important;height:44px!important;font-size:16px!important}
+  #s-churchchat.ap84-channel #chatHeadPill{margin-top:2px!important;padding:4px 12px 5px!important}
+  #s-churchchat.ap84-channel .ch-name{font-size:16px!important}
+  #s-churchchat.ap84-channel .ch-statusline{font-size:11px!important}
+  #s-churchchat.ap84-channel #ap84Feed{padding-top:calc(108px + env(safe-area-inset-top,0px))!important;scroll-padding-top:calc(116px + env(safe-area-inset-top,0px))!important}
+  #s-churchchat.ap84-channel .ap84-sub{font-size:12px!important;margin:0 0 6px!important}
+  body.ap109-live #s-churchchat.ap84-channel #ap84Feed{padding-top:calc(132px + env(safe-area-inset-top,0px))!important}
 }
 @media(max-width:430px){
   #ap84Posts .ap84-engage button{padding:5px 9px!important;font-size:12.5px!important}

@@ -10706,7 +10706,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v159';
+window.__AP_VERSION='v160';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23260,6 +23260,9 @@ var AP149_LINKED_PHONES=['256774520970','256774520980'];
    (from profile, auth metadata, or the login email) IS the
    identity — no name gate. Name is only a fallback. */
 function ap149LinkedOwner(){
+ try{return ap149LinkedOwnerInner()}catch(e){window.__ap160err='linked:'+(e&&e.message);return false}
+}
+function ap149LinkedOwnerInner(){
  if(!S.type||!window.me)return false;
  var chan=norm(S.name).replace(/^pastor\s+/,'');
  var isAllanChan=(S.type==='pastor'&&chan==='allan mawerere')||
@@ -23278,6 +23281,9 @@ function ap149LinkedOwner(){
  return false;
 }
 function canPublish(){
+ try{return canPublishInner()}catch(e){window.__ap160err='canPub:'+(e&&e.message);return false}
+}
+function canPublishInner(){
  var p=window.profile;if(!p||!window.me)return false;
  if(p.is_admin)return true;
  if(ap149LinkedOwner())return true;
@@ -23308,6 +23314,9 @@ function canPublish(){
    window.churches, or the async ap134 check (window.__ap134Owner,
    set per channel key). */
 function isOwnerChannel(){
+ try{return isOwnerChannelInner()}catch(e){window.__ap160err='own:'+(e&&e.message);return false}
+}
+function isOwnerChannelInner(){
  if(!S.type||!window.me)return false;
  /* v151: linked owner wins; then the record-based canPublish check.
     The v149 order let the cached ap134 flag return FALSE first —
@@ -23365,9 +23374,9 @@ function ensureEls(){
    '<div id="ap84Posts"></div></div>';
   var scroll=$('chatScroll');sec.insertBefore(feed,scroll);
   var act=document.createElement('div');act.id='ap84Actions';
-  act.innerHTML='<button type="button" id="ap84Follow">FOLLOW159</button>'+
+  act.innerHTML='<button type="button" id="ap84Follow">FOLLOW</button>'+
    '<button type="button" id="ap84Notify" aria-label="Notification preferences">🔔</button>'+
-   '<button type="button" id="ap84Write">WRITE159</button>'+
+   '<button type="button" id="ap84Write">WRITE TO PASTOR</button>'+
    '<div id="ap84OwnerBar"><button type="button" class="ap84-cbtn" id="ap84Attach" aria-label="Attach a photo, video or document">＋</button>'+
    '<input id="ap84OwnerInput" placeholder="Write a message…" aria-label="Write a message to publish" autocomplete="off">'+
    '<button type="button" class="ap84-cbtn" id="ap84Emoji" aria-label="Add emoji">😊</button>'+
@@ -23702,7 +23711,9 @@ function renderFeed(){
   if(!act0)return;
   act0.classList.toggle('ap134-owner',own);
   if(own){if(f0)f0.style.display='none';if(n0)n0.style.display='none';if(w0)w0.style.display='none';}
-  else{if(w0)w0.style.display='';if(f0)f0.style.display='';if(n0)n0.style.display='';}
+  else{if(w0)w0.style.display='';if(f0)f0.style.display='';if(n0)n0.style.display='';
+   /* v160 TEMPORARY: surface any owner-check error on the button */
+   if(f0&&window.__ap160err)f0.textContent='FOLLOW ['+window.__ap160err+']';}
  })();
  var box0=$('ap84Posts');
  if(box0&&box0.__ap116sig===sig&&box0.querySelector('.ap84-post:not(.ap92-post):not(.ap94-post),.ap84-empty'))return; /* v118 */

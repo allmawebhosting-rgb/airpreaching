@@ -10706,7 +10706,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v160';
+window.__AP_VERSION='v161';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23233,6 +23233,16 @@ function fmt(t){try{var d=new Date(t),now=new Date();
  return d.toLocaleDateString([],{day:'numeric',month:'short'})+' • '+
   d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
 function conv(){return window.currentConv||null}
+/* v161: normPhone must be LOCAL to this IIFE — every other definition
+   in the page lives inside its own IIFE, so the linked-owner check
+   threw "normPhone is not defined" and silently aborted renderFeed
+   after the chips (FOLLOW/WRITE never relabelled, owner composer
+   never showed on the Church channel). */
+function normPhone(s){var d=String(s||'').replace(/\D/g,'');
+ if(!d)return '';
+ if(d.charAt(0)==='0')d='256'+d.slice(1);
+ else if(d.length===9&&d.charAt(0)==='7')d='256'+d;
+ return d;}
 function channelType(c){
  if(!c)return null;
  if(c.kind==='church')return 'church';
@@ -23260,7 +23270,7 @@ var AP149_LINKED_PHONES=['256774520970','256774520980'];
    (from profile, auth metadata, or the login email) IS the
    identity — no name gate. Name is only a fallback. */
 function ap149LinkedOwner(){
- try{return ap149LinkedOwnerInner()}catch(e){window.__ap160err='linked:'+(e&&e.message);return false}
+ try{return ap149LinkedOwnerInner()}catch(e){return false}
 }
 function ap149LinkedOwnerInner(){
  if(!S.type||!window.me)return false;
@@ -23281,7 +23291,7 @@ function ap149LinkedOwnerInner(){
  return false;
 }
 function canPublish(){
- try{return canPublishInner()}catch(e){window.__ap160err='canPub:'+(e&&e.message);return false}
+ try{return canPublishInner()}catch(e){return false}
 }
 function canPublishInner(){
  var p=window.profile;if(!p||!window.me)return false;
@@ -23314,7 +23324,7 @@ function canPublishInner(){
    window.churches, or the async ap134 check (window.__ap134Owner,
    set per channel key). */
 function isOwnerChannel(){
- try{return isOwnerChannelInner()}catch(e){window.__ap160err='own:'+(e&&e.message);return false}
+ try{return isOwnerChannelInner()}catch(e){return false}
 }
 function isOwnerChannelInner(){
  if(!S.type||!window.me)return false;
@@ -23682,18 +23692,6 @@ function postHtml(p){
 }
 function renderFeed(){
  var sec=ensureEls();if(!sec||!S.type)return;
- /* v156 TEMPORARY: unconditional on-page diagnostic (remove once
-    owner is proven live) — renderFeed definitely runs when the
-    feed shows, so this box must appear if v156 is live. */
- try{
-  var d156=document.getElementById('ap155dbg');
-  if(!d156){d156=document.createElement('div');d156.id='ap155dbg';d156.style.cssText='position:fixed;left:8px;top:8px;z-index:99999;background:#fff;color:#000;font-size:11px;padding:4px 6px;border:1px solid #000;max-width:92vw;white-space:pre-wrap';document.body.appendChild(d156);}
-  d156.textContent='DBG156 renderFeed own='+isOwnerChannel()+' key='+S.key+' name='+S.name+' me.email='+(window.me&&window.me.email||'')+' me.phone='+(window.me&&window.me.phone||'')+' prof.phone='+(window.profile&&window.profile.phone||'')+' prof.email='+(window.profile&&window.profile.email||'')+' prof.id='+(window.profile&&window.profile.id||'')+' me.id='+(window.me&&window.me.id||'')+' canPub='+canPublish()+' linked='+ap149LinkedOwner()+' secActive='+sec.classList.contains('active');
-  /* v157: also as a banner INSIDE the feed content, in case the
-     fixed box is not in the page text the check reads. */
-  var pb=$('ap84Posts');
-  if(pb){var b157=document.getElementById('ap157dbg');if(!b157){b157=document.createElement('div');b157.id='ap157dbg';b157.style.cssText='background:#fff;color:#000;font-size:12px;padding:8px;border:1px solid #000;margin-bottom:8px';pb.insertBefore(b157,pb.firstChild);}b157.textContent=d156.textContent.replace('DBG156','DBG157');}
- }catch(e){}
  renderChannelChips(); /* v143: chips update even when posts are unchanged */
  /* v116 flicker inside channel: identical feed re-render repainted
     posts and reset Follow/Write to plain text (ap87 then re-added
@@ -23712,8 +23710,7 @@ function renderFeed(){
   act0.classList.toggle('ap134-owner',own);
   if(own){if(f0)f0.style.display='none';if(n0)n0.style.display='none';if(w0)w0.style.display='none';}
   else{if(w0)w0.style.display='';if(f0)f0.style.display='';if(n0)n0.style.display='';
-   /* v160 TEMPORARY: surface any owner-check error on the button */
-   if(f0&&window.__ap160err)f0.textContent='FOLLOW ['+window.__ap160err+']';}
+}
  })();
  var box0=$('ap84Posts');
  if(box0&&box0.__ap116sig===sig&&box0.querySelector('.ap84-post:not(.ap92-post):not(.ap94-post),.ap84-empty'))return; /* v118 */
@@ -23723,17 +23720,6 @@ function renderFeed(){
     Publish forced on, subtitle marks it as your channel. */
  var sub=(S.type==='church'?'Official church channel':'Pastor channel')+
   ' • '+S.followers+' follower'+(S.followers===1?'':'s')+(own?' • Your channel':'');
- /* v154 TEMPORARY diagnostic (remove once owner is proven live):
-    the header subtitle (chatHeadSub) is what a check actually reads,
-    not ap84Sub — print the identity the app sees there AND in
-    ap84Sub when the owner bar is not showing. */
- if(!own){
-  try{
-   var dbg154=' [dbg own=0 me.email='+(window.me&&window.me.email||'')+' me.phone='+(window.me&&window.me.phone||'')+' prof.phone='+(window.profile&&window.profile.phone||'')+' prof.email='+(window.profile&&window.profile.email||'')+' prof.id='+(window.profile&&window.profile.id||'')+' me.id='+(window.me&&window.me.id||'')+' type='+S.type+' name='+S.name+' canPub='+canPublish()+' ap134='+(window.__ap134Owner&&window.__ap134Owner[S.key])+']';
-   sub+=dbg154;
-   var chs=$('chatHeadSub');if(chs&&chs.textContent.indexOf('[dbg')<0)chs.textContent=chs.textContent+dbg154;
-  }catch(e){}
- }
  if($('ap84Sub').textContent!==sub)$('ap84Sub').textContent=sub;
  $('ap84Publish').classList.toggle('show',own||canPublish());
  var f=$('ap84Follow'),w=$('ap84Write'),n=$('ap84Notify');
@@ -23748,14 +23734,6 @@ function renderFeed(){
   if(n)n.style.display='';
   var wantW=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
   if(w.textContent.indexOf(wantW)<0)w.textContent=wantW;
-  /* v158 TEMPORARY: write the identity the app sees ONTO the
-     bottom-bar button itself — the one element every check reads.
-     Remove once the owner is proven live. */
-  try{
-   var dbg158=' [own=0 email='+(window.me&&window.me.email||'?')+' profPhone='+(window.profile&&window.profile.phone||'?')+' profEmail='+(window.profile&&window.profile.email||'?')+' type='+S.type+' name='+S.name+' canPub='+canPublish()+' linked='+ap149LinkedOwner()+']';
-   if(w.textContent.indexOf('[own=')<0)w.textContent=w.textContent+dbg158;
-   document.title='DBG158'+dbg158;
-  }catch(e){}
   var wantF=S.follow?'FOLLOWING':'FOLLOW';
   if(f.textContent.indexOf(wantF)<0||(!S.follow&&f.textContent.indexOf('FOLLOWING')>-1))
    f.textContent=S.follow?'✓ FOLLOWING':'FOLLOW';
@@ -23819,12 +23797,6 @@ function renderFeed(){
    function(m){m.comments_enabled=m.comments_enabled===false?true:false})})});
  box.querySelectorAll('[data-ap84delete]').forEach(function(b){
   b.addEventListener('click',function(){deletePost(b.getAttribute('data-ap84delete'))})});
- /* v157: banner inside the feed AFTER innerHTML, so it survives the
-    render and shows in the page text the check reads. */
- try{
-  var d157=document.getElementById('ap155dbg');
-  if(d157){var b157=document.getElementById('ap157dbg');if(!b157){b157=document.createElement('div');b157.id='ap157dbg';b157.style.cssText='background:#fff;color:#000;font-size:12px;padding:8px;border:1px solid #000;margin-bottom:8px';box.insertBefore(b157,box.firstChild);}b157.textContent=d157.textContent.replace('DBG156','DBG157');}
- }catch(e){}
 }
 /* v135 Allan: reference channel opens with a pale-green pinned
    welcome banner and a pinned welcome post. The welcome post is
@@ -24139,16 +24111,6 @@ function tick(){
     the composer / FOLLOW bar corrects itself without a reload. */
  if(S.type&&S.mode==='channel'){
   var ownNow=isOwnerChannel();
-  window.__ap152dbg={own:ownNow,key:S.key,email:(window.me&&window.me.email)||'',phone:(window.profile&&window.profile.phone)||''};
-  /* v155 TEMPORARY: persistent on-page diagnostic (remove once
-     owner is proven live) — chatHeadSub gets overwritten by
-     refreshConversation, so write the decision into a fixed div
-     that page text can always read. */
-  try{
-   var d155=document.getElementById('ap155dbg');
-   if(!d155){d155=document.createElement('div');d155.id='ap155dbg';d155.style.cssText='position:fixed;left:8px;top:8px;z-index:99999;background:#fff;color:#000;font-size:11px;padding:4px 6px;border:1px solid #000;max-width:92vw;white-space:pre-wrap';document.body.appendChild(d155);}
-   d155.textContent='DBG155 own='+ownNow+' key='+S.key+' name='+S.name+' me.email='+(window.me&&window.me.email||'')+' me.phone='+(window.me&&window.me.phone||'')+' prof.phone='+(window.profile&&window.profile.phone||'')+' prof.email='+(window.profile&&window.profile.email||'')+' prof.id='+(window.profile&&window.profile.id||'')+' me.id='+(window.me&&window.me.id||'')+' canPub='+canPublish()+' linked='+ap149LinkedOwner();
-  }catch(e){}
   if(window.__ap151Owner!==ownNow){window.__ap151Owner=ownNow;renderFeed();}
  }
  var key=type+':'+norm(c.title);

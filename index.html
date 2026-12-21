@@ -10706,7 +10706,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v155';
+window.__AP_VERSION='v156';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23673,6 +23673,14 @@ function postHtml(p){
 }
 function renderFeed(){
  var sec=ensureEls();if(!sec||!S.type)return;
+ /* v156 TEMPORARY: unconditional on-page diagnostic (remove once
+    owner is proven live) — renderFeed definitely runs when the
+    feed shows, so this box must appear if v156 is live. */
+ try{
+  var d156=document.getElementById('ap155dbg');
+  if(!d156){d156=document.createElement('div');d156.id='ap155dbg';d156.style.cssText='position:fixed;left:8px;top:8px;z-index:99999;background:#fff;color:#000;font-size:11px;padding:4px 6px;border:1px solid #000;max-width:92vw;white-space:pre-wrap';document.body.appendChild(d156);}
+  d156.textContent='DBG156 renderFeed own='+isOwnerChannel()+' key='+S.key+' name='+S.name+' me.email='+(window.me&&window.me.email||'')+' me.phone='+(window.me&&window.me.phone||'')+' prof.phone='+(window.profile&&window.profile.phone||'')+' prof.email='+(window.profile&&window.profile.email||'')+' prof.id='+(window.profile&&window.profile.id||'')+' me.id='+(window.me&&window.me.id||'')+' canPub='+canPublish()+' linked='+ap149LinkedOwner()+' secActive='+sec.classList.contains('active');
+ }catch(e){}
  renderChannelChips(); /* v143: chips update even when posts are unchanged */
  /* v116 flicker inside channel: identical feed re-render repainted
     posts and reset Follow/Write to plain text (ap87 then re-added
@@ -24074,12 +24082,17 @@ function tick(){
  var sec=ensureEls();if(!sec)return;
  var c=conv(),type=channelType(c);
  var active=sec.classList.contains('active');
- if(!active||!type){
+ /* v156: on desktop the section is visible without the 'active'
+    class, so !active must not kill the tick — the old early return
+    cleared S.type and skipped the owner re-check on every desktop
+    run, which is why the owner bar never corrected itself there. */
+ if(!type){
   sec.classList.remove('ap140-hold');
   if(S.type){S.type=null;sec.classList.remove('ap84-channel');
    var bar=$('ap84PrivateBar');if(bar)bar.classList.remove('show')}
   return;
  }
+ if(!active&&!sec.classList.contains('ap84-channel'))return;
  /* v140: hold the composer from the first tick that sees a channel
     conversation until private mode is confirmed for this exact
     conversation. */

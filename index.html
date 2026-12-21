@@ -10707,7 +10707,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v163';
+window.__AP_VERSION='v164';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -24143,6 +24143,20 @@ function tick(){
   setMode('channel');
  }
 }
+/* v164 Allan: navigation inside channels — opening messages from
+   inside a channel, then tapping back, closed the channel
+   completely (phone) or did nothing (desktop). The header back
+   arrow in a channel's private thread now returns to that
+   channel's feed; back from the feed itself still goes to Chats. */
+document.addEventListener('click',function(e){
+ if(!e.target.closest)return;
+ var back=e.target.closest('#s-churchchat .ch-backpill');
+ if(!back)return;
+ if(S.type&&S.mode==='private'){
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  setMode('channel');loadChannel();
+ }
+},true);
 /* v140 submit guard: even in the load race before the hold lands,
    nothing can be sent into a channel conversation outside private
    mode. Private chat (category chosen / inbox reply) sends normally. */

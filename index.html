@@ -10706,7 +10706,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v156';
+window.__AP_VERSION='v157';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23680,6 +23680,10 @@ function renderFeed(){
   var d156=document.getElementById('ap155dbg');
   if(!d156){d156=document.createElement('div');d156.id='ap155dbg';d156.style.cssText='position:fixed;left:8px;top:8px;z-index:99999;background:#fff;color:#000;font-size:11px;padding:4px 6px;border:1px solid #000;max-width:92vw;white-space:pre-wrap';document.body.appendChild(d156);}
   d156.textContent='DBG156 renderFeed own='+isOwnerChannel()+' key='+S.key+' name='+S.name+' me.email='+(window.me&&window.me.email||'')+' me.phone='+(window.me&&window.me.phone||'')+' prof.phone='+(window.profile&&window.profile.phone||'')+' prof.email='+(window.profile&&window.profile.email||'')+' prof.id='+(window.profile&&window.profile.id||'')+' me.id='+(window.me&&window.me.id||'')+' canPub='+canPublish()+' linked='+ap149LinkedOwner()+' secActive='+sec.classList.contains('active');
+  /* v157: also as a banner INSIDE the feed content, in case the
+     fixed box is not in the page text the check reads. */
+  var pb=$('ap84Posts');
+  if(pb){var b157=document.getElementById('ap157dbg');if(!b157){b157=document.createElement('div');b157.id='ap157dbg';b157.style.cssText='background:#fff;color:#000;font-size:12px;padding:8px;border:1px solid #000;margin-bottom:8px';pb.insertBefore(b157,pb.firstChild);}b157.textContent=d156.textContent.replace('DBG156','DBG157');}
  }catch(e){}
  renderChannelChips(); /* v143: chips update even when posts are unchanged */
  /* v116 flicker inside channel: identical feed re-render repainted
@@ -23796,6 +23800,12 @@ function renderFeed(){
    function(m){m.comments_enabled=m.comments_enabled===false?true:false})})});
  box.querySelectorAll('[data-ap84delete]').forEach(function(b){
   b.addEventListener('click',function(){deletePost(b.getAttribute('data-ap84delete'))})});
+ /* v157: banner inside the feed AFTER innerHTML, so it survives the
+    render and shows in the page text the check reads. */
+ try{
+  var d157=document.getElementById('ap155dbg');
+  if(d157){var b157=document.getElementById('ap157dbg');if(!b157){b157=document.createElement('div');b157.id='ap157dbg';b157.style.cssText='background:#fff;color:#000;font-size:12px;padding:8px;border:1px solid #000;margin-bottom:8px';box.insertBefore(b157,box.firstChild);}b157.textContent=d157.textContent.replace('DBG156','DBG157');}
+ }catch(e){}
 }
 /* v135 Allan: reference channel opens with a pale-green pinned
    welcome banner and a pinned welcome post. The welcome post is

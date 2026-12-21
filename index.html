@@ -2339,7 +2339,7 @@ audio{width:220px;height:36px}
   </div>
   <form class="composer" id="chatForm">
     <span class="field">
-      <button type="button" class="plusbtn" id="attachBtn" aria-label="Attach a photo, verse or document"><svg class="ic"><use href="#i-plus"/></svg></button>
+      <button type="button" class="plusbtn" id="attachBtn" aria-label="Attach a photo, verse or document"><svg class="ic"><use href="#i-clip"/></svg></button>
       <input id="chatInput" placeholder="Tap a message..." aria-label="Type a message" autocomplete="off">
       <button type="button" class="iconbtn" id="emojiBtn" aria-label="Add emoji"><svg class="ic"><use href="#i-smile"/></svg></button>
     </span>
@@ -10839,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v176';
+window.__AP_VERSION='v177';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23382,7 +23382,19 @@ function ap143Active(){return S.ap143Active||(S.type==='church'?'announcements':
 function renderChannelChips(){
  ap143SyncStick();
  var box=$('ap143Chips');if(!box||!S.type)return;
- var key=S.type+'|'+ap143Active();
+ /* v177 Allan: the menu below the profile (All Messages, Prayer
+    Requests, Counselling, Go Live, Analytics, Settings…) showed
+    again on a channel that doesn't belong to him. Two causes: the
+    chip row never checked ownership at all, and its cache key
+    (type+active) never included ownership — switching from an own
+    channel to a followed one of the same type kept the owner chips.
+    The complete menu is owner-only; a member's view is the feed
+    plus FOLLOW / WRITE TO PASTOR-CHURCH, no chips, no inbox, no
+    Publish, no composer. */
+ var own=isOwnerChannel();
+ var key=S.type+'|'+ap143Active()+'|'+(own?1:0);
+ if(!own){box.style.display='none';box.__ap143key=null;return;}
+ box.style.display='';
  if(box.__ap143key===key)return;box.__ap143key=key;
  box.innerHTML=ap143List().map(function(x){
   return '<button type="button" class="ap50-chip'+(ap143Active()===x[0]?' on':'')+
@@ -23423,6 +23435,11 @@ function ap143ClickFilter(sel,delay){
  setTimeout(function(){var b=document.querySelector(sel);if(b)b.click()},delay||600);
 }
 async function onChannelChip(key){
+ /* v177: owner-only chips must never open owner screens (inbox,
+    analytics, settings, Go Live, admin) from a channel merely
+    followed, even if a stale chip is tapped before the row hides. */
+ if(!isOwnerChannel()&&key!=='posts'&&key!=='announcements'&&key!=='media'){
+  toast('Only the channel owner can open this');return}
  S.ap143Active=key;renderChannelChips();
  /* v165: remember the channel a sub-screen was opened from, so
     its back arrow returns here instead of closing to Chats. */
@@ -23628,7 +23645,8 @@ function ensureEls(){
    '<input id="ap84OwnerInput" placeholder="Write a message…" aria-label="Write a message to publish" autocomplete="off">'+
    '<button type="button" class="ap84-cbtn" id="ap84Emoji" aria-label="Add emoji"><svg class="ic"><use href="#i-smile"/></svg></button>'+
    '<button type="button" class="ap84-cbtn" id="ap84Clip" aria-label="Attach a file"><svg class="ic"><use href="#i-clip"/></svg></button>'+
-   '<button type="button" class="ap84-cbtn" id="ap84Video" aria-label="Record a video note"><svg class="ic"><use href="#i-video"/></svg></button></span>'+
+   '<button type="button" class="ap84-cbtn" id="ap84Video" aria-label="Record a video note"><svg class="ic"><use href="#i-video"/></svg></button>'+
+   '<button type="button" class="ap84-cbtn" id="ap84PollBtn" aria-label="Create a poll">🗳️</button></span>'+
    '<span id="ap84RecTime" role="status" aria-live="polite"></span>'+
    '<button type="button" class="ap84-cbtn" id="ap84Mic" aria-label="Record a voice message"><svg class="ic"><use href="#i-mic"/></svg></button>'+
    '<button type="button" id="ap84OwnerSend" aria-label="Publish message"><svg class="ic"><use href="#i-send"/></svg></button></div>'+
@@ -23671,6 +23689,7 @@ function ensureEls(){
    '<button type="button" class="ap84-field" data-ap84att="document" style="cursor:pointer;text-align:left">📄 Document</button>'+
    '<button type="button" class="ap84-field" data-ap84att="verse" style="cursor:pointer;text-align:left">📖 Bible verse</button>'+
    '<button type="button" class="ap84-field" data-ap84att="sticker" style="cursor:pointer;text-align:left">😊 Sticker</button>'+
+   '<button type="button" class="ap84-field" data-ap84att="poll" style="cursor:pointer;text-align:left">🗳️ Poll</button>'+
    '<button type="button" class="ap84-cancel" data-ap84att="close">Cancel</button>')}
   var oa=$('ap84Attach');if(oa)oa.addEventListener('click',ownerAttachSheet);
   var oc=$('ap84Clip');if(oc)oc.addEventListener('click',ownerAttachSheet);
@@ -23681,6 +23700,9 @@ function ensureEls(){
     '</div><button type="button" class="ap84-cancel" data-ap84att="close">Cancel</button>')});
   var ov=$('ap84Video');if(ov)ov.addEventListener('click',function(){
    var f=$('ap84FileVideo');if(f)f.click();});
+  /* v177: poll lives in the composer — opens the publish sheet preset to a poll. */
+  var opb=$('ap84PollBtn');if(opb)opb.addEventListener('click',function(){openPublish(null);
+   var t=$('ap84Type');if(t)t.value='poll';var pf=$('ap84Poll');if(pf)pf.focus();});
   function ownerFile(id,fn){var f=$(id);if(!f||f.__ap148)return;
    f.__ap148=true;f.addEventListener('change',function(){
     var file=f.files&&f.files[0];f.value='';if(file)fn(file)})}
@@ -23733,6 +23755,7 @@ function ensureEls(){
      ['🙏','🕊️','✝️','❤️','🎉','🔥'].map(function(x){
       return '<button type="button" data-ap84sticker="'+x+'" aria-label="Sticker '+x+'">'+x+'</button>'}).join('')+
      '</div><button type="button" class="ap84-cancel" data-ap84att="close">Cancel</button>')}
+    else if(k==='poll'){openPublish(null);var t2=$('ap84Type');if(t2)t2.value='poll';var pf2=$('ap84Poll');if(pf2)pf2.focus()}
    })}
   $('ap84Follow').addEventListener('click',toggleFollow);
   $('ap84Notify').addEventListener('click',toggleNotify);
@@ -23927,14 +23950,24 @@ function postHtml(p){
  var comments=(S.comments[p.id]||[]).length;
  var own=p.source==='post'&&String(p.created_by)===meId();
  var sched=p.meta.scheduled_at&&new Date(p.meta.scheduled_at)>new Date();
+ /* v177 Telegram: date-only under the name (Today/Yesterday/date),
+    time bottom-right inside the bubble like Telegram, Admin label
+    next to the author, reply quote box when the post replies. */
+ var dobj=new Date(p.created_at);
+ var _now=new Date();var _y=new Date(_now);_y.setDate(_now.getDate()-1);
+ var dstr=!dobj.getTime()?'':(dobj.toDateString()===_now.toDateString()?'Today':(dobj.toDateString()===_y.toDateString()?'Yesterday':dobj.toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})));
+ var tstr=!dobj.getTime()?'':dobj.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ var quote=(p.meta.reply_to_text?'<div class="ap84-quote"><b>'+esc(p.meta.reply_to_name||'Reply')+'</b><span>'+esc(String(p.meta.reply_to_text).slice(0,120))+'</span></div>':'');
  return '<article class="ap84-post'+(p.meta.pinned?' pinned':'')+'" data-ap84post="'+p.id+'">'+
   '<div class="ap84-phead">'+avatarHtml(p.author)+'<span><b>'+esc(p.author)+
-  ' <span style="color:#C9A227">✔</span></b><small>'+esc(fmt(p.created_at))+
+  ' <span style="color:#C9A227">✔</span> <span class="ap84-admin">Admin</span></b><small>'+esc(dstr)+
   (sched?' • Scheduled':'')+'</small></span>'+
   (p.meta.pinned?'<span class="ap84-pin">📌 Pinned</span>':'')+'</div>'+
   '<span class="ap84-type'+(p.meta.post_type==='video'?' vid':'')+'">'+esc(typeLabel(p.meta.post_type))+'</span>'+
   (p.title&&norm(p.title)!==norm(p.body)?'<div class="ap84-title">'+esc(p.title)+'</div>':'')+
-  (p.body?'<div class="ap84-body">'+esc(p.body)+'</div>':'')+media+poll+
+  quote+
+  (p.body?'<div class="ap84-body">'+esc(p.body)+'<span class="ap84-tm">'+tstr+'</span></div>':'')+media+poll+
+  (!p.body?'<div class="ap84-tmrow">'+tstr+'</div>':'')+
   '<div class="ap84-engage">'+emojis.map(function(e){
    return '<button type="button" class="'+(rc.mine[e]?'on':'')+'" data-ap84react="'+p.id+'|'+e+'">'+
     e+(rc.counts[e]?' '+rc.counts[e]:'')+'</button>'}).join('')+
@@ -24024,11 +24057,14 @@ function renderFeed(){
    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
  }else ban.classList.remove('show');
  var displayPosts=S.welcomePost?[S.welcomePost].concat(S.posts):S.posts;
- box.innerHTML=displayPosts.length?displayPosts.map(postHtml).join(''):
+ /* v177 Telegram: green "You joined" pill, shown in the session the
+    follow happened (S.justJoined is set by toggleFollow). */
+ var joinPill=(S.justJoined&&S.follow)?'<div class="ap84-join">You joined '+esc(S.name)+' 🙏</div>':'';
+ box.innerHTML=joinPill+(displayPosts.length?displayPosts.map(postHtml).join(''):
   '<div class="ap84-empty"><b>Welcome to '+esc(S.name)+'</b>'+
   (canPublish()?'Publish your first devotional, announcement, sermon or prayer message to your followers.':
    'Publications from '+(S.type==='church'?'this church':'your pastor')+
-   ' will appear here. Follow the channel, or write privately below.')+'</div>';
+   ' will appear here. Follow the channel, or write privately below.')+'</div>'); /* v177 fix: close paren missing from join-pill wrap */
  keepP.forEach(function(n){box.appendChild(n)}); /* v116 no wipe/re-inject blink */
  box.querySelectorAll('[data-ap84react]').forEach(function(b){
   b.addEventListener('click',function(){var p=b.getAttribute('data-ap84react').split('|');
@@ -24165,13 +24201,13 @@ async function toggleFollow(){
  try{
   if(S.follow){
    await sb.from('module_records').update({status:'removed'}).eq('id',S.follow.id);
-   S.follow=null;S.followers=Math.max(0,S.followers-1);toast('Unfollowed');
+   S.follow=null;S.followers=Math.max(0,S.followers-1);S.justJoined=false;toast('Unfollowed');
   }else{
    var r=await sb.from('module_records').insert({kind:'channel_follow',
     conversation_id:conv()?conv().id:null,church_id:conv()?conv().church_id||null:null,
     created_by:me.id,title:myName(),status:'active',
     meta:{channel_key:S.key,channel_name:S.name,channel_type:S.type,notify:true}}).select().limit(1);
-   if(r.error)throw r.error;S.follow=r.data[0];S.followers++;toast('Following '+S.name+' ✓');
+   if(r.error)throw r.error;S.follow=r.data[0];S.followers++;S.justJoined=true;toast('Following '+S.name+' ✓');
   }
   /* v135 Channels section in Chats: keep the global follows map in
      sync so the section updates without a reload. */
@@ -30391,6 +30427,66 @@ window.__ap132={openMyChannel:openMyChannel};
   #s-churchchat.ap84-channel #ap84Actions.ap134-owner{background:#FFFFFF!important;border-top-color:#E9E9EA!important}
   #s-churchchat.ap84-channel .msg>.avatar{border-color:#FFFFFF!important}
   #s-churchchat.ap84-channel .msg>.avatar::after{border-color:#FFFFFF!important}
+}
+</style>
+
+<style id="ap177css">
+/* v177 Allan (voice 2026-12-22): Telegram group-chat look in channel
+   feed + private thread. (1) Bubble + avatar same Telegram size so
+   the reaction row is fully visible — root cause: a later block set
+   .ap84-engage to flex-wrap:nowrap + overflow-x:auto, so Share was
+   cut off at the card edge. (2) Composer floats as a narrower pill
+   with transparent background, paperclip circle left, green mic
+   right. (3) Poll button added to the owner composer + attach sheet.
+   Channel feed stays white (v175); desktop untouched. */
+@media(max-width:1023px){
+  /* --- channel feed posts: Telegram bubbles --- */
+  #ap84Posts .ap84-post{border-radius:18px!important;box-shadow:0 2px 10px rgba(20,60,35,.08)!important;min-width:0}
+  #ap84Posts .ap84-post .ap84-phead .avatar{top:auto!important;bottom:16px!important}
+  #ap84Posts .ap84-phead b{font-size:16px!important}
+  #ap84Posts .ap84-phead small{font-size:12.5px!important;color:#8E8E93!important}
+  .ap84-admin{font-size:12px!important;font-weight:700!important;color:#8E8E93!important}
+  .ap84-body{font-size:17px!important;line-height:1.5!important}
+  .ap84-tm{float:right;font-size:12px!important;font-weight:600!important;color:#8E8E93!important;margin:10px 0 0 10px!important}
+  .ap84-tmrow{text-align:right;font-size:12px!important;font-weight:600!important;color:#8E8E93!important;margin-top:6px}
+  .ap84-quote{background:#F0F7F1;border-left:3px solid #0B6B3A;border-radius:10px;padding:7px 10px;margin:0 0 8px;font-size:13px;color:#43534A;line-height:1.4}
+  .ap84-quote b{color:#0B6B3A;display:block;font-size:12.5px}
+  .ap84-quote span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ap84-join{display:flex;justify-content:center;margin:2px auto 14px;width:max-content;max-width:100%;background:#0B6B3A;color:#fff;font-size:13.5px;font-weight:800;border-radius:999px;padding:8px 16px;box-shadow:0 4px 14px rgba(11,107,58,.25)}
+  /* reaction row: wrap, never clip — beats the nowrap + overflow-x:auto override */
+  #ap84Posts .ap84-engage{flex-wrap:wrap!important;overflow-x:visible!important;gap:6px!important}
+  #ap84Posts .ap84-engage button{flex:none!important;padding:6px 10px!important;font-size:13px!important}
+  #ap84Posts .ap84-engage .sp{flex:1 1 auto!important;min-width:0}
+  #ap84Posts .ap84-engage .ap84-views{font-size:12.5px!important;white-space:nowrap}
+  /* --- private thread: Telegram bubbles --- */
+  #s-churchchat .msg .avatar{width:44px!important;height:44px!important;font-size:15px!important}
+  #s-churchchat .msg.me>.avatar{display:none!important}
+  #s-churchchat .bubble{font-size:17px!important;line-height:1.45!important;border-radius:18px 18px 18px 6px!important}
+  #s-churchchat .bubble.me{border-radius:18px 18px 6px 18px!important}
+  #s-churchchat .bubble .who{font-size:15px!important}
+  #s-churchchat .bubble .tm{display:inline!important;float:right!important;margin:8px 0 0 10px!important;text-align:right!important}
+  #s-churchchat .quote{background:#F0F7F1!important;border-left:3px solid #0B6B3A!important;border-radius:10px!important}
+  #s-churchchat .quote b{color:#0B6B3A!important}
+  #s-churchchat .bubble.me .quote{background:rgba(255,255,255,.65)!important}
+  /* --- header: Telegram pill row, avatar right --- */
+  #s-churchchat .ch-toprow .ch-sidepill{order:1}
+  #s-churchchat .ch-toprow .ch-avatarwrap{order:2;margin-left:auto}
+  /* --- composer: floating pill, transparent around it --- */
+  #s-churchchat .composer{position:relative!important;background:transparent!important;border-top:0!important;box-shadow:none!important;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))!important;gap:8px!important}
+  #s-churchchat .composer .field{flex:1!important;min-width:0!important;margin-left:54px!important;background:#fff!important;border:1px solid #EDEDEA!important;border-radius:999px!important;box-shadow:0 6px 18px rgba(20,60,35,.14)!important;padding:0 2px 0 16px!important}
+  #s-churchchat .composer .field .plusbtn{position:absolute!important;left:10px!important;top:50%!important;transform:translateY(-50%)!important;width:44px!important;height:44px!important;border-radius:50%!important;background:#fff!important;border:0!important;box-shadow:0 4px 14px rgba(20,60,35,.14)!important;color:#0B6B3A!important}
+  #s-churchchat .composer .micbtn{background:linear-gradient(135deg,#0E7A3E,#14532D)!important;color:#fff!important;border:0!important;box-shadow:0 6px 16px rgba(11,107,58,.3)!important}
+  #s-churchchat .composer .sendbtn{background:linear-gradient(135deg,#0E7A3E,#14532D)!important}
+  /* channel owner composer: same float, transparent around it */
+  #s-churchchat.ap84-channel #ap84Actions{left:10px!important;right:10px!important;bottom:10px!important;background:transparent!important;pointer-events:none}
+  #s-churchchat.ap84-channel #ap84Actions.ap134-owner{background:transparent!important;border-top:0!important;box-shadow:none!important}
+  #s-churchchat.ap84-channel #ap84OwnerBar input{background:#fff!important}
+  #s-churchchat.ap84-channel #ap84OwnerBar .ap84-cbtn{background:#fff!important}
+}
+@media(max-width:430px){
+  #ap84Posts .ap84-engage button{padding:5px 9px!important;font-size:12.5px!important}
+  #ap84Posts .ap84-engage [data-ap84share]{font-size:0!important}
+  #ap84Posts .ap84-engage [data-ap84share]::after{content:'↗';font-size:16px!important}
 }
 </style>
 

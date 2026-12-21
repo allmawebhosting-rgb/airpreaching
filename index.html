@@ -10839,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v173';
+window.__AP_VERSION='v174';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -30346,6 +30346,19 @@ window.__ap132={openMyChannel:openMyChannel};
 .ap135-chhead span{font-size:12.5px;font-weight:700;color:#718074;flex:1}
 #ap135Channels .chatrow .ch-tag{flex:none;align-self:center;font-size:11px;font-weight:800;color:#0B6B3A;background:#EAF7EE;border-radius:999px;padding:4px 9px}
 </style>
+
+<style id="ap172bcss">
+/* v172b: contested Telegram rules, placed last so they win over ap119/apFix62 */
+@media(max-width:1023px){
+  #s-chats .apphead.cleanhead{background:#FFFFFF!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid #E9E9EA!important;box-shadow:none!important}
+  #s-chats .tg-search{background:#EFEFF0!important;border:0!important}
+  #s-churchchat #chatScroll{background-color:#FFFFFF!important}
+  #s-churchchat .bubble{font-size:16px!important;color:#000!important;background:#FFFFFF!important}
+  #s-churchchat .bubble.me{background:#DCEBDB!important;color:#000!important}
+  #s-churchchat .bubble .tm{color:#8E8E93!important}
+}
+</style>
+
 <script id="ap134js">
 /* v134 Allan: own channel showed FOLLOW + WRITE TO CHURCH to himself.
    Async owner/admin confirmation for the church case: the sync check

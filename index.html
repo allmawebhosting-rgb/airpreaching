@@ -9215,6 +9215,15 @@ function scheduleReload(what){
       if(nrows){notifications=nrows;renderBadges();}
     }
     if(what==='module'&&document.querySelector('#s-live.active'))renderLiveChat();
+    /* v183: incoming channel posts never reloaded the feed — a post
+       from someone else only appeared when the channel was reopened,
+       while the owner's own post showed at once (v182). Reload the
+       channel feed live so an incoming post lands at the bottom too.
+       loadChannel() is a no-op while a load is in flight, and
+       recordViews only inserts for not-yet-viewed posts, so this
+       cannot loop. */
+    if(what==='module'&&document.querySelector('#s-churchchat.active.ap84-channel')
+       &&window.__ap84Channel&&window.__ap84Channel.reload)window.__ap84Channel.reload();
     if(['conversations','churches','memberships','messages'].indexOf(what)>-1){
       var res=await Promise.all([
         sb.from('conversations').select('*').order('pinned',{ascending:false})
@@ -10839,7 +10848,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v182';
+window.__AP_VERSION='v183';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23271,7 +23280,14 @@ window.__apFix82=true;window.__apSweep82=sweep;
 video.ap84-media{object-fit:contain;background:#101418}
 .ap84-voice{display:flex;align-items:center;gap:10px;background:#EAF7EE;border-radius:999px;padding:9px 12px;margin-top:12px}
 .ap84-voice button{width:42px;height:42px;border-radius:50%;border:0;background:#0B6B3A;color:#fff;font-size:17px;cursor:pointer;flex:none}
-.ap84-wave{flex:1;height:26px;background:repeating-linear-gradient(90deg,#0B6B3A 0 3px,transparent 3px 8px);opacity:.55;border-radius:4px}
+/* v183: channel voice posts now play like thread voice notes — a real
+   progress bar + elapsed/total time, tap to pause, tap to resume.
+   The old .ap84-wave was a static striped bar with no progress. */
+.ap84-voice .ap84-vmain{flex:1;min-width:0}
+.ap84-voice .ap84-vbar{height:6px;border-radius:99px;background:#C4DDCE;position:relative;cursor:pointer}
+.ap84-voice .ap84-vbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:#0B6B3A}
+.ap84-voice .ap84-vrow{display:flex;justify-content:space-between;margin-top:4px}
+.ap84-voice .ap84-vtime{font-size:11.5px;font-weight:800;color:#14532D}
 .ap84-poll{margin-top:12px;display:grid;gap:8px}
 .ap84-poll button{text-align:left;border:1.5px solid #DCE5DC;background:#FBFCF9;border-radius:14px;padding:11px 13px;font:700 14.5px inherit;cursor:pointer;color:#1C2B20;position:relative;overflow:hidden}
 .ap84-poll button i{position:absolute;inset:0;background:#DFF3E2;width:0;z-index:0}
@@ -23901,10 +23917,15 @@ async function loadChannel(force){
     body:r.body||'',author:r.meta.author||S.name,created_at:r.created_at,
     created_by:r.created_by,meta:r.meta||{}}});
   /* v150: the v140 messages->feed bridge was removed here. */
+  /* v183 (Allan 2026-12-22 correction): a normal chat/messenger
+     reads oldest at the top, newest at the bottom — NOT newest-first.
+     v182 had sorted newest-first, so a sent message landed on top
+     while new arrivals came down. Pinned posts still lead, then
+     everything runs oldest → newest, like private threads. */
   S.posts.sort(function(a,b){
    var pa=a.meta.pinned?1:0,pb=b.meta.pinned?1:0;
    if(pa!==pb)return pb-pa;
-   return new Date(b.created_at)-new Date(a.created_at)});
+   return new Date(a.created_at)-new Date(b.created_at)});
   S.reactions={};S.comments={};S.votes={};S.views={};
   rows.forEach(function(r){
    var pid=r.meta.post_id;if(!pid)return;
@@ -23924,7 +23945,9 @@ async function loadChannel(force){
 }
 function recordViews(){
  if(!window.sb||!window.me)return;
- S.posts.slice(0,20).forEach(function(p){
+ /* v183: feed is oldest-first, so the visible/newest posts are the
+    LAST ones — record views for those, not the oldest 20. */
+ S.posts.slice(-20).forEach(function(p){
   if(S.viewed[p.id])return;S.viewed[p.id]=1;
   sb.from('module_records').insert({kind:'channel_view',parent_id:p.rid,
    conversation_id:conv()?conv().id:null,church_id:conv()?conv().church_id||null:null,
@@ -23959,7 +23982,7 @@ function postHtml(p){
  var media='';
  if(p.meta.media_url){
   if(p.meta.media_type==='video')media='<video class="ap84-media" controls playsinline src="'+esc(p.meta.media_url)+'"></video>';
-  else if(p.meta.media_type==='audio')media='<div class="ap84-voice"><button type="button" data-ap84voice="'+esc(p.meta.media_url)+'">▶</button><span class="ap84-wave"></span><audio preload="metadata" src="'+esc(p.meta.media_url)+'"></audio></div>';
+  else if(p.meta.media_type==='audio')media='<div class="ap84-voice" data-ap84voicebox><button type="button" data-ap84voice="'+esc(p.meta.media_url)+'" aria-label="Play voice message">▶</button><div class="ap84-vmain"><div class="ap84-vbar" role="slider" aria-label="Voice message progress"><i></i></div><div class="ap84-vrow"><span class="ap84-vtime">--:--</span></div></div><audio preload="metadata" src="'+esc(p.meta.media_url)+'"></audio></div>';
   else media='<img class="ap84-media" loading="lazy" src="'+esc(p.meta.media_url)+'" alt="">';
  }
  var poll='';
@@ -24097,12 +24120,35 @@ function renderFeed(){
  /* v177 Telegram: green "You joined" pill, shown in the session the
     follow happened (S.justJoined is set by toggleFollow). */
  var joinPill=(S.justJoined&&S.follow)?'<div class="ap84-join">You joined '+esc(S.name)+' 🙏</div>':'';
+ /* v183: a feed re-render rebuilds the audio elements — remember a
+    playing voice note's position so it resumes instead of stopping. */
+ var ap84VoiceResume={};
+ try{box.querySelectorAll('[data-ap84voicebox] audio').forEach(function(a){
+  if(!a.paused)ap84VoiceResume[a.src]=a.currentTime;});}catch(e){}
  box.innerHTML=joinPill+(displayPosts.length?displayPosts.map(postHtml).join(''):
   '<div class="ap84-empty"><b>Welcome to '+esc(S.name)+'</b>'+
   (canPublish()?'Publish your first devotional, announcement, sermon or prayer message to your followers.':
    'Publications from '+(S.type==='church'?'this church':'your pastor')+
    ' will appear here. Follow the channel, or write privately below.')+'</div>'); /* v177 fix: close paren missing from join-pill wrap */
- keepP.forEach(function(n){box.appendChild(n)}); /* v116 no wipe/re-inject blink */
+ /* v183: demo (ap94) posts used to be re-appended AFTER every real
+    post, so new arrivals sat at the bottom in the wrong stream and
+    the seed ran oldest-first at the top — the "new messages come
+    down" mess. Merge them into the feed by time instead: each demo
+    node carries its timestamp (data-ap94ts, set in renderPost), so
+    it slots in oldest → newest with the real posts, pinned welcome
+    still first. */
+ keepP.sort(function(a,b){return (+a.dataset.ap94ts||0)-(+b.dataset.ap94ts||0)});
+ keepP.forEach(function(n){
+  var ts=+n.dataset.ap94ts||0,placed=false;
+  var kids=box.querySelectorAll(':scope > article[data-ap84post]');
+  for(var i=0;i<kids.length;i++){
+   var pid=kids[i].getAttribute('data-ap84post');
+   if(pid==='ap135welcome')continue; /* pinned welcome stays first */
+   var rp=null;for(var j=0;j<S.posts.length;j++)if(S.posts[j].id===pid){rp=S.posts[j];break;}
+   if(rp&&new Date(rp.created_at).getTime()>ts){box.insertBefore(n,kids[i]);placed=true;break;}
+  }
+  if(!placed)box.appendChild(n);
+ }); /* v116 no wipe/re-inject blink */
  box.querySelectorAll('[data-ap84react]').forEach(function(b){
   b.addEventListener('click',function(){var p=b.getAttribute('data-ap84react').split('|');
    react(p[0],p.slice(1).join('|'))})});
@@ -24115,10 +24161,49 @@ function renderFeed(){
  box.querySelectorAll('[data-ap84vote]').forEach(function(b){
   b.addEventListener('click',function(){var p=b.getAttribute('data-ap84vote').split('|');
    vote(p[0],p[1])})});
- box.querySelectorAll('[data-ap84voice]').forEach(function(b){
+ /* v183: channel voice notes play like thread voice notes — tap
+    toggles play/pause, progress bar + elapsed/total time update
+    while playing, tap the bar to seek, starting one pauses any
+    other playing voice note, and a note that was playing across a
+    feed re-render resumes where it left off.
+    (vFmt lives inside the bridge IIFE, not global — same trap as
+    v161 normPhone — so format locally here.) */
+ function ap84vFmt(s){if(!isFinite(s)||s==null||s<0)return '--:--';
+  s=Math.round(s);return Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60);}
+ box.querySelectorAll('[data-ap84voicebox]').forEach(function(vb){
+  var b=vb.querySelector('[data-ap84voice]'),a=vb.querySelector('audio');
+  var bar=vb.querySelector('.ap84-vbar'),fill=vb.querySelector('.ap84-vbar i'),
+      tm=vb.querySelector('.ap84-vtime');
+  if(!b||!a)return;
+  a.addEventListener('loadedmetadata',function(){
+   if(isFinite(a.duration))tm.textContent=ap84vFmt(a.duration);});
+  a.addEventListener('timeupdate',function(){
+   if(isFinite(a.duration)&&a.duration>0){
+    fill.style.width=(a.currentTime/a.duration*100)+'%';
+    tm.textContent=ap84vFmt(a.currentTime)+' / '+ap84vFmt(a.duration);}});
+  a.addEventListener('playing',function(){b.textContent='❚❚';});
+  a.addEventListener('pause',function(){b.textContent='▶';});
+  a.addEventListener('ended',function(){
+   b.textContent='▶';fill.style.width='0%';
+   if(isFinite(a.duration))tm.textContent=ap84vFmt(a.duration);
+   delete ap84VoiceResume[a.src];});
   b.addEventListener('click',function(){
-   var a=b.parentNode.querySelector('audio');
-   if(a.paused){a.play();b.textContent='⏸'}else{a.pause();b.textContent='▶'}})});
+   if(a.paused){
+    document.querySelectorAll('[data-voice] audio, [data-ap84voicebox] audio')
+     .forEach(function(x){if(x!==a&&!x.paused)x.pause();});
+    var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});
+   }else a.pause();
+  });
+  if(bar)bar.addEventListener('click',function(e){
+   if(!isFinite(a.duration)||!a.duration)return;
+   var r=bar.getBoundingClientRect();
+   a.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*a.duration;});
+  /* resume a note that was playing when the feed re-rendered */
+  if(ap84VoiceResume[a.src]!=null){
+   try{a.currentTime=ap84VoiceResume[a.src];}catch(e){}
+   var pr2=a.play();if(pr2&&pr2.catch)pr2.catch(function(){});
+  }
+ });
  box.querySelectorAll('[data-ap84edit]').forEach(function(b){
   b.addEventListener('click',function(){openPublish(findPost(b.getAttribute('data-ap84edit')))})});
  box.querySelectorAll('[data-ap84pin]').forEach(function(b){
@@ -24155,7 +24240,14 @@ async function insertRec(kind,p,body,meta){
 }
 async function react(pid,emoji){
  if(!window.sb||!window.me){toast('Sign in first');return}
- var p=findPost(pid);if(!p)return;
+ /* v183: guard the like against a double-tap race — two taps before
+    the first save returns could insert two reaction rows for the
+    same post+emoji, and the count would jump on every post the
+    re-render touched. One in-flight save per post+emoji only. */
+ var gk=pid+'|'+emoji;
+ if(S._reacting&&S._reacting[gk])return;
+ (S._reacting=S._reacting||{})[gk]=1;
+ var p=findPost(pid);if(!p){delete S._reacting[gk];return;}
  var mine=(S.reactions[pid]||[]).filter(function(r){
   return String(r.created_by)===meId()&&r.body===emoji})[0];
  try{
@@ -24165,6 +24257,7 @@ async function react(pid,emoji){
    (S.reactions[pid]=S.reactions[pid]||[]).push(rec)}
   renderFeed();
  }catch(e){toast('Could not save reaction')}
+ delete S._reacting[gk];
 }
 function pickReaction(pid){
  openSheet('<h3>Add a reaction</h3><p>Choose one.</p><div class="ap84-grid">'+
@@ -24272,25 +24365,33 @@ async function toggleNotify(){
    (text send, verse, sticker, photo/video/document, voice note).
    Same storage as publish(): a channel_post module_record whose
    media renders in the feed (image / <video> / voice player). */
-/* v182: put a just-published post into the feed immediately (so
-   the sender sees it at once) and scroll the feed to the top,
-   where newest posts live — then reconcile from the server. */
+/* v183: scroll the channel feed to the newest message at the
+   BOTTOM, like a normal chat (Allan 2026-12-22 correction — v182
+   scrolled to the top, newest-first, which is not how a messenger
+   reads). Used after a publish and after a server reload. */
+function scrollChannelFeedToBottom(){
+ try{
+  var sc=$('chatScroll');if(sc)sc.scrollTop=sc.scrollHeight;
+  var sec=$('s-churchchat');if(sec)sec.scrollTop=sec.scrollHeight;
+  var box=$('ap84Posts');
+  if(box&&box.lastElementChild)box.lastElementChild.scrollIntoView({block:'end'});
+ }catch(e){}
+}
+/* v182/v183: put a just-published post into the feed immediately (so
+   the sender sees it at once) at the BOTTOM, where newest messages
+   live in a messenger — then reconcile from the server. */
 function showNewChannelPost(rec,meta){
  if(!rec)return;
  var p={id:'p'+rec.id,rid:rec.id,source:'post',title:rec.title||'',
   body:rec.body||'',author:(meta&&meta.author)||S.name,created_at:rec.created_at,
   created_by:rec.created_by,meta:meta||{}};
- if(!S.posts.some(function(x){return x.id===p.id}))S.posts.unshift(p);
+ if(!S.posts.some(function(x){return x.id===p.id}))S.posts.push(p);
  S.posts.sort(function(a,b){
   var pa=a.meta.pinned?1:0,pb=b.meta.pinned?1:0;
   if(pa!==pb)return pb-pa;
-  return new Date(b.created_at)-new Date(a.created_at)});
+  return new Date(a.created_at)-new Date(b.created_at)});
  renderFeed();
- try{var el=document.querySelector('[data-ap84post="'+p.id+'"]');
-  if(el)el.scrollIntoView({block:'start'});
-  var sc=$('chatScroll');if(sc)sc.scrollTop=0;
-  var sec=$('s-churchchat');if(sec)sec.scrollTop=0;
- }catch(e){}
+ scrollChannelFeedToBottom();
 }
 async function insertChannelPost(title,body,mediaUrl,mediaType){
  if(!window.sb||!window.me){toast('Sign in first');return false}
@@ -24310,6 +24411,7 @@ async function insertChannelPost(title,body,mediaUrl,mediaType){
   if(rec)showNewChannelPost(rec,meta);
   toast('Published ✓');notifyFollowers(title||body);
   await loadChannel(true);
+  scrollChannelFeedToBottom(); /* v183: re-render can reset scroll */
   return true;
  }catch(e){toast('Could not publish — check connection');return false}
 }
@@ -24440,6 +24542,7 @@ async function publish(){
    notifyFollowers(title||body);
   }
   closeSheet();await loadChannel(true);
+  scrollChannelFeedToBottom(); /* v183: newest post lives at the bottom */
  }catch(e){toast('Could not publish — check connection');btn.disabled=false;btn.textContent='Publish'}
 }
 async function notifyFollowers(text){
@@ -25989,6 +26092,7 @@ function renderPost(p,prepend){
  var postsEl=document.getElementById('ap84Posts');if(!postsEl)return null;
  var el=document.createElement('article');
  el.className='ap84-post ap94-post ap94-injected';el.setAttribute('data-ap94post',p.id);
+ el.setAttribute('data-ap94ts',p.ts); /* v183: feed merges demo posts by time */
  el.innerHTML=postHtml(p);bindPost(el,p);
  if(prepend&&postsEl.firstChild)postsEl.insertBefore(el,postsEl.firstChild);else postsEl.appendChild(el);
  return el;
@@ -26067,9 +26171,12 @@ function tick(){
   var p=makePost(rnd(TEMPLATES));posts.unshift(p);posts=posts.slice(0,14);
   var postsEl=document.getElementById('ap84Posts');
   if(postsEl&&postsEl.querySelector('.ap94-post')){
-   renderPost(p,true);
+   /* v183: messenger order — a new post goes at the BOTTOM (it used
+      to prepend at the top), and trimming drops the OLDEST demo post
+      (first), not the newest (last). */
+   renderPost(p,false);
    var els=postsEl.querySelectorAll('.ap94-post');
-   if(els.length>12)els[els.length-1].remove();
+   if(els.length>12)els[0].remove();
   }
   pushActivity(p.author,'<b>'+esc(ownerInfo().name)+'</b> posted <b>'+esc(p.title)+'</b>');
  }else if(r<0.46){

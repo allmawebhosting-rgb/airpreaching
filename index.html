@@ -5630,7 +5630,10 @@ async function openConversation(el,spec){
      (conv.kind==='pastor'||conv.kind==='church')&&
      String(window.__ap84Channel.state.pendingPrivate||'')!==String(conv.id)){
    var st153=window.__ap84Channel.state;
-   if(!st153.type){st153.type=conv.kind;st153.key=conv.kind+':'+String(conv.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();st153.name=conv.title;st153.convId=conv.id;}
+   if(!st153.type){
+    var t153=conv.kind==='church'?'church':(conv.kind==='pastor'?'pastor':(/pastor/i.test((conv.title||'')+' '+(conv.subtitle||''))?'pastor':null));
+    if(t153){st153.type=t153;st153.key=t153+':'+String(conv.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();st153.name=conv.title;st153.convId=conv.id;}
+   }
    window.__ap84Channel.setMode('channel');
    window.__ap84Channel.reload();
   }
@@ -10695,7 +10698,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v153';
+window.__AP_VERSION='v154';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23689,11 +23692,16 @@ function renderFeed(){
     Publish forced on, subtitle marks it as your channel. */
  var sub=(S.type==='church'?'Official church channel':'Pastor channel')+
   ' • '+S.followers+' follower'+(S.followers===1?'':'s')+(own?' • Your channel':'');
- /* v153 TEMPORARY diagnostic (remove once owner is proven live):
-    when the owner bar is not showing, print the identity the app
-    actually sees, so the next check reads it from the page text. */
+ /* v154 TEMPORARY diagnostic (remove once owner is proven live):
+    the header subtitle (chatHeadSub) is what a check actually reads,
+    not ap84Sub — print the identity the app sees there AND in
+    ap84Sub when the owner bar is not showing. */
  if(!own){
-  try{sub+=' [dbg own=0 email='+(window.me&&window.me.email||'')+' phone='+(window.profile&&window.profile.phone||'')+' type='+S.type+' name='+S.name+']';}catch(e){}
+  try{
+   var dbg154=' [dbg own=0 me.email='+(window.me&&window.me.email||'')+' me.phone='+(window.me&&window.me.phone||'')+' prof.phone='+(window.profile&&window.profile.phone||'')+' prof.email='+(window.profile&&window.profile.email||'')+' prof.id='+(window.profile&&window.profile.id||'')+' me.id='+(window.me&&window.me.id||'')+' type='+S.type+' name='+S.name+' canPub='+canPublish()+' ap134='+(window.__ap134Owner&&window.__ap134Owner[S.key])+']';
+   sub+=dbg154;
+   var chs=$('chatHeadSub');if(chs&&chs.textContent.indexOf('[dbg')<0)chs.textContent=chs.textContent+dbg154;
+  }catch(e){}
  }
  if($('ap84Sub').textContent!==sub)$('ap84Sub').textContent=sub;
  $('ap84Publish').classList.toggle('show',own||canPublish());

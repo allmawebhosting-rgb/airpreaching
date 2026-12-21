@@ -10707,7 +10707,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v166';
+window.__AP_VERSION='v167';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23525,6 +23525,13 @@ function closeSheet(){$('ap84Overlay').classList.remove('show');S.replyTo=null}
 function openSheet(html){$('ap84Sheet').innerHTML=html;$('ap84Overlay').classList.add('show')}
 function setMode(m){
  S.mode=m;if(m==='private')S.rowTapConv=null;var sec=ensureEls();if(!sec)return;
+ /* v167: the header back arrow itself must point at the right place.
+    In a channel's private thread it goes to the channel feed, not
+    Chats — retargeting data-go here beats relying on intercepting
+    any of the several document click handlers that honour data-go. */
+ var bp=sec.querySelector('.ch-backpill');
+ if(bp){bp.setAttribute('data-go',m==='private'&&S.type?'churchchat':'chats');
+  bp.setAttribute('aria-label',m==='private'&&S.type?'Back to channel':'Back to chats');}
  sec.classList.toggle('ap84-channel',m==='channel'&&!!S.type);
  sec.classList.toggle('ap140-hold',!!S.type&&m!=='private');
  $('ap84PrivateBar').classList.toggle('show',m==='private'&&!!S.type);

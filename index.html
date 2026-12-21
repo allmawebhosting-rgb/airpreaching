@@ -10848,7 +10848,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v183';
+window.__AP_VERSION='v184';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -30682,6 +30682,38 @@ window.__ap132={openMyChannel:openMyChannel};
   #ap84Posts .ap84-engage button{padding:5px 9px!important;font-size:12.5px!important}
   #ap84Posts .ap84-engage [data-ap84share]{font-size:0!important}
   #ap84Posts .ap84-engage [data-ap84share]::after{content:'↗';font-size:16px!important}
+}
+</style>
+
+<style id="ap184css">
+/* v184 Allan, screenshot IMG_8288 (2026-12-22): the channel owner
+   composer overflowed — "Write a messag" cut off, mic circle at the
+   screen edge. Measured live v183: at 400px the input was only 98px
+   wide (58px at 360px) because five 38px icon buttons + a 46px mic
+   ate the whole pill. Fix: smaller icons/mic, tighter gaps/padding,
+   so the full pill + mic fit inside the screen and the placeholder
+   reads in full. Same safety trim for the private-thread composer. */
+@media(max-width:1023px){
+  #s-churchchat.ap84-channel #ap84Actions{left:8px!important;right:8px!important;bottom:8px!important;padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))!important;gap:6px!important;max-width:calc(100% - 16px)!important;box-sizing:border-box!important}
+  #s-churchchat.ap84-channel #ap84Actions.ap134-owner{padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))!important}
+  #ap84OwnerBar{gap:6px!important}
+  #ap84OwnerBar .ap84-pill{padding:3px 4px!important;gap:2px!important}
+  #ap84OwnerBar .ap84-cbtn{flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important}
+  #ap84OwnerBar .ap84-cbtn .ic{width:19px!important;height:19px!important}
+  #ap84OwnerBar #ap84Mic,#ap84OwnerBar #ap84OwnerSend{flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important}
+  #ap84OwnerBar #ap84Mic .ic,#ap84OwnerBar #ap84OwnerSend .ic{width:20px!important;height:20px!important}
+  #ap84OwnerBar input{font-size:15px!important;padding:10px 6px!important}
+  /* private thread composer: same overflow guard on narrow screens */
+  #s-churchchat .composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))!important}
+  #s-churchchat .composer .micbtn,#s-churchchat .composer .sendbtn{flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important}
+  #s-churchchat .composer .field .iconbtn{flex:0 0 32px!important;width:32px!important;height:32px!important}
+}
+@media(max-width:380px){
+  #ap84OwnerBar .ap84-cbtn{flex:0 0 28px!important;width:28px!important;height:28px!important;min-height:28px!important}
+  #ap84OwnerBar .ap84-cbtn .ic{width:18px!important;height:18px!important}
+  #ap84OwnerBar #ap84Mic,#ap84OwnerBar #ap84OwnerSend{flex:0 0 40px!important;width:40px!important;height:40px!important;min-height:40px!important}
+  #s-churchchat .composer .field{margin-left:50px!important}
+  #s-churchchat .composer .field .plusbtn{width:40px!important;height:40px!important}
 }
 </style>
 

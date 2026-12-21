@@ -10707,7 +10707,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v165';
+window.__AP_VERSION='v166';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -24157,6 +24157,11 @@ document.addEventListener('click',function(e){
  if(!back)return;
  if(S.type&&S.mode==='private'){
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  /* v166: the inbox-row tap leaves the Chats tab highlighted, so
+     setMode alone left the centre feed visible but Chats as the
+     active screen (phone: Chats full-screen). Show the channel
+     screen itself so the feed is the active screen. */
+  if(window.AP&&AP.show)AP.show('churchchat');
   setMode('channel');loadChannel();
  }
 },true);

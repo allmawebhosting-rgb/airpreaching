@@ -10848,7 +10848,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v186';
+window.__AP_VERSION='v187';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -30698,11 +30698,11 @@ window.__ap132={openMyChannel:openMyChannel};
   #s-churchchat.ap84-channel #ap84Actions.ap134-owner{padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px))!important}
   #ap84OwnerBar{gap:6px!important}
   #ap84OwnerBar .ap84-pill{padding:3px 4px!important;gap:2px!important}
-  #ap84OwnerBar .ap84-cbtn{flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important}
+  #ap84OwnerBar .ap84-cbtn{flex:0 0 28px!important;width:28px!important;height:28px!important;min-height:28px!important}
   #ap84OwnerBar .ap84-cbtn .ic{width:19px!important;height:19px!important}
   #ap84OwnerBar #ap84Mic,#ap84OwnerBar #ap84OwnerSend{flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important}
   #ap84OwnerBar #ap84Mic .ic,#ap84OwnerBar #ap84OwnerSend .ic{width:20px!important;height:20px!important}
-  #ap84OwnerBar input{font-size:15px!important;padding:10px 6px!important}
+  #ap84OwnerBar input{font-size:15px!important;padding:10px 4px!important}
   /* private thread composer: same overflow guard on narrow screens */
   #s-churchchat .composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))!important}
   #s-churchchat .composer .micbtn,#s-churchchat .composer .sendbtn{flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important}
@@ -30710,7 +30710,9 @@ window.__ap132={openMyChannel:openMyChannel};
   #s-churchchat .composer input{font-size:15px!important}
 }
 @media(max-width:380px){
-  #s-churchchat.ap84-channel #ap84Actions{padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px))!important}
+  #s-churchchat.ap84-channel #ap84Actions{left:6px!important;right:6px!important;padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px))!important}
+  #ap84OwnerBar{gap:4px!important}
+  #ap84OwnerBar .ap84-pill{gap:1px!important}
   #s-churchchat.ap84-channel #ap84Actions.ap134-owner{padding:8px 6px calc(10px + env(safe-area-inset-bottom,0px))!important}
   #ap84OwnerBar .ap84-pill{padding:3px 3px!important}
   #ap84OwnerBar .ap84-cbtn{flex:0 0 26px!important;width:26px!important;height:26px!important;min-height:26px!important}

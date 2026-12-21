@@ -10839,7 +10839,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v180';
+window.__AP_VERSION='v181';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23365,7 +23365,8 @@ var S={convId:null,mode:'channel',type:null,key:null,name:'',posts:[],reactions:
    directly below the channel header (above the Pinned banner) in BOTH
    Pastor and Church channel feeds. Same order/items/function as v139,
    horizontally scrollable (.ap50-chips), no More, header untouched.
-   Existing Departments/Events/Manage/Go Live toolbar stays below Publish. */
+   (v181: the Departments/Events/Manage/Go Live toolbar that used to
+   sit below Publish was removed at Allan's request.) */
 var AP143_PASTOR=[['posts','📝','My Posts'],['all','▦','All Messages'],
  ['prayer','🙏','Prayer Requests'],['counselling','💬','Counselling'],
  ['guidance','🧭','Spiritual Guidance'],['appointment','📅','Appointments'],
@@ -24652,39 +24653,26 @@ async function load(force){
  C.loading=false;decorate();
 }
 function ensureTools(){
- var feed=$('ap84Feed');if(!feed)return null;
- var tools=$('ap85Tools');
- if(!tools){
-  tools=document.createElement('div');tools.id='ap85Tools';tools.className='ap85-tools';
-  tools.innerHTML='<button type="button" data-ap85="groups">👥 Departments</button>'+
-   '<button type="button" data-ap85="events">📅 Events</button>'+
-   '<button type="button" data-ap85="manage">⚙️ Manage</button>'+
-   '<button type="button" class="live" data-ap85="live">🔴 Go Live</button>';
-  var pub=$('ap84Publish');pub.parentNode.insertBefore(tools,pub.nextSibling);
-  tools.querySelectorAll('[data-ap85]').forEach(function(b){
-   b.addEventListener('click',function(){var a=b.getAttribute('data-ap85');
-    if(a==='groups')openGroups();else if(a==='events')openEvents();
-    else if(a==='manage')openManage();else openLive()})});
- }
- return tools;
+ /* v181 Allan (screenshot IMG_8286, 2026-12-22): "Remove that part" —
+    the Departments / Events / Manage / Go Live pill row below the
+    Publish button is gone from the channel view. The routes stay:
+    Go Live lives in the channel chip menu, Manage in Settings/⋯/
+    Profile, Departments/Events in the chip menu too. Nothing here
+    creates the toolbar any more. */
+ return null;
 }
 function decorate(){
- var tools=ensureTools();if(!tools)return;
  var s=st();
- if(!isChurch()){tools.classList.remove('show');return}
+ if(!isChurch())return;
  if(C.loadedFor!==s.key&&!C.loading)load();
- /* v148: the admin tools (Departments/Events/Manage/Go Live) and
-    Publish belong to this church's owner/admins only, and only once
-    this church's record has loaded. Before that, or as a mere member
-    of the church, nothing admin shows — no Manage leak to members. */
+ /* v148: Publish belongs to this church's owner/admins only, and
+    only once this church's record has loaded. Before that, or as a
+    mere member of the church, nothing admin shows — no Manage leak
+    to members. (v181: the admin pill toolbar is removed; the check
+    below now only gates the Publish button.) */
  var authed=C.loadedFor===s.key&&perms().length>0;
- tools.classList.toggle('show',authed);
  var pub=$('ap84Publish');
  if(pub)pub.classList.toggle('show',authed&&canPublishChurch());
- var liveBtn=tools.querySelector('[data-ap85="live"]');
- if(liveBtn)liveBtn.style.display=(C.loadedFor===s.key&&!canLive())?'none':'';
- var mg=tools.querySelector('[data-ap85="manage"]');
- if(mg)mg.style.display=(C.loadedFor===s.key&&perms().length===0)?'none':'';
  decoratePosts();
 }
 function decoratePosts(){

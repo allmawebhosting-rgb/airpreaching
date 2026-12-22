@@ -2343,7 +2343,7 @@ audio{width:220px;height:36px}
       <input id="chatInput" placeholder="Tap a message..." aria-label="Type a message" autocomplete="off">
       <button type="button" class="iconbtn" id="emojiBtn" aria-label="Add emoji"><svg class="ic"><use href="#i-smile"/></svg></button>
     </span>
-    <span id="recStatus" role="status" aria-live="polite" style="display:none;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#C62828;white-space:nowrap"></span><button type="button" class="micbtn" id="micBtn" aria-label="Record a voice message"><svg class="ic"><use href="#i-mic"/></svg></button>
+    <span id="recStatus" role="status" aria-live="polite" style="display:none;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#C62828;white-space:nowrap"></span><button type="button" id="recCancel" aria-label="Cancel recording" style="display:none">✕ Cancel</button><button type="button" class="micbtn" id="micBtn" aria-label="Record a voice message"><svg class="ic"><use href="#i-mic"/></svg></button>
     <button class="sendbtn" type="submit" aria-label="Send message"><svg class="ic"><use href="#i-send"/></svg></button>
   </form>
 </section>
@@ -4701,7 +4701,15 @@ updateBadges();updateChatBadge();
     if(name&&cn)cn.textContent=name.textContent;
     if(sub&&cs)cs.textContent=sub.textContent;
     var ha=document.getElementById('chatHeadAvatar'),ca=document.getElementById('ctxAvatar');
-    if(ha&&ca){ca.innerHTML=ha.innerHTML;ca.style.background=ha.style.background;}
+    if(ha&&ca){ /* v189: mirror only on real change — unconditional
+       innerHTML copy every 700ms recreated the hidden panel img and
+       refetched it on every screen (Allan flicker). */
+      var _hi=ha.querySelector('img'),_ci=ca.querySelector('img');
+      var _hs=_hi?(_hi.getAttribute('src')||''):ha.textContent;
+      var _cs=_ci?(_ci.getAttribute('src')||''):ca.textContent;
+      if(_hs!==_cs||ca.innerHTML!==ha.innerHTML&&!_hi){
+        ca.innerHTML=ha.innerHTML;ca.style.background=ha.style.background;}
+    }
   }
   document.getElementById('deskCreate').addEventListener('click',function(){
     document.getElementById('sheetWrap').classList.add('show');
@@ -6010,6 +6018,7 @@ async function messageHtml(m){
     '<div class="reactrow"'+(mine?' style="justify-content:flex-end"':'')+'>'+reactHtml+
     '<button class="react" data-add-react="'+m.id+'" aria-label="Add a reaction">+</button>'+
     '<button class="replybtn" data-reply-msg="'+m.id+'"><svg class="ic"><use href="#i-reply"/></svg>Reply</button>'+
+    (mine&&!m.deleted?'<button class="replybtn" data-delete-msg="'+m.id+'" aria-label="Delete message">🗑 Delete</button>':'')+
     '</div></div>'+(mine?av:'')+'</div>';
 }
 var chatRenderSeq=0, memberReady=null;
@@ -6187,6 +6196,8 @@ async function toggleVoiceRecord(btn){
       stream.getTracks().forEach(function(t){t.stop();});
       btn.classList.remove('rec');clearInterval(window.__recInt);btn.innerHTML='<svg class="ic"><use href="#i-mic"/></svg>';btn.setAttribute('aria-label','Record a voice message');
       var st=$('recStatus');if(st)st.style.display='none';
+      var rcx=$('recCancel');if(rcx)rcx.style.display='none';
+      if(window.__ap189Discard){window.__ap189Discard=false;toast('Recording cancelled');return;}
       var type=(mediaRecorder.mimeType||mime||'audio/webm').split(';')[0];
       var ext=type.indexOf('mp4')>-1?'m4a':type.indexOf('ogg')>-1?'ogg':'webm';
       var blob=new Blob(recordChunks,{type:type});
@@ -6196,7 +6207,13 @@ async function toggleVoiceRecord(btn){
     };
     mediaRecorder.start(250);
     btn.classList.add('rec');
+    btn.innerHTML='<span style="font-size:16px;font-weight:900;line-height:1">⏹</span>';
     btn.setAttribute('aria-label','Stop recording and send voice message');
+    window.__ap189Discard=false;
+    var rc2=$('recCancel');
+    if(rc2){rc2.style.display='inline-flex';
+      rc2.onclick=function(){window.__ap189Discard=true;
+        if(mediaRecorder&&mediaRecorder.state==='recording')mediaRecorder.stop();};}
     var rs=0,st2=$('recStatus');
 function tick(){var mm=Math.floor(rs/60),ss=rs%60;if(st2){st2.style.display='flex';st2.textContent='● Recording '+mm+':'+(ss<10?'0':'')+ss;}}
     tick();window.__recInt=setInterval(function(){rs++;tick();},1000);toast('Recording… tap mic again to send');
@@ -9409,6 +9426,13 @@ document.addEventListener('click',function(e){
   if(el){stop();
     var m=currentMsgs.filter(function(x){return x.id===+el.getAttribute('data-reply-msg');})[0];
     if(m)setReplyMsg(m);return;}
+  el=e.target.closest('[data-delete-msg]');
+  if(el){stop();
+    var dm=currentMsgs.filter(function(x){return x.id===+el.getAttribute('data-delete-msg');})[0];
+    if(dm&&dm.sender_profile_id===me.id&&confirm('Delete this message?')){
+      q(sb.from('messages').update({deleted:true,body:''}).eq('id',dm.id),'Deleting message')
+       .then(function(){toast('Message deleted');if(currentConv)loadMessages(currentConv);});
+    }return;}
   el=e.target.closest('[data-react-msg]');
   if(el){stop();
     var m2=currentMsgs.filter(function(x){return x.id===+el.getAttribute('data-react-msg');})[0];
@@ -10848,7 +10872,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v188';
+window.__AP_VERSION='v189';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -23169,6 +23193,7 @@ function sweep(){
  try{
  if(typeof window.__apPhotoAvatar!=='function')return;
  document.querySelectorAll(SEL).forEach(function(el){try{
+  if(el.id==='ctxAvatar')return; /* v189: hidden mirror of chatHead, one authority */
   var r=el.getBoundingClientRect();
   if(r.width&& (r.width<14||r.width>180))return;
   var name=nameFor(el),kind=kindFor(el,name);
@@ -23665,6 +23690,7 @@ function ensureEls(){
    '<button type="button" class="ap84-cbtn" id="ap84Video" aria-label="Record a video note"><svg class="ic"><use href="#i-video"/></svg></button>'+
    '<button type="button" class="ap84-cbtn" id="ap84PollBtn" aria-label="Create a poll">🗳️</button></span>'+
    '<span id="ap84RecTime" role="status" aria-live="polite"></span>'+
+   '<button type="button" id="ap84RecCancel" aria-label="Cancel recording" style="display:none">✕ Cancel</button>'+
    '<button type="button" class="ap84-cbtn" id="ap84Mic" aria-label="Record a voice message"><svg class="ic"><use href="#i-mic"/></svg></button>'+
    '<button type="button" id="ap84OwnerSend" aria-label="Publish message"><svg class="ic"><use href="#i-send"/></svg></button></div>'+
    '<input type="file" id="ap84FilePhoto" accept="image/*" hidden>'+
@@ -23731,7 +23757,7 @@ function ensureEls(){
   ownerFile('ap84FileDoc',function(file){publishChannelMedia(file,oi?oi.value.trim():'')});
   /* voice note: real MediaRecorder, tap mic to start, tap again to
      stop and publish the recording as a channel audio post. */
-  var om=$('ap84Mic'),orec=null,orecChunks=[],orecTimer=null,orecSecs=0;
+  var om=$('ap84Mic'),orec=null,orecChunks=[],orecTimer=null,orecSecs=0,orecDiscard=false;
   if(om)om.addEventListener('click',async function(){
    if(orec&&orec.state==='recording'){orec.stop();return}
    if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
@@ -23742,14 +23768,24 @@ function ensureEls(){
     orecChunks=[];orec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
     orec.ondataavailable=function(e){if(e.data.size)orecChunks.push(e.data)};
     orec.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});
-     om.classList.remove('rec');om.textContent='🎤';clearInterval(orecTimer);
+     om.classList.remove('rec');
+     om.innerHTML='<svg class="ic"><use href="#i-mic"/></svg>'; /* v189 restore SVG, not 🎤 */
+     om.setAttribute('aria-label','Record a voice message');
+     clearInterval(orecTimer);
      var rt=$('ap84RecTime');if(rt)rt.classList.remove('show');
+     var rcx=$('ap84RecCancel');if(rcx)rcx.style.display='none';
+     if(orecDiscard){orecDiscard=false;toast('Recording cancelled');return}
      var type=(orec.mimeType||mime||'audio/webm').split(';')[0];
      var ext=type.indexOf('mp4')>-1?'m4a':type.indexOf('ogg')>-1?'ogg':'webm';
      var blob=new Blob(orecChunks,{type:type});
      if(!blob.size){toast('Recording was empty — try again');return}
      publishChannelMedia(new File([blob],'voice-message.'+ext,{type:type}),'')};
-    orec.start(250);orecSecs=0;om.classList.add('rec');om.textContent='⏹';
+    orec.start(250);orecSecs=0;orecDiscard=false;om.classList.add('rec');
+    om.innerHTML='<span style="font-size:17px;font-weight:900;line-height:1">⏹</span>';
+    om.setAttribute('aria-label','Stop recording and publish voice message');
+    var rc2=$('ap84RecCancel');
+    if(rc2){rc2.style.display='inline-flex';
+     rc2.onclick=function(){orecDiscard=true;if(orec&&orec.state==='recording')orec.stop()};}
     var rt2=$('ap84RecTime');
     function tickRec(){var mm=Math.floor(orecSecs/60),ss=orecSecs%60;
      if(rt2){rt2.classList.add('show');rt2.textContent='● '+mm+':'+(ss<10?'0':'')+ss}}
@@ -23834,7 +23870,7 @@ function setMode(m){
 function cats(){return S.type==='church'?CCATS:PCATS}
 function catLabel(k){var c=cats().filter(function(x){return x[0]===k})[0];return c?c[1]:''}
 function openCats(){
- S.selCat=S.cat||cats()[0][0];
+ S.selCat=null; /* v189: no pre-selection — user must tap a category */
  var who=S.type==='church'?S.name:S.name;
  openSheet('<h3>Choose a category to message '+esc(who)+'</h3>'+
   '<p>Your conversation stays private. The category helps '+
@@ -23843,14 +23879,16 @@ function openCats(){
    return '<button type="button" class="ap84-cat'+(i===cats().length-1?' wide':'')+
     (S.selCat===c[0]?' on':'')+'" data-ap84cat="'+c[0]+'"><span class="ic">'+c[2]+
     '</span>'+esc(c[1])+'</button>'}).join('')+'</div>'+
-  '<button type="button" class="ap84-continue" id="ap84CatGo">Continue</button>'+
+  '<button type="button" class="ap84-continue" id="ap84CatGo" disabled style="opacity:.45">Continue</button>'+
   '<button type="button" class="ap84-cancel" id="ap84CatCancel">Cancel</button>');
  $('ap84Sheet').querySelectorAll('[data-ap84cat]').forEach(function(b){
   b.addEventListener('click',function(){S.selCat=b.getAttribute('data-ap84cat');
    $('ap84Sheet').querySelectorAll('[data-ap84cat]').forEach(function(x){
-    x.classList.toggle('on',x===b)})})});
+    x.classList.toggle('on',x===b)});
+   var _go=$('ap84CatGo');if(_go){_go.disabled=false;_go.style.opacity='';}})});
  $('ap84CatCancel').addEventListener('click',closeSheet);
  $('ap84CatGo').addEventListener('click',async function(){
+  if(!S.selCat){toast('Choose a category first');return}
   S.cat=S.selCat;closeSheet();await saveCategory();setMode('private');
   toast('Private chat • '+catLabel(S.cat)+' ✓');
  });
@@ -24060,7 +24098,9 @@ function renderFeed(){
   var f0=$('ap84Follow'),w0=$('ap84Write'),n0=$('ap84Notify'),act0=$('ap84Actions');
   if(!act0)return;
   act0.classList.toggle('ap134-owner',own);
-  if(own){if(f0)f0.style.display='none';if(n0)n0.style.display='none';if(w0)w0.style.display='none';}
+  if(own){if(f0)f0.style.display='none';if(n0)n0.style.display='none';if(w0){w0.style.display='none';
+   var _ww=S.type==='church'?'WRITE TO CHURCH':'WRITE TO PASTOR';
+   if(w0.textContent.indexOf(_ww)<0)w0.textContent=_ww;}}
   else{if(w0)w0.style.display='';if(f0)f0.style.display='';if(n0)n0.style.display='';
 }
  })();
@@ -24328,6 +24368,11 @@ function openComments(pid){
 }
 async function toggleFollow(){
  if(!window.sb||!window.me){toast('Sign in first');return}
+ /* v189: paint the new state immediately, before the network round
+    trip, so the tap visibly does something. */
+ var _fb=$('ap84Follow');
+ if(_fb){_fb.textContent=S.follow?'FOLLOW':'✓ FOLLOWING';
+  _fb.classList.toggle('following',!S.follow);}
  try{
   if(S.follow){
    await sb.from('module_records').update({status:'removed'}).eq('id',S.follow.id);
@@ -25256,7 +25301,7 @@ window.__ap85Church={load:load,canLive:canLive,perms:perms,state:C,manage:openMa
 #ap84Actions{gap:12px;background:linear-gradient(180deg,#EAF3E1,#E7F2E0);border:0;box-shadow:none;padding:8px 20px calc(14px + env(safe-area-inset-bottom,0px))}
 #ap84Actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:999px;padding:0 10px;font:800 15px inherit;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 #ap84Follow{background:#0B6B3A;color:#fff;border:0;box-shadow:0 10px 24px rgba(11,107,58,.28)}
-#ap84Follow.following{background:#0B6B3A;color:#fff;outline:0;box-shadow:0 10px 24px rgba(11,107,58,.28)}
+#ap84Follow.following{background:#EAF7EE;color:#0B6B3A;outline:2px solid #0B6B3A;box-shadow:none} /* v189 visible state change */
 #ap84Write{background:#FFFDF4;border:2px solid #D9A62E;color:#17233B;box-shadow:0 10px 24px rgba(70,90,60,.14)}
 #ap84Notify{flex:0 0 54px!important;background:#fff;border:0;color:#14532D;box-shadow:0 10px 24px rgba(70,90,60,.14)}
 #ap84Actions #ap84Notify{display:none}
@@ -26041,6 +26086,10 @@ function ownerInfo(){
 }
 function postHtml(p){
  var ow=ownerInfo();
+ /* v189: assign the final avatar once — reuse the src already on
+    screen for this channel instead of the still-settling head img. */
+ var _exAv=document.querySelector('#ap84Posts .ap94-post .ap84-phead img');
+ if(_exAv&&_exAv.getAttribute('src'))ow.img=_exAv.getAttribute('src');
  /* v118: simulated post content is generated for THIS channel
     owner, so switching church/pastor never shows the previous
     channel's posts or another church's identical text. */
@@ -26443,8 +26492,12 @@ function fix(){
  var ow=owner();if(!ow.name)return;
  document.querySelectorAll('#ap84Posts .ap92-post .ap84-phead,#ap84Posts .ap94-post .ap84-phead').forEach(function(h){
   var _post=h.closest('.ap84-post');if(_post&&_post.dataset.ap118owner&&_post.dataset.ap118owner!==ow.name){_post.remove();return;}
-  var b=h.querySelector('b');if(b&&b.textContent!==ow.name)b.textContent=ow.name;
-  var img=h.querySelector('img');if(img&&ow.img&&img.getAttribute('src')!==ow.img){img.setAttribute('src',ow.img);img.style.transform=''}
+  var b=h.querySelector('b');var _renamed=b&&b.textContent!==ow.name;
+  if(_renamed)b.textContent=ow.name;
+  /* v189: only swap the photo when relabelling to a new channel;
+     swapping on every head settle flipped new posts 280->279. */
+  var img=h.querySelector('img');
+  if(img&&ow.img&&(_renamed||!img.getAttribute('src')||/^data:/.test(img.getAttribute('src')))&&img.getAttribute('src')!==ow.img){img.setAttribute('src',ow.img);img.style.transform=''}
   var sm=h.querySelector('small');
   if(sm){var t=sm.querySelector('[data-ap94time]');
    var want=(t?t.outerHTML:sm.textContent.split('•')[0].trim())+' • '+ow.role;
@@ -28378,6 +28431,7 @@ function scan(){
  try{
   /* pass 1: lock first picture per identity, revert competitors */
   document.querySelectorAll(SEL).forEach(function(img){
+   if(img.closest('#ctxAvatar'))return; /* v189 mirror, not an identity */
    var src=img.getAttribute('src')||'';
    if(!src||/^data:/i.test(src))return; /* v128 never lock placeholder */
    var id=identityFor(img);if(!id)return;
@@ -28477,6 +28531,8 @@ function close(){card.classList.remove('show');
 function isPastorChat(){
  var conv=window.currentConv||null;
  if(conv&&conv.kind==='pastor')return true;
+ if(conv&&conv.kind==='church')return false; /* v189: stale WRITE TO
+    PASTOR label on an owner church channel hid Start Service */
  var sec=$('s-churchchat'),write=$('ap84Write');
  if(sec&&sec.classList.contains('ap84-channel')&&write&&
     /WRITE TO PASTOR/i.test(write.textContent))return true;
@@ -28488,6 +28544,7 @@ function isPastorChat(){
 function isChurchChat(){
  var conv=window.currentConv||null;
  if(conv&&conv.kind==='church')return true;
+ if(conv&&conv.kind==='pastor')return false;
  var sec=$('s-churchchat'),write=$('ap84Write');
  return !!(sec&&sec.classList.contains('ap84-channel')&&write&&
     /WRITE TO CHURCH/i.test(write.textContent));
@@ -30313,6 +30370,8 @@ function guard(){
  if(busy)return;busy=true;
  try{
  document.querySelectorAll(SEL).forEach(function(el){
+  if(el.id==='ctxAvatar')return; /* v189: mirror of chatHead; guard
+     reverting it to a different lock vs syncDesk copy = 156<->157 flip */
   var imgs=[].slice.call(el.querySelectorAll('img'));
   if(!imgs.length)return;
   var key=nameKey(el);
@@ -30326,8 +30385,14 @@ function guard(){
   imgs.forEach(function(im){if(im!==keep)im.remove();});
   if(el.style.backgroundImage)el.style.backgroundImage='';
   var src=keep.getAttribute('src')||'';
+  /* v189: own avatar files always in the relative immutable-cached
+     form; absolute www URLs were served no-store and refetched. */
+  var _abs=src.match(/^https?:\/\/(?:www\.)?airpreaching\.com\/(assets\/.*)$/);
+  if(_abs){src=_abs[1];keep.setAttribute('src',src);}
   if(!src||/^data:/i.test(src)||!key)return;
   var cur=globalLock[key];
+  if(cur){var _ca=cur.match(/^https?:\/\/(?:www\.)?airpreaching\.com\/(assets\/.*)$/);
+   if(_ca){cur=_ca[1];globalLock[key]=cur;}}
   if(!cur){globalLock[key]=src;return;}
   if(src===cur)return;
   if(rank(src,key)>rank(cur,key)){globalLock[key]=src;return;}
@@ -30777,6 +30842,167 @@ async function check(){
  checking=false;
 }
 setInterval(check,900);check();
+})();
+</script>
+<style id="ap189css">
+/* v189 recording UX: timer + cancel float ABOVE the composer so they
+   never squeeze the input (v188 fit at 400/360px preserved), and the
+   recording stop state is a solid red circle with a white stop mark. */
+#ap84OwnerBar{position:relative}
+#ap84OwnerBar #ap84RecTime.show{display:inline-flex;position:absolute;bottom:calc(100% + 8px);right:118px;
+ background:#fff;border:1px solid #F3C2C2;border-radius:999px;padding:5px 10px;
+ box-shadow:0 6px 16px rgba(70,90,60,.16);z-index:6}
+#ap84RecCancel{position:absolute;bottom:calc(100% + 8px);right:8px;z-index:6;
+ align-items:center;gap:4px;border:1px solid #E4E7E1;background:#fff;color:#B42318;
+ border-radius:999px;padding:6px 12px;font:800 13px inherit;cursor:pointer;
+ box-shadow:0 6px 16px rgba(70,90,60,.16)}
+#ap84OwnerBar #ap84Mic.rec{background:#C62828!important;color:#fff!important;
+ box-shadow:0 0 0 4px rgba(198,40,40,.22)!important}
+#chatForm{position:relative}
+#recStatus{position:absolute;bottom:calc(100% + 8px);right:118px;z-index:6;
+ background:#fff;border:1px solid #F3C2C2;border-radius:999px;padding:5px 10px;
+ box-shadow:0 6px 16px rgba(70,90,60,.16)}
+#recCancel{position:absolute;bottom:calc(100% + 8px);right:8px;z-index:6;
+ align-items:center;gap:4px;border:1px solid #E4E7E1;background:#fff;color:#B42318;
+ border-radius:999px;padding:6px 12px;font:800 13px inherit;cursor:pointer;
+ box-shadow:0 6px 16px rgba(70,90,60,.16)}
+#micBtn.rec{background:#C62828!important;color:#fff!important;border-radius:50%;
+ box-shadow:0 0 0 4px rgba(198,40,40,.22)}
+/* v189 video-note recorder */
+#ap189Vid{position:fixed;inset:0;z-index:10020;background:rgba(6,24,15,.72);
+ display:none;align-items:flex-end;justify-content:center}
+#ap189Vid.show{display:flex}
+#ap189Vid .card{background:#fff;width:min(480px,100vw);max-height:92dvh;overflow:auto;
+ border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));
+ box-sizing:border-box}
+#ap189Vid h3{margin:0 0 4px;font-size:19px;color:#14261B}
+#ap189Vid p{margin:0 0 12px;font-size:14px;color:#5B6B5E}
+#ap189Vid video{width:100%;aspect-ratio:4/5;max-height:52dvh;object-fit:cover;
+ border-radius:18px;background:#04150F;display:block}
+#ap189Vid .row{display:flex;gap:10px;margin-top:14px}
+#ap189Vid .row button{flex:1;border:0;border-radius:999px;padding:14px 10px;
+ font:800 15px inherit;cursor:pointer}
+#ap189Vid .go{background:linear-gradient(135deg,#0E7A3E,#14532D);color:#fff}
+#ap189Vid .stop{background:#C62828;color:#fff}
+#ap189Vid .ghost{background:#F4F6F1;color:#33443A}
+#ap189VidTime{font-weight:900;color:#C62828}
+</style>
+<script id="ap189js">
+/* v189 Allan QA: video-note buttons (#ap84Video channel, #ap65Video
+   private) only clicked a hidden capture file input, so a tap opened
+   nothing. Real recorder: camera+mic preview, record, preview the
+   clip, then Send hands the File to the EXISTING media path (channel
+   publish / private attachment upload) via that same file input. */
+(function(){
+'use strict';if(window.__ap189)return;window.__ap189=true;
+function $(id){return document.getElementById(id)}
+function toast(t){if(window.AP&&AP.toast)AP.toast(t)}
+var wrap=document.createElement('div');wrap.id='ap189Vid';
+wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Record a video note');
+wrap.innerHTML='<div class="card"><h3>🎥 Video note</h3>'+
+ '<p id="ap189VidHint">Camera preview — tap Record when you are ready.</p>'+
+ '<video id="ap189VidPreview" autoplay muted playsinline></video>'+
+ '<div class="row" id="ap189VidRow"></div></div>';
+document.body.appendChild(wrap);
+var stream=null,rec=null,chunks=[],blob=null,blobUrl=null,timer=null,secs=0,targetInput=null;
+function fmt(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60)}
+function stopStream(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
+function close(){stopStream();clearInterval(timer);
+ if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
+ blob=null;rec=null;wrap.classList.remove('show');
+ var v=$('ap189VidPreview');if(v){v.removeAttribute('src');v.srcObject=null;v.controls=false;v.muted=true}}
+function row(html){$('ap189VidRow').innerHTML=html;
+ Array.prototype.forEach.call($('ap189VidRow').querySelectorAll('button'),function(b){
+  b.addEventListener('click',function(){act(b.getAttribute('data-v189'))});});}
+function act(a){
+ if(a==='cancel'||a==='discard'){close();toast('Video note cancelled');return}
+ if(a==='file'){var f=targetInput;close();if(f)f.click();return}
+ if(a==='record'){
+  var mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].filter(function(t){
+   return window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)})[0]||'';
+  chunks=[];rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+  rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
+  rec.onstop=function(){
+   stopStream();clearInterval(timer);
+   var type=(rec.mimeType||mime||'video/webm').split(';')[0];
+   blob=new Blob(chunks,{type:type});
+   if(!blob.size){toast('Recording was empty — try again');close();return}
+   blobUrl=URL.createObjectURL(blob);
+   var v=$('ap189VidPreview');v.srcObject=null;v.src=blobUrl;v.muted=false;v.controls=true;
+   v.play().catch(function(){});
+   $('ap189VidHint').innerHTML='Preview your video note ('+fmt(secs)+') — Send it or discard.';
+   row('<button type="button" class="ghost" data-v189="discard">✕ Discard</button>'+
+       '<button type="button" class="go" data-v189="send">Send video note ➤</button>');
+  };
+  rec.start(250);secs=0;
+  $('ap189VidHint').innerHTML='<span id="ap189VidTime">● Recording 0:00</span> — tap Stop when finished.';
+  timer=setInterval(function(){secs++;var t=$('ap189VidTime');
+   if(t)t.textContent='● Recording '+fmt(secs)},1000);
+  row('<button type="button" class="ghost" data-v189="cancel">✕ Cancel</button>'+
+      '<button type="button" class="stop" data-v189="stop">⏹ Stop</button>');
+  return;
+ }
+ if(a==='stop'){if(rec&&rec.state==='recording')rec.stop();return}
+ if(a==='send'){
+  if(!blob||!targetInput){close();return}
+  var ext=blob.type.indexOf('mp4')>-1?'mp4':'webm';
+  var file=new File([blob],'video-note.'+ext,{type:blob.type});
+  var input=targetInput;
+  try{
+   var dt=new DataTransfer();dt.items.add(file);input.files=dt.files;
+  }catch(e){toast('Could not attach the video — try again');return}
+  close();
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+  return;
+ }
+}
+async function open(inputId){
+ targetInput=$(inputId);
+ if(!window.isSecureContext||!navigator.mediaDevices||
+    !navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+  toast('Video notes need the secure https://airpreaching.com address and a supported browser');
+  if(targetInput)targetInput.click();return;
+ }
+ wrap.classList.add('show');
+ $('ap189VidHint').textContent='Opening camera…';
+ row('<button type="button" class="ghost" data-v189="cancel">✕ Cancel</button>');
+ try{
+  stream=await navigator.mediaDevices.getUserMedia(
+   {audio:true,video:{facingMode:'user'}});
+ }catch(e){
+  $('ap189VidHint').textContent=(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))?
+   'Camera blocked — allow camera and microphone for airpreaching.com in your browser settings, or choose a video file instead.':
+   'No camera was found on this device — choose a video file instead.';
+  row('<button type="button" class="ghost" data-v189="cancel">✕ Cancel</button>'+
+      '<button type="button" class="go" data-v189="file">Choose a video file</button>');
+  return;
+ }
+ if(!wrap.classList.contains('show')){stopStream();return}
+ var v=$('ap189VidPreview');v.controls=false;v.muted=true;v.removeAttribute('src');
+ v.srcObject=stream;v.play().catch(function(){});
+ $('ap189VidHint').textContent='Camera preview — tap Record when you are ready.';
+ row('<button type="button" class="ghost" data-v189="cancel">✕ Cancel</button>'+
+     '<button type="button" class="go" data-v189="record">● Record</button>');
+}
+window.addEventListener('click',function(e){
+ if(!e.target||!e.target.closest)return;
+ var ch=e.target.closest('#ap84Video');
+ var pv=e.target.closest('#ap65Video');
+ if(!ch&&!pv)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ open(ch?'ap84FileVideo':'fileVideo');
+},true);
+wrap.addEventListener('click',function(e){if(e.target===wrap)act('cancel')});
+/* v189: right-click / long-press menu on a private message too —
+   the bubble tap alone was undiscoverable and voice bubbles have
+   no .bubble, so Delete looked missing. */
+document.addEventListener('contextmenu',function(e){
+ var m=e.target&&e.target.closest?e.target.closest('#chatScroll .msg[data-msg-id]'):null;
+ if(!m)return;
+ var b=m.querySelector('.bubble');
+ if(b){e.preventDefault();b.click();}
+});
+window.__ap189Vid={open:open,close:close};
 })();
 </script>
 </body>

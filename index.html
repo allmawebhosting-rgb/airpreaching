@@ -6033,7 +6033,7 @@ async function renderMessages(conv,rows){
   /* v116 flicker inside chat: cached paint then identical fresh
      fetch repainted every bubble/avatar. Skip when same conv +
      same message ids/bodies/reactions already on screen. */
-  var sig=conv.id+'|'+rows.map(function(m){return m.id+':'+(m.body||'').length+':'+JSON.stringify(m.reactions||{})+':'+(m.read_at||'')}).join(',');
+  var sig=conv.id+'|'+rows.map(function(m){return m.id+':'+(m.body||'').length+':'+JSON.stringify(m.reactions||{})+':'+(m.read_at||'')+':'+(m.deleted?1:0)+':'+(m.attachment_path||'')}).join(','); /* v190 deleted media must repaint */
   var holder0=$('realMsgs');
   if(holder0&&holder0.__ap116sig===sig&&holder0.querySelector('.msg,.emptychat'))return;
   var parts=await Promise.all(rows.map(function(m){return messageHtml(m);}));
@@ -10872,7 +10872,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v189';
+window.__AP_VERSION='v190';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -30866,8 +30866,8 @@ setInterval(check,900);check();
  align-items:center;gap:4px;border:1px solid #E4E7E1;background:#fff;color:#B42318;
  border-radius:999px;padding:6px 12px;font:800 13px inherit;cursor:pointer;
  box-shadow:0 6px 16px rgba(70,90,60,.16)}
-#micBtn.rec{background:#C62828!important;color:#fff!important;border-radius:50%;
- box-shadow:0 0 0 4px rgba(198,40,40,.22)}
+#s-churchchat .composer .micbtn.rec,#micBtn.rec{background:#C62828!important;color:#fff!important;border-radius:50%;
+ box-shadow:0 0 0 4px rgba(198,40,40,.22)!important}
 /* v189 video-note recorder */
 #ap189Vid{position:fixed;inset:0;z-index:10020;background:rgba(6,24,15,.72);
  display:none;align-items:flex-end;justify-content:center}

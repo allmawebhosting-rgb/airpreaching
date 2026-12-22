@@ -10872,7 +10872,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v191';
+window.__AP_VERSION='v192';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -30886,6 +30886,39 @@ setInterval(check,900);check();
 #ap189Vid .stop{background:#C62828;color:#fff}
 #ap189Vid .ghost{background:#F4F6F1;color:#33443A}
 #ap189VidTime{font-weight:900;color:#C62828}
+</style>
+<style id="ap192css">
+/* v192 Allan, screenshot IMG_8296 (2026-12-22): channel composer mic
+   was a blank WHITE circle. Root cause: the v177 rule
+   "#s-churchchat.ap84-channel #ap84OwnerBar .ap84-cbtn{background:#fff!important}"
+   (specificity 2 IDs + 2 classes) outranks the mic's green rule
+   "#ap84OwnerBar #ap84Mic" (2 IDs), while the mic icon colour stayed
+   white — white icon on white circle, invisible. These rules carry
+   higher specificity than the white cbtn rule, so the mic/send stay
+   solid green with a white icon on first load, after cancel, and the
+   recording state stays red. Same lock for the private-thread mic.
+   Feed bottom padding raised so the last post's reactions row clears
+   the floating composer when scrolled to the bottom. */
+#s-churchchat.ap84-channel #ap84Actions #ap84OwnerBar #ap84Mic,
+#s-churchchat.ap84-channel #ap84Actions #ap84OwnerBar #ap84OwnerSend{
+ background:linear-gradient(135deg,#0E7A3E,#14532D)!important;color:#fff!important;
+ border:0!important;border-radius:50%!important;flex:0 0 auto!important;
+ box-shadow:0 8px 20px rgba(20,83,45,.35)!important;align-self:center}
+#s-churchchat.ap84-channel #ap84Actions #ap84OwnerBar #ap84Mic .ic,
+#s-churchchat.ap84-channel #ap84Actions #ap84OwnerBar #ap84OwnerSend .ic{color:#fff!important;display:block}
+#s-churchchat.ap84-channel #ap84Actions #ap84OwnerBar #ap84Mic.rec{
+ background:#C62828!important;color:#fff!important;
+ box-shadow:0 0 0 4px rgba(198,40,40,.22)!important}
+#s-churchchat #chatForm .micbtn,#s-churchchat #chatForm .sendbtn{
+ background:linear-gradient(135deg,#0E7A3E,#14532D)!important;color:#fff!important;
+ border:0!important;border-radius:50%!important}
+#s-churchchat #chatForm .micbtn .ic,#s-churchchat #chatForm .sendbtn .ic{color:#fff!important}
+#s-churchchat #chatForm .micbtn.rec,#s-churchchat #chatForm #micBtn.rec{
+ background:#C62828!important;color:#fff!important;
+ box-shadow:0 0 0 4px rgba(198,40,40,.22)!important}
+@media(max-width:1023px){
+ #s-churchchat.ap84-channel #ap84Feed{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+}
 </style>
 <script id="ap189js">
 /* v189 Allan QA: video-note buttons (#ap84Video channel, #ap65Video

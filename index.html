@@ -10872,7 +10872,7 @@ function stageIdentity(){
 }
 window.__vcSetPinned=setPinned;window.__vcPinnedValid=pinnedValid;
 window.__vcStageIdentity=stageIdentity;
-window.__AP_VERSION='v192';
+window.__AP_VERSION='v193';
 window.__vcSplitIdentity=function(){return approvedHand?handIdentity(approvedHand):null};
 window.__vcApprovedFront=function(){return !!(approved&&pinnedValid()&&window.liveRoom&&pinned===liveRoom.localParticipant.identity)};
 
@@ -30918,6 +30918,27 @@ setInterval(check,900);check();
  box-shadow:0 0 0 4px rgba(198,40,40,.22)!important}
 @media(max-width:1023px){
  #s-churchchat.ap84-channel #ap84Feed{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+}
+</style>
+<style id="ap193css">
+/* v193 Allan (2026-12-23): "The background is so whitn" — in the
+   chats. Plain white chat background (v172/v175 Telegram copy) is
+   too harsh. Soften ONLY the chat surface — private threads, group
+   chats, main church chat and channel feed — to a soft, warm,
+   premium pale green-grey #EAF1E9, Telegram-like, no pattern, no
+   clutter. White bubbles left, pale-green own bubbles right, green
+   accent, gold highlights, header, bottom menu and composer all
+   unchanged; the header fade and chip row simply blend into the
+   new background instead of leaving a white band. */
+@media(max-width:1023px){
+ #s-churchchat{background-color:#EAF1E9!important;background-image:none!important}
+ #s-churchchat #chatScroll{background-color:#EAF1E9!important;background-image:none!important}
+ #s-churchchat.ap84-channel{background-color:#EAF1E9!important;background-image:none!important}
+ #s-churchchat.ap84-channel #ap84Feed{background-color:#EAF1E9!important;background-image:none!important}
+ #s-churchchat.ap84-channel .chathead::before{background:linear-gradient(180deg,rgba(234,241,233,.96),rgba(234,241,233,.72) 62%,rgba(234,241,233,0))!important}
+ #s-churchchat.ap84-channel #ap143Chips{background:#EAF1E9!important}
+ #s-churchchat.ap84-channel .msg>.avatar{border-color:#EAF1E9!important}
+ #s-churchchat.ap84-channel .msg>.avatar::after{border-color:#EAF1E9!important}
 }
 </style>
 <script id="ap189js">
